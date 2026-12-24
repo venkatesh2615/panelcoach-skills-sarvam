@@ -155,3 +155,28 @@ test("isolate sessions, sync, reports, export and deletion", async () => {
   assert.equal(db.prepare("SELECT id FROM interviews").get().id, "assigned");
   assert.equal((await request("learner/dashboard", other)).status, 200);
 });
+
+test("single-session logout and clearing synced drills stay within the account", async () => {
+  const phone = await signIn("learner-a");
+  const laptop = await signIn("learner-a");
+  const peer = await signIn("learner-b");
+  const dashboard = async (session) => (await request("learner/dashboard", session)).json();
+  const owner = (await dashboard(phone)).profile.id;
+  for (const session of [phone, peer]) {
+    const profile = (await dashboard(session)).profile;
+    const save = await request("learner/save", session, {
+      owner: profile.id,
+      entries: [{ id: "first-drill", skill: "Communication", scores: [67] }],
+    });
+    assert.equal(save.status, 200);
+  }
+  assert.equal((await dashboard(laptop)).history.length, 1);
+  const logout = await request("learner/logout", phone, { owner });
+  assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
+  assert.equal((await request("learner/dashboard", phone)).status, 401);
+  assert.equal((await request("learner/clear", peer, { owner })).status, 409);
+  assert.equal((await dashboard(laptop)).history.length, 1);
+  assert.equal((await request("learner/clear", laptop, { owner })).status, 200);
+  assert.deepEqual((await dashboard(laptop)).history, []);
+  assert.equal((await dashboard(peer)).history.length, 1);
+});
