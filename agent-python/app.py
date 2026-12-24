@@ -1,0 +1,83 @@
+import os
+import sys
+import subprocess
+import urllib.request
+import threading
+import time
+import spaces
+import gradio as gr
+import torch
+
+from fastapi import Response
+from starlette.middleware import Middleware
+from starlette.concurrency import run_in_threadpool
+
+
+process = None
+
+
+def supervise():
+    global process
+    env = {key: value for key, value in os.environ.items() if key not in ('HF_TOKEN', 'JWT_SECRET')}
+    while True:
+        process = subprocess.Popen([sys.executable, 'agent.py', 'start'], env=env)
+        process.wait()
+        time.sleep(10)
+
+
+def status():
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8081/', timeout=2) as check:
+            if process and process.poll() is None and check.status == 200:
+                return 'Sarvam PanelCoach LiveKit Agent: ONLINE'
+    except OSError:
+        pass
+    return 'Sarvam PanelCoach LiveKit Agent: CONNECTING'
+
+
+
+def health():
+    message = status()
+    return Response(message, status_code=200 if message.endswith('ONLINE') else 503)
+
+
+class Readiness:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] == 'http' and scope['path'] == '/health':
+            response = await run_in_threadpool(health)
+            return await response(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+@spaces.GPU(duration=10)
+def diagnose(audio):
+    if audio is None:
+        return 'Provide a short speech sample.'
+    rate, samples = audio
+    signal = torch.as_tensor(samples[:rate*12].copy(), device='cuda', dtype=torch.float32) / 32768
+    if signal.ndim > 1:
+        signal = signal.mean(dim=1)
+    if signal.numel() < 1024:
+        return 'Please record at least one second.'
+    power = torch.stft(signal, 1024, 256, window=torch.hann_window(1024, device='cuda'), return_complex=True).abs().square()
+    hz = torch.fft.rfftfreq(1024, 1/rate, device='cuda')
+    speech = power[(hz >= 100) & (hz <= 4000)].sum() / power.sum().clamp_min(1e-10)
+    level = 10 * signal.square().mean().clamp_min(1e-10).log10()
+    clipped = (signal.abs() > .99).float().mean()
+    advice = 'Reduce gain' if clipped > .001 else 'Move closer to the mic' if level < -40 else 'Level looks good'
+    return f'{advice}. RMS {level.item():.1f} dBFS | Speech-band energy {speech.item():.0%} | Clipped {clipped.item():.2%}'
+
+
+if __name__ == '__main__':
+    threading.Thread(target=supervise, daemon=True).start()
+    dashboard = gr.Interface(
+        fn=status, inputs=[], outputs=gr.Textbox(label='Agent status'), live=True, title='Sarvam PanelCoach')
+    diagnostic = gr.Interface(fn=diagnose, inputs=gr.Audio(type='numpy'),
+                              outputs='text', title='Optional microphone diagnostic',
+                              description='Submit up to 12 seconds of test speech for GPU analysis. Never upload an interview or sensitive information.')
+    ui = gr.TabbedInterface([dashboard, diagnostic], ['Agent status', 'Audio check'])
+    # The ZeroGPU proxy owns port 7860. Gradio selects the internal listener.
+    ui.launch(app_kwargs={'middleware': [Middleware(Readiness)]})

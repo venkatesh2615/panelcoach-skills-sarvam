@@ -1,0 +1,97 @@
+.practice fieldset,
+.practice .split > *,
+.practice .identity > * {
+  min-width: 0;
+}
+.practice .split {
+  align-items: start;
+}
+.practice .identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.practice label {
+  margin: 6px 0;
+}
+.practice .row button[aria-pressed="true"] {
+  color: var(--green);
+  background: var(--wash);
+  border-color: var(--green);
+}
+.practice .agreement {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 15px 0;
+  font-weight: 400;
+}
+.practice .full {
+  margin: 0;
+  white-space: normal;
+}
+.role-preview article {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.role-preview .spread {
+  margin: 8px 0;
+}
+.role-preview h4 {
+  color: var(--green);
+  margin: 10px 0;
+}
+.practice input[type="number"] {
+  max-width: 80px;
+}
+.admin .practice [role="alert"] {
+  color: #a12b25;
+}
+@media (max-height: 760px) {
+  .dark .practice {
+    padding-block: 12px;
+  }
+  .practice section {
+    padding: 14px;
+    margin-block: 6px;
+  }
+  .practice p {
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 730px) {
+  .practice input,
+  .practice select,
+  .practice textarea {
+    font-size: 16px;
+  }
+  .practice .split {
+    gap: 6px;
+  }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .practice form textarea {
+    height: 76px;
+  }
+  .practice .identity label,
+  .practice form label {
+    margin-block: 3px;
+  }
+  .practice form input,
+  .practice form select {
+    padding-block: 7px;
+  }
+  .practice .role-preview article {
+    padding-block: 7px;
+  }
+  .practice .role-preview .spread {
+    margin-block: 4px;
+  }
+  .practice .agreement {
+    padding-block: 6px;
+  }
+}

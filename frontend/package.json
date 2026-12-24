@@ -1,0 +1,29 @@
+{
+  "name":"sarvam-panelcoach-skill-tutor",
+  "description":"AI voice panel tutor with live coaching, rubric feedback and a seven-day skill roadmap",
+  "keywords":["sarvam","livekit","skill-gap","voice-tutor","learn-a-new-skill"],
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5",
+    "@livekit/components-react": "^2",
+    "@types/react": "18",
+    "@types/react-dom": "18",
+    "autoprefixer": "^10",
+    "livekit-client": "^2",
+    "lucide-react": "^0.468.0",
+    "postcss": "^8",
+    "react": "18",
+    "react-dom": "18",
+    "tailwindcss": "^3",
+    "typescript": "^5",
+    "vite": "^6"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

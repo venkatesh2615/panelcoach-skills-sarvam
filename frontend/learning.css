@@ -1,0 +1,681 @@
+.home header,
+.dark header,
+.controls,
+.results > .spread {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.home .badge.track {
+  white-space: normal;
+  line-height: 1.5;
+}
+.configure {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--green);
+  margin-bottom: clamp(10px, 2svh, 24px);
+}
+.home .hero .muted .row {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.doc {
+  margin: 18px 0;
+}
+.doc .row {
+  margin: 12px 0;
+}
+.doc [aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--green);
+  border-color: var(--green);
+}
+textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+.row textarea {
+  flex: 1;
+}
+.lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.lobby-devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+}
+.lobby-network,
+.lobby-panel {
+  grid-column: 1 / -1;
+}
+.lobby section {
+  margin: 0 0 10px;
+  padding: clamp(12px, 2svh, 20px);
+}
+.lobby h4,
+.studio h4 {
+  margin-bottom: 8px;
+}
+.lobby .roster,
+.lobby > .spread {
+  margin: 0 0 12px;
+}
+.lobby .lobby-network {
+  margin-top: 0;
+}
+.lobby button,
+.builder button,
+.admin .profile {
+  white-space: normal;
+}
+.lobby video {
+  max-height: clamp(90px, 19svh, 210px);
+  margin-bottom: 8px;
+}
+.lobby-rules p {
+  margin: 6px 0;
+}
+.lobby-checklist > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.lobby .step {
+  margin: 0;
+  padding: 6px 8px;
+}
+.lobby-actions .full {
+  margin: 8px 0 0;
+}
+.dark .studio {
+  padding-top: 8px;
+}
+.studio .columns {
+  margin-top: 6px;
+}
+.studio .panel {
+  margin: 0;
+  min-height: 0;
+  gap: clamp(5px, 1.3svh, 12px);
+  padding: clamp(10px, 2.3svh, 22px);
+}
+.studio .panel .face {
+  scale: var(--portrait-scale, 1);
+  margin-block: var(--portrait-inset, 0px);
+}
+.studio .wave {
+  height: clamp(26px, 6svh, 64px);
+  max-width: 100%;
+}
+.studio .console {
+  margin-top: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 19%);
+}
+.studio .console section {
+  margin: 0;
+  padding: clamp(10px, 2svh, 22px);
+}
+.studio .console p {
+  max-height: min(20svh, 180px);
+  overflow-y: auto;
+  margin: 0 0 8px;
+}
+.studio .console video {
+  margin: 0;
+  max-height: min(22svh, 210px);
+}
+.controls {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  margin: 0;
+  padding: 12px 0;
+}
+.studio .queued {
+  border-color: #ffc46b;
+  background: linear-gradient(165deg, #382e23, #19232e);
+}
+.raised {
+  color: #ffcd84;
+  background: #473623;
+  margin-bottom: 12px;
+}
+.coach {
+  padding: 8px 12px;
+  background: var(--wash);
+  color: var(--green);
+  border-radius: 12px;
+  font-weight: 600;
+}
+.results h1 {
+  max-width: 660px;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+.results button {
+  white-space: normal;
+}
+.builder > form > .spread {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 8px 0;
+  background: var(--bg);
+  flex-wrap: wrap;
+}
+.builder .columns {
+  margin-top: 12px;
+}
+.builder .columns section {
+  padding: clamp(12px, 1.3vw, 22px);
+  margin: 10px 0;
+}
+.results,
+.learning,
+.breakdown,
+.panel,
+details {
+  overflow-wrap: anywhere;
+}
+.results .split > div {
+  min-width: 0;
+}
+.breakdown strong {
+  font-size: 36px;
+  letter-spacing: -0.04em;
+}
+.measure {
+  margin: 22px 0;
+}
+.measure .spread {
+  margin: 8px 0;
+  gap: 6px;
+  align-items: baseline;
+}
+.measure span {
+  font-size: 14px;
+  color: var(--green);
+  flex-shrink: 0;
+}
+.measure > div + div {
+  background: var(--border);
+  height: 7px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+.measure i {
+  display: block;
+  background: var(--green);
+  border-radius: 10px;
+  height: 100%;
+}
+.learning small {
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.learning h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 9px 0 16px;
+}
+.results article + article,
+.learning article + article {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.drill {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  line-height: 1.65;
+  padding-bottom: 14px;
+}
+.drill b {
+  color: var(--green);
+}
+.preparing {
+  width: min(92%, 570px);
+  margin: 9vh auto;
+  text-align: center;
+  padding: 46px 32px;
+}
+.spinner {
+  color: var(--green);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 32px;
+}
+.spinner:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--wash);
+  border-top-color: currentColor;
+  animation: orbit 1.6s linear infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner:before {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .track {
+    order: 3;
+  }
+  .controls {
+    font-size: 12px;
+  }
+  .home footer {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .results h1 {
+    font-size: 28px;
+  }
+  .lobby-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .lobby-panel .roster {
+    margin-bottom: 0;
+  }
+  .studio .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .studio .panel {
+    --portrait-scale: 0.53;
+    --portrait-inset: -26px;
+  }
+  .studio .panel.active {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .studio .console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio .console video {
+    width: min(100%, 200px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .studio .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lobby-devices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 820px), (max-width: 1050px) {
+  .studio .panel {
+    --portrait-scale: 0.53;
+    --portrait-inset: -26px;
+  }
+}
+@media (max-height: 760px) and (min-width: 761px) {
+  .dark .lobby,
+  .dark .results {
+    padding-block: 14px;
+  }
+  .admin .crumb {
+    padding-block: 11px;
+  }
+  .admin main {
+    padding-block: 16px;
+  }
+}
+@media (max-height: 520px) and (min-width: 761px) {
+  .home .hero {
+    padding-block: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, min(3.7vw, 8svh), 46px);
+  }
+  .hero p {
+    margin-block: 10px;
+  }
+  .stage .wave {
+    height: 38px;
+  }
+}
+@media (max-width: 360px) {
+  .home header {
+    gap: 8px;
+  }
+  .home header .button {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .home .hero h1 {
+    font-size: 30px;
+  }
+  .lobby-devices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.answer-controls {
+  padding-block: 6px;
+  gap: 8px;
+}
+.answer-controls button {
+  min-height: 42px;
+  white-space: normal;
+}
+.studio .console p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .answer-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .answer-controls small {
+    grid-column: 1/-1;
+  }
+  .answer-controls button {
+    padding: 7px;
+  }
+}
+.results .reviewTabs button[aria-pressed="true"] {
+  background: #1bc99f;
+  color: #0d2220;
+  border-color: #1bc99f;
+}
+@media (min-width: 880px) and (max-height: 680px) {
+  .dark .practice {
+    padding-block: 6px;
+  }
+  .dark .practice .split > section {
+    padding: 10px 14px;
+  }
+  .practice .role-preview article {
+    padding-block: 6px;
+  }
+  .dark .practice .role-preview p {
+    line-height: 1.45;
+  }
+  .dark .lobby .lobby-rules p {
+    line-height: 1.45;
+  }
+  .dark .lobby .lobby-devices video {
+    max-height: 12svh;
+  }
+}
+.mastery {
+  list-style: decimal;
+  padding-left: 22px;
+  margin: 12px 0;
+}
+.mastery li {
+  padding: 4px;
+}
+
+.studyRefs {
+  margin: 8px 0 18px;
+}
+.studyRefs h2 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.studyRefs h3 {
+  color: var(--sub);
+  margin: 8px 0;
+  font-size: 14px;
+}
+.courseLinks {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  margin: 8px 0 18px;
+}
+.courseLinks a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.videoRef {
+  --accent: #b22035;
+  --tint: #fff3f5;
+}
+.courseRef {
+  --accent: #204eb0;
+  --tint: #eff5ff;
+}
+.dark .videoRef {
+  --accent: #ff96a5;
+  --tint: #33212c;
+}
+.dark .courseRef {
+  --accent: #8fc2ff;
+  --tint: #162d46;
+}
+.courseLinks a:hover strong,
+.courseLinks a:focus-visible strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.refArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 30%;
+  aspect-ratio: 16/9;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--accent);
+  color: var(--tint);
+}
+.refArt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.refArt img[hidden] {
+  display: none;
+}
+.refText {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.refText strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+.studyRefs .refText small {
+  margin-top: 4px;
+  color: var(--sub);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+@media (max-width: 460px) {
+  .courseLinks a {
+    display: grid;
+    gap: 9px;
+    padding: 12px;
+  }
+  .refArt {
+    width: 100%;
+    max-height: 135px;
+  }
+  .refArt img {
+    object-fit: contain;
+    background: #121726;
+  }
+}
+.dark .practice,
+.dark .lobby {
+  padding-block: clamp(12px, 2svh, 24px);
+}
+.practice .role-preview details {
+  margin: 7px 0 !important;
+  padding-block: 7px;
+}
+.practice .role-preview article {
+  padding-block: 10px;
+}
+@media (min-width: 880px) {
+  .dark .practice .split,
+  .dark .lobby .lobby-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dark .lobby .lobby-devices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .practice .role-preview article {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .practice .role-preview .face {
+    scale: 0.76;
+    margin: -9px;
+  }
+  .dark .practice .identity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 880px) and (max-height: 830px) {
+  .dark:not(.home) header {
+    padding-block: 10px;
+  }
+  .dark .practice h1,
+  .dark .lobby h1 {
+    font-size: 24px;
+  }
+  .dark .practice .split > section,
+  .dark .lobby section {
+    margin: 8px 0 0;
+    padding: 14px;
+  }
+  .dark .practice .agreement,
+  .dark .lobby label {
+    margin: 7px 0;
+    padding: 0;
+  }
+  .practice form label,
+  .practice .role-preview h4 {
+    margin: 4px 0;
+  }
+  .dark .practice input:not([type="checkbox"]),
+  .dark .practice select,
+  .dark .practice textarea {
+    padding: 7px;
+    margin: 3px 0;
+  }
+  .dark .practice textarea {
+    height: clamp(60px, 11svh, 90px);
+  }
+  .lobby .lobby-devices {
+    gap: 3px 10px;
+  }
+  .lobby .lobby-devices video {
+    max-height: 15svh;
+  }
+  .lobby .lobby-actions p {
+    margin-bottom: 6px;
+  }
+  .lobby .lobby-rules p,
+  .lobby .lobby-actions p {
+    font-size: 13px;
+  }
+  .lobby .lobby-panel .roster {
+    margin-block: 0;
+  }
+  .lobby .lobby-panel .face {
+    scale: 0.8;
+    margin-block: -7px;
+  }
+  .dark .lobby > .spread {
+    margin: 0;
+  }
+}
+@media (max-width: 600px) {
+  .practice .row button {
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  .practice .role-preview article {
+    grid-template-columns: minmax(50px, 65px) minmax(0, 1fr);
+  }
+  .home .track {
+    display: none;
+  }
+}
+@media (min-width: 880px) and (max-height: 720px) {
+  .dark main.practice {
+    padding-block: 8px;
+  }
+  .dark .practice .role-preview details {
+    padding-block: 5px;
+    margin: 4px 0 !important;
+  }
+  .dark .practice .role-preview summary {
+    margin: 0;
+  }
+  .dark .practice .role-preview article {
+    padding-block: 6px;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .dark .practice .role-preview .face {
+    margin-inline: -6px;
+  }
+  .dark .practice .role-preview p {
+    margin-block: 5px;
+  }
+  .dark .practice .split > section {
+    padding-block: 11px;
+  }
+}
+@media (min-width: 900px) and (max-height: 680px) {
+  .home .hero {
+    padding-block: 10px;
+  }
+  .home .hero h1 {
+    font-size: clamp(30px, 6.1svh, 40px);
+  }
+  .home .hero p {
+    margin-block: 10px;
+  }
+  .home .hero .stage .roster {
+    margin-block: 10px;
+  }
+  .home .hero .eyebrow {
+    margin-bottom: 8px;
+  }
+  .home header,
+  .home footer {
+    padding-block: 8px;
+  }
+}

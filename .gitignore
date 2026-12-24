@@ -1,0 +1,15 @@
+.env
+.env.*
+*.env
+*.env.*
+node_modules/
+.wrangler/
+.dev.vars*
+dist/
+.venv/
+__pycache__/
+*.local*
+ref*.jpg
+*.log
+*.pem
+*.key

@@ -1,0 +1,4 @@
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "sarvam-interview-media"
+

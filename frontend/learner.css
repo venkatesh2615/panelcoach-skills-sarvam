@@ -1,0 +1,210 @@
+.journey .metrics section strong {
+  color: #f1fbff;
+}
+.journey a.googleLogin:not(.button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: 1px solid #747775;
+  border-radius: 24px;
+  min-height: 44px;
+  color: #1f1f1f;
+  padding: 0 18px 0 8px;
+  font:
+    500 14px/20px Roboto,
+    Arial,
+    sans-serif;
+  letter-spacing: 0.25px;
+  text-decoration: none;
+}
+.googleLogin img {
+  clip-path: circle(42%);
+  flex-shrink: 0;
+}
+.journey a.googleLogin:hover {
+  box-shadow: 0 0 0 3px #7fbdff;
+}
+.journey a.googleLogin:focus-visible {
+  outline: 3px solid #7fbdff;
+  outline-offset: 4px;
+}
+.journey {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at top right, #133d42, transparent 55%), #0c141e;
+  color: #f2f7ff;
+  overflow-wrap: anywhere;
+}
+.journey main {
+  width: min(1140px, 93%);
+  margin: auto;
+  padding: clamp(15px, 3vh, 36px) 0;
+}
+.journey .welcome,
+.journey nav,
+.journey header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.journey .welcome a {
+  margin-left: auto;
+}
+.journey .welcome img {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+.journey nav {
+  margin: 20px 0;
+  gap: 6px;
+}
+.journey nav button[aria-pressed="true"],
+.journey .activeDay {
+  background: #194840;
+  color: #6ff4d2;
+  border-color: #2bc5a6;
+}
+.journey h1 {
+  font-size: clamp(24px, 3vw, 38px);
+  margin: 5px 0;
+}
+.journey small,
+.journey a:not(.button),
+.journey svg {
+  color: #63e5c7;
+}
+.journey .primary svg {
+  color: inherit;
+}
+.journey p {
+  line-height: 1.6;
+  color: #bbccda;
+  margin: 10px 0;
+}
+.journey section,
+.loginBox {
+  padding: clamp(16px, 2vw, 26px);
+  background: #172531;
+  border: 1px solid #304554;
+  border-radius: 18px;
+  margin-bottom: 18px;
+}
+.journey .feature {
+  background: linear-gradient(120deg, #154144, #152936);
+}
+.journey .metrics,
+.studyGrid,
+.journey article,
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.journey .metrics strong {
+  display: block;
+  font-size: 30px;
+  margin-block: 4px;
+}
+.journey .metrics section {
+  font-size: 14px;
+}
+.studyGrid {
+  grid-template-columns: 1.25fr 1fr;
+}
+.calendar {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 20px 0;
+}
+.calendar span {
+  padding: 10px 2px;
+  text-align: center;
+  border: 1px solid #375566;
+  border-radius: 8px;
+}
+.journey article {
+  grid-template-columns: 1fr 1fr auto;
+  border-top: 1px solid #304554;
+  align-items: center;
+  padding: 14px 0;
+  margin-top: 10px;
+}
+.journey .bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.journey progress {
+  width: 70%;
+  accent-color: #a4bcff;
+}
+.journey .bar + .bar progress {
+  accent-color: #3cdeba;
+}
+.journey h2 {
+  font-size: 21px;
+  margin: 10px 0;
+}
+.journey button {
+  height: auto;
+  min-height: 42px;
+  white-space: normal;
+  text-align: left;
+  margin: 3px;
+}
+.journey input[type="checkbox"] {
+  width: auto;
+  display: inline;
+}
+.journey label {
+  display: block;
+  margin: 15px 0;
+}
+.loginBox {
+  max-width: 530px;
+  margin: 6vh auto;
+  display: grid;
+  gap: 12px;
+}
+.learnerAdmin section {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .journey .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .studyGrid,
+  .journey article {
+    grid-template-columns: 1fr;
+  }
+  .journey .welcome a {
+    margin-left: 0;
+  }
+  .journey nav button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .journey header,
+  .lab header,
+  .home header {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 8px;
+    padding: 12px;
+  }
+  .home header .button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .journey .metrics section {
+    margin: 0;
+  }
+  .studyGrid {
+    margin-top: 12px;
+  }
+}

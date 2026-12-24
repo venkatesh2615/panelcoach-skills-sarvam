@@ -1,0 +1,157 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+import worker from "./index.js";
+const db = new DatabaseSync(":memory:");
+for (const f of ["schema.sql", "learners.sql"])
+  db.exec(readFileSync(new URL(f, import.meta.url), "utf8"));
+const env = {
+  SITE: "https://example.org",
+  JWT_SECRET: crypto.randomUUID(),
+  GOOGLE_CLIENT_ID: "test",
+  DB: {
+    prepare(text) {
+      return {
+        bind(...args) {
+          const stmt = db.prepare(text);
+          return {
+            first: () => stmt.get(...args),
+            all: () => ({ results: stmt.all(...args) }),
+            run: () => stmt.run(...args),
+          };
+        },
+      };
+    },
+    batch: (ops) => ops.map((o) => o.run()),
+  },
+};
+const request = (route, cookie = "", body, origin = env.SITE) =>
+  worker.fetch(
+    new Request(env.SITE + "/api/" + route, {
+      headers: {
+        Cookie: cookie,
+        Origin: origin,
+        "Content-Type": "application/json",
+      },
+      method: body ? "POST" : "GET",
+      body: body && JSON.stringify(body),
+    }),
+    env,
+    {},
+  );
+const token = (r) => r.headers.get("set-cookie").split(";")[0];
+const { privateKey, publicKey } = await generateKeyPair("RS256");
+async function signIn(subject, invalid = false) {
+  const start = await request("auth/google");
+  assert.match(start.headers.get("set-cookie"), /HttpOnly/);
+  const params = new URL(start.headers.get("location")).searchParams;
+  const id_token = await new SignJWT({
+    name: "Test",
+    email: subject + "@example.org",
+    email_verified: true,
+    nonce: invalid ? "wrong" : params.get("nonce"),
+  })
+    .setSubject(subject)
+    .setAudience("test")
+    .setIssuer("https://accounts.google.com")
+    .setProtectedHeader({ alg: "RS256", kid: "test" })
+    .setIssuedAt()
+    .setExpirationTime("2m")
+    .sign(privateKey);
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url) =>
+      String(url).includes("certs")
+        ? Response.json({
+            keys: [{ ...(await exportJWK(publicKey)), kid: "test" }],
+          })
+        : Response.json({ id_token });
+    const r = await request(
+      "auth/google/callback?code=fake&state=" + params.get("state"),
+      token(start),
+    );
+    if (invalid) {
+      assert.match(r.headers.get("location"), /failed/);
+      return;
+    }
+    assert.equal(r.headers.get("location"), env.SITE + "/learner");
+    return token(r);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+test("reject anonymous access, state mismatch and invalid ID token nonce", async () => {
+  assert.equal((await request("learner/dashboard")).status, 401);
+  assert.equal((await request("admin/learners")).status, 403);
+  assert.match(
+    (await request("auth/google/callback?state=wrong&code=fake")).headers.get(
+      "location",
+    ),
+    /failed/,
+  );
+  await signIn("bad", true);
+});
+test("isolate sessions, sync, reports, export and deletion", async () => {
+  const a = await signIn("first"),
+    other = await signIn("second"),
+    a2 = await signIn("first");
+  const profile = await (await request("learner/me", a)).json(),
+    owner = profile.id;
+  const data = {
+    owner,
+    entries: [{ skill: "SQL", id: "s", scores: [33, 100] }],
+  };
+  assert.equal(
+    (await request("learner/save", a, data, "https://evil.invalid")).status,
+    403,
+  );
+  assert.equal((await request("learner/save", other, data)).status, 409);
+  assert.equal((await request("learner/save", a, data)).status, 200);
+  const dashboard = async (c) => (await request("learner/dashboard", c)).json();
+  assert.equal((await dashboard(a2)).history.length, 1);
+  assert.equal((await dashboard(other)).history.length, 0);
+  for (const id of ["self", "assigned"]) {
+    db.prepare(
+      "INSERT INTO interviews(id,scheduled,config,pdf) VALUES(?,0,?,?)",
+    ).run(id, JSON.stringify({ demo: id === "self" }), new Uint8Array([65]));
+    db.prepare("INSERT INTO learner_interviews VALUES(?,?)").run(id, owner);
+  }
+  assert.equal((await dashboard(a)).interviews.length, 2);
+  assert.equal((await dashboard(other)).interviews.length, 0);
+  assert.equal((await request("learner/pdf/self", other)).status, 404);
+  assert.equal((await request("learner/pdf/self", a)).status, 200);
+  assert.equal(
+    (
+      await request("learner/preferences", a, {
+        owner,
+        role: "Analyst",
+        memory: true,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    JSON.parse((await dashboard(a2)).profile.preferences).memory,
+    true,
+  );
+  assert.equal(
+    (await request("learner/logout", a, { owner, all: true })).status,
+    200,
+  );
+  assert.equal((await request("learner/dashboard", a2)).status, 401);
+  const again = await signIn("first");
+  assert.equal(
+    (await request("learner/delete", again, { owner, confirm: "DELETE" }))
+      .status,
+    200,
+  );
+  assert.equal((await request("learner/dashboard", again)).status, 401);
+  assert.equal(
+    db.prepare("SELECT count(*) n FROM learner_activity").get().n,
+    0,
+  );
+  assert.equal(db.prepare("SELECT id FROM interviews").get().id, "assigned");
+  assert.equal((await request("learner/dashboard", other)).status, 200);
+});
