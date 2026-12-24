@@ -12,6 +12,29 @@ Practise a technical interview out loud. A panel asks questions grounded in your
 
 ![Live interview practice with a three-person panel](docs/home.jpg)
 
+## Verify a clean checkout
+
+These checks use local fixtures. No Google sign-in, cloud credentials or billable model requests are required. Use the Node and Python versions declared at the repo root. Activate an isolated Python environment before installing the test dependencies. Install Noto fonts on Linux for Indic PDF coverage.
+
+```sh
+npm ci --prefix frontend
+npm ci --prefix worker
+npm run build --prefix frontend
+node --test tests/config.test.mjs worker/learners.test.mjs worker/invites.test.mjs worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs
+python -m pip install -r tests/agent-requirements.txt
+python agent-python/test_answers.py
+python agent-python/test_chair.py
+python tests/test_context.py
+python tests/test_report.py
+python tests/test_resources.py
+```
+
+For the optional browser suite, install Chrome and run `python -m pip install -r tests/requirements.txt`. Then run `python tests/studio_keyboard.py https://sarvam-panelcoach.pages.dev` to check a keyboard-only drill against the hosted interface. The script intercepts API calls and leaves the response unsubmitted.
+
+Before configuring a service, run `node --env-file=.env scripts/check-config.mjs worker` or replace `worker` with `agent`. These checks validate local settings by name and format. They cannot confirm provider access. Keep your environment file outside Git.
+
+See the [release checklist](docs/release.md) for review, deployment and rollback and the [security guide](SECURITY.md) for data boundaries and incident reporting.
+
 ## A learner workspace that travels with you
 
 [Continue with Google](https://sarvam-panelcoach.pages.dev/learner) or [try a guest exercise](https://sarvam-panelcoach.pages.dev/learn). Sign in on a second device with the same Google account to resume a saved first attempt. The workspace works on mobile. A full interview still needs desktop display capture.
