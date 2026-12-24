@@ -20,6 +20,8 @@ jobs:
         with:
           node-version-file: .node-version
       - run: npm ci --prefix worker
+      - name: Verify configuration diagnostics with synthetic settings
+        run: node --test tests/config.test.mjs
       - name: Test local D1 fixtures and API behavior
         run: |
           node --test worker/learners.test.mjs worker/invites.test.mjs \
