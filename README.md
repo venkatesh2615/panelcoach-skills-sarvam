@@ -80,6 +80,8 @@ Open **Skill Studio** on a phone or computer. No sign-in, camera or screen share
 3. Apply the idea to customer addresses. Describe the action, explain why it works and give a check for success in separate sentences. Select **Reassess** and compare both answers. Print the comparison or save it as PDF through the browser.
 4. After a panel interview, select **Learn with AI tutor** on a priority or start a day from the seven-day plan. Each drill has two examples. A check mark means the pair was completed with local saving enabled. It makes no claim about mastery.
 
+On desktop keyboards, **Ctrl+Enter** (or **Command+Enter** on macOS) submits the current draft. The check or reassess button stays available for touch and pointer users. The current question and response status use polite screen-reader announcements.
+
 ![Guided SQL drill and learner workspace](docs/studio.jpg)
 
 **Laptop and mobile checks.** In the Python test environment with Playwright and Chrome installed, run `python tests/responsive.py https://sarvam-panelcoach.pages.dev`. This loads the deployed UI with synthetic API responses. It checks 12 routes at eight viewport sizes, including 1247 × 585 CSS pixels. The initial exercise, landing page, learner sign-in, practice setup and device lobby should fit at the tested laptop sizes. Reports, expanded feedback, administrative forms and stacked phone layouts can scroll vertically. The script checks horizontal fit for every route. It does not start a live voice session.

@@ -9,8 +9,14 @@ def run(site):
         page = browser.new_page(viewport={"width": 1247, "height": 585})
         page.route("**/api/**", lambda route: route.fulfill(
             content_type="application/json", body="null"))
+        page.route("**/api/studio", lambda route: route.fulfill(
+            json={"score": 33, "evidence": ["I would start with the constraints.", None, None],
+                  "lesson": "State the cause and a measurable check.",
+                  "example": "Compare two options and verify the result."}))
         page.goto(site.rstrip("/") + "/learn")
         drill = page.get_by_role("combobox", name="Choose a drill")
+        expect(page.get_by_role("group", name="Practice progress")).to_be_visible()
+        expect(page.get_by_role("heading", name="Orders arrive twice. How would you keep the newest row for each order ID?")).to_have_attribute("aria-live", "polite")
         drill.focus()
         drill.press("ArrowDown")
         expect(drill).to_have_value("System design")
@@ -25,10 +31,13 @@ def run(site):
         page.keyboard.press("Tab")
         check = page.get_by_role("button", name="Check my answer")
         expect(check).to_be_focused()
+        draft.press("Control+Enter")
+        expect(page.get_by_text("First attempt · 33%", exact=True)).to_be_visible()
+        expect(draft).to_have_value("")
         for width, height in [(390, 844), (820, 1180), (1247, 585)]:
             page.set_viewport_size({"width": width, "height": height})
-            expect(draft).to_have_value("I would start with the constraints.")
-            expect(check).to_be_enabled()
+            expect(draft).to_have_value("")
+            expect(page.get_by_role("button", name="Reassess")).to_be_disabled()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()
 
