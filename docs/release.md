@@ -1,11 +1,11 @@
 # Release checklist
 
-The public repository is a source mirror with review workflows. Its tests do not publish to Cloudflare, Hugging Face or any package registry.
+Use this checklist to review a PanelCoach change and decide whether it needs a deployment. CI runs verification checks. Cloudflare and Hugging Face deployments are separate release steps.
 
 ## Prepare a change
 
-1. Reproduce the behavior privately with synthetic input and record the source revision.
-2. Bring over only the reviewed changes. Check the diff for personal data, local paths, environment files and unrelated work.
+1. Reproduce the behavior with synthetic input and record the commit you tested.
+2. Keep the PR focused on the behavior under review. Check the diff for personal data, local paths, environment files and unrelated work.
 3. Start a topic branch from the current public main. Describe the user impact, tests, limitations and rollback in the PR.
 4. Run the relevant local checks in the README. Check the GitHub Actions results for the exact PR head. A queued or disabled workflow does not establish a pass.
 
