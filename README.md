@@ -12,6 +12,8 @@ Practise a technical interview out loud. A panel asks questions grounded in your
 
 ![PanelCoach learner entry with Google and guest options](docs/home.jpg)
 
+[Watch the captioned walkthrough (63 seconds)](docs/interview-to-practice.mp4). A synthetic guest answers a live panel question, pauses before submitting, ends the interview early and opens a reported gap for tutor practice. This silent recording shows the deployed app.
+
 ## Verify a clean checkout
 
 These checks use local fixtures. No Google sign-in, cloud credentials or billable model requests are required. Use the Node and Python versions declared at the repo root. Activate an isolated Python environment before installing the test dependencies. Install Noto fonts on Linux for Indic PDF coverage.
