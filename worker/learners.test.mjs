@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import worker from "./index.js";
+import { clean } from "./learners.js";
 const db = new DatabaseSync(":memory:");
 for (const f of ["schema.sql", "learners.sql"])
   db.exec(readFileSync(new URL(f, import.meta.url), "utf8"));
@@ -43,6 +44,22 @@ const request = (route, cookie = "", body, origin = env.SITE) =>
   );
 const token = (r) => r.headers.get("set-cookie").split(";")[0];
 const { privateKey, publicKey } = await generateKeyPair("RS256");
+test("study entry import bounds optional arrays and allows sparse entries", () => {
+  const value = clean({
+    skill: "SQL".repeat(80),
+    scores: [33, 100, 67],
+    days: "invalid",
+    links: [null, "broken", { url: "https://example.org/private" },
+      { url: "https://coursera.org/learn/sql", title: "SQL" }],
+    lesson: "x".repeat(2000),
+  });
+  assert.equal(value.skill.length, 120);
+  assert.deepEqual(value.scores, [33, 100]);
+  assert.deepEqual(value.days, []);
+  assert.equal(value.links.length, 1);
+  assert.equal(value.lesson.length, 900);
+  assert.throws(() => clean(null), /object/);
+});
 async function signIn(subject, invalid = false) {
   const start = await request("auth/google");
   assert.match(start.headers.get("set-cookie"), /HttpOnly/);

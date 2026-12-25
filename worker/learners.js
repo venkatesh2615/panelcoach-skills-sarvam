@@ -135,15 +135,21 @@ export async function establish(p, e, sql) {
 }
 const str = (s, n = 1800) => (typeof s === "string" ? s.slice(0, n) : "");
 export function clean(entry) {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+    throw new TypeError("Expected a study entry object");
+  }
   return {
     skill: str(entry.skill, 120),
     goal: str(entry.goal),
     day: Number.isInteger(entry.day) ? entry.day : -1,
-    days: (entry.days || []).slice(0, 7).map((s) => str(s)),
-    scores: entry.scores
+    days: (Array.isArray(entry.days) ? entry.days : [])
+      .slice(0, 7)
+      .map((s) => str(s)),
+    scores: (Array.isArray(entry.scores) ? entry.scores : [])
       .slice(0, 2)
       .filter((n) => [0, 33, 67, 100].includes(n)),
-    links: (entry.links || [])
+    links: (Array.isArray(entry.links) ? entry.links : [])
+      .filter((l) => l && typeof l === "object" && typeof l.url === "string")
       .filter((l) =>
         /^https:\/\/(www\.)?(youtube\.com|coursera\.org|freecodecamp\.org|nptel\.ac\.in)\//i.test(
           l.url,
@@ -298,13 +304,16 @@ export async function learners(req, e, sql, check, path, verify) {
       400,
     );
     await e.DB.batch(
-      body.entries.map((entry) => {
+        body.entries.map((entry) => {
+          check(
+            entry && typeof entry === "object" && !Array.isArray(entry) &&
+              typeof entry.id === "string" && entry.id.length > 0 && entry.id.length <= 80,
+            "Invalid drill identity",
+            400,
+          );
         const data = clean(entry);
         check(
-          data.skill &&
-            data.scores.length &&
-            typeof entry.id === "string" &&
-            entry.id.length <= 80,
+            data.skill && data.scores.length,
           "Invalid drill",
           400,
         );
