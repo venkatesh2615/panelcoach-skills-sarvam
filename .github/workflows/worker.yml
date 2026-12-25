@@ -24,5 +24,5 @@ jobs:
         run: node --test tests/config.test.mjs
       - name: Test local D1 fixtures and API behavior
         run: |
-          node --test worker/learners.test.mjs worker/invites.test.mjs \
+          node --test worker/schema.test.mjs worker/learners.test.mjs worker/invites.test.mjs \
             worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs

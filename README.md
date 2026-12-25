@@ -20,7 +20,7 @@ These checks use local fixtures. No Google sign-in, cloud credentials or billabl
 npm ci --prefix frontend
 npm ci --prefix worker
 npm run build --prefix frontend
-node --test tests/config.test.mjs worker/learners.test.mjs worker/invites.test.mjs worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs
+node --test tests/config.test.mjs worker/schema.test.mjs worker/learners.test.mjs worker/invites.test.mjs worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs
 python -m pip install -r tests/agent-requirements.txt
 python agent-python/test_answers.py
 python agent-python/test_chair.py
