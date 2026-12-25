@@ -268,16 +268,13 @@ export async function learners(req, e, sql, check, path, verify) {
       "Sign in with the interview email",
       403,
     );
-    await sql(
+    const linked = await sql(
       "INSERT OR IGNORE INTO learner_interviews VALUES(?,?)",
       id,
       owner,
     ).run();
     check(
-      await query(
-        "SELECT 1 FROM learner_interviews WHERE owner=? AND interview=?",
-        id,
-      ).first(),
+      linked.meta.changes === 1,
       "Already linked",
       409,
     );
