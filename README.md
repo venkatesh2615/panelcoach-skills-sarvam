@@ -20,7 +20,7 @@ These checks use local fixtures. No Google sign-in, cloud credentials or billabl
 npm ci --prefix frontend
 npm ci --prefix worker
 npm run build --prefix frontend
-node --test tests/config.test.mjs worker/learners.test.mjs worker/invites.test.mjs worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs
+node --test tests/config.test.mjs worker/schema.test.mjs worker/learners.test.mjs worker/invites.test.mjs worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs
 python -m pip install -r tests/agent-requirements.txt
 python agent-python/test_answers.py
 python agent-python/test_chair.py
@@ -79,6 +79,8 @@ Open **Skill Studio** on a phone or computer. No sign-in, camera or screen share
 2. Read the highlighted evidence and expand **See a stronger answer**. Ask the tutor why ordering matters. Try explaining how a tie could change the result.
 3. Apply the idea to customer addresses. Describe the action, explain why it works and give a check for success in separate sentences. Select **Reassess** and compare both answers. Print the comparison or save it as PDF through the browser.
 4. After a panel interview, select **Learn with AI tutor** on a priority or start a day from the seven-day plan. Each drill has two examples. A check mark means the pair was completed with local saving enabled. It makes no claim about mastery.
+
+On desktop keyboards, **Ctrl+Enter** (or **Command+Enter** on macOS) submits the current draft. The check or reassess button stays available for touch and pointer users. The current question and response status use polite screen-reader announcements.
 
 ![Guided SQL drill and learner workspace](docs/studio.jpg)
 

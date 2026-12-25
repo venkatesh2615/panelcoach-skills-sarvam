@@ -20,7 +20,10 @@ const env = {
           return {
             first: () => stmt.get(...args),
             all: () => ({ results: stmt.all(...args) }),
-            run: () => stmt.run(...args),
+            run: () => {
+              const result = stmt.run(...args);
+              return { meta: { changes: Number(result.changes) } };
+            },
           };
         },
       };
@@ -60,22 +63,39 @@ test("study entry import bounds optional arrays and allows sparse entries", () =
   assert.equal(value.lesson.length, 900);
   assert.throws(() => clean(null), /object/);
 });
-async function signIn(subject, invalid = false) {
+test("Google login uses PKCE, minimal identity scopes and a short-lived secure cookie", async () => {
+  const start = await request("auth/google");
+  const target = new URL(start.headers.get("location"));
+  const cookie = start.headers.get("set-cookie");
+  assert.equal(target.origin, "https://accounts.google.com");
+  assert.equal(target.pathname, "/o/oauth2/v2/auth");
+  assert.equal(target.searchParams.get("scope"), "openid email profile");
+  assert.equal(target.searchParams.get("code_challenge_method"), "S256");
+  assert.match(target.searchParams.get("code_challenge"), /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(target.searchParams.get("state"));
+  assert.ok(target.searchParams.get("nonce"));
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /Max-Age=600/);
+  assert.match(target.searchParams.get("redirect_uri"), /\/api\/auth\/google\/callback$/);
+});
+async function signIn(subject, claims = {}) {
   const start = await request("auth/google");
   assert.match(start.headers.get("set-cookie"), /HttpOnly/);
   const params = new URL(start.headers.get("location")).searchParams;
   const id_token = await new SignJWT({
     name: "Test",
     email: subject + "@example.org",
-    email_verified: true,
-    nonce: invalid ? "wrong" : params.get("nonce"),
+    email_verified: claims.email_verified ?? true,
+    nonce: claims.nonce ?? params.get("nonce"),
   })
     .setSubject(subject)
-    .setAudience("test")
-    .setIssuer("https://accounts.google.com")
+    .setAudience(claims.audience ?? "test")
+    .setIssuer(claims.issuer ?? "https://accounts.google.com")
     .setProtectedHeader({ alg: "RS256", kid: "test" })
     .setIssuedAt()
-    .setExpirationTime("2m")
+    .setExpirationTime(claims.expired ? "-1s" : "2m")
     .sign(privateKey);
   const original = globalThis.fetch;
   try {
@@ -89,7 +109,7 @@ async function signIn(subject, invalid = false) {
       "auth/google/callback?code=fake&state=" + params.get("state"),
       token(start),
     );
-    if (invalid) {
+    if (claims.reject) {
       assert.match(r.headers.get("location"), /failed/);
       return;
     }
@@ -99,7 +119,7 @@ async function signIn(subject, invalid = false) {
     globalThis.fetch = original;
   }
 }
-test("reject anonymous access, state mismatch and invalid ID token nonce", async () => {
+test("reject anonymous access, state mismatch and invalid Google token claims", async () => {
   assert.equal((await request("learner/dashboard")).status, 401);
   assert.equal((await request("admin/learners")).status, 403);
   assert.match(
@@ -108,7 +128,16 @@ test("reject anonymous access, state mismatch and invalid ID token nonce", async
     ),
     /failed/,
   );
-  await signIn("bad", true);
+  for (const [name, claims] of [
+    ["nonce", { nonce: "wrong" }],
+    ["email", { email_verified: false }],
+    ["audience", { audience: "another-client" }],
+    ["issuer", { issuer: "https://attacker.example" }],
+    ["expiry", { expired: true }],
+  ]) {
+    await signIn("bad-" + name, { ...claims, reject: true });
+  }
+  assert.equal(db.prepare("SELECT count(*) AS n FROM learners").get().n, 0);
 });
 test("isolate sessions, sync, reports, export and deletion", async () => {
   const a = await signIn("first"),
@@ -171,6 +200,69 @@ test("isolate sessions, sync, reports, export and deletion", async () => {
   );
   assert.equal(db.prepare("SELECT id FROM interviews").get().id, "assigned");
   assert.equal((await request("learner/dashboard", other)).status, 200);
+});
+
+test("link an assigned report only once with a matching verified session", async () => {
+  const candidate = await signIn("candidate");
+  const another = await signIn("other-candidate");
+  const owner = (await (await request("learner/me", candidate)).json()).id;
+  const otherOwner = (await (await request("learner/me", another)).json()).id;
+  const id = "invited-interview";
+  const nonce = "single-tab-proof";
+  db.prepare(
+    "INSERT INTO interviews(id, config, scheduled, nonce, status) VALUES(?, ?, 1, ?, 'Completed')",
+  ).run(id, JSON.stringify({ email: "candidate@example.org" }), nonce);
+  const proof = async (forId, forNonce) =>
+    new SignJWT({ kind: "session", id: forId, nonce: forNonce })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime("2m")
+      .sign(new TextEncoder().encode(env.JWT_SECRET));
+  assert.equal(
+    (await request("learner/link", another, { owner: otherOwner, proof: await proof(id, nonce) })).status,
+    403,
+  );
+  assert.equal(
+    (await request("learner/link", candidate, { owner, proof: await proof(id, "wrong") })).status,
+    403,
+  );
+  assert.equal(
+    (await request("learner/link", candidate, { owner, proof: await proof(id, nonce) })).status,
+    200,
+  );
+  assert.equal(
+    (await request("learner/link", candidate, { owner, proof: await proof(id, nonce) })).status,
+    409,
+  );
+});
+
+test("malformed sync requests return bounded client errors and write nothing", async () => {
+  const session = await signIn("malformed-input");
+  const owner = (await (await request("learner/me", session)).json()).id;
+  const invalid = async (body) =>
+    worker.fetch(new Request(env.SITE + "/api/learner/save", {
+      method: "POST",
+      headers: {
+        Cookie: session,
+        Origin: env.SITE,
+        "Content-Type": "application/json",
+      },
+      body,
+    }), env, {});
+  for (const raw of ["{", "null", "[]"]) {
+    assert.equal((await invalid(raw)).status, 400, raw);
+  }
+  for (const entry of [null, [], { id: "", skill: "SQL", scores: [100] },
+    { id: "bad", skill: "SQL", scores: "100" }]) {
+    const response = await request("learner/save", session, {
+      owner,
+      entries: [entry],
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.deepEqual(
+    db.prepare("SELECT id FROM learner_activity WHERE owner=?").all(owner),
+    [],
+  );
 });
 
 test("single-session logout and clearing synced drills stay within the account", async () => {

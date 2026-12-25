@@ -217,7 +217,12 @@ export async function learners(req, e, sql, check, path, verify) {
   }
   origin(req, e, check);
   check(req.method === "POST", "Use POST", 405);
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  check(
+    body && typeof body === "object" && !Array.isArray(body),
+    "Expected a JSON object",
+    400,
+  );
   check(body.owner === owner, "Account changed. Refresh to continue.", 409);
   if (path === "learner/logout" || path === "learner/delete") {
     if (path === "learner/delete") {
@@ -268,16 +273,13 @@ export async function learners(req, e, sql, check, path, verify) {
       "Sign in with the interview email",
       403,
     );
-    await sql(
+    const linked = await sql(
       "INSERT OR IGNORE INTO learner_interviews VALUES(?,?)",
       id,
       owner,
     ).run();
     check(
-      await query(
-        "SELECT 1 FROM learner_interviews WHERE owner=? AND interview=?",
-        id,
-      ).first(),
+      linked.meta.changes === 1,
       "Already linked",
       409,
     );

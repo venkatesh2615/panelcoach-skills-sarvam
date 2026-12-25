@@ -375,7 +375,7 @@ export default function Studio() {
         <div className="labGrid">
           <div>
             <section>
-              <div className="steps">
+                <div className="steps" role="group" aria-label="Practice progress">
                 {["Try", "Learn & retry", "Compare"].map((s, i) => (
                   <strong key={i} aria-current={i === n ? "step" : undefined}>
                     {i + 1}　{s}
@@ -427,7 +427,7 @@ export default function Studio() {
                 </>
               ) : (
                 <>
-                  <h2>{question}</h2>
+                  <h2 aria-live="polite">{question}</h2>
                   <p>
                     Explain what you’d do, why it works and how you’d check it.
                   </p>
@@ -452,10 +452,18 @@ export default function Studio() {
                   </div>
                   <textarea
                     aria-label="Your response"
+                    aria-describedby="answer-help"
                     disabled={!!busy}
                     maxLength={1800}
                     value={answer}
                     onChange={(e) => write(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" &&
+                          answer.trim() && !locked) {
+                        e.preventDefault();
+                        review();
+                      }
+                    }}
                     placeholder="Write your answer or ask the tutor a question…"
                   />
                   <div className="labActions studioControls">
@@ -515,14 +523,14 @@ export default function Studio() {
                       : "Listen to prompt"}
                 </button>
               )}
-              <p role="status">
+              <p id="answer-help" role="status" aria-live="polite">
                 {error ||
                   busy ||
                   (mic
                     ? "Listening · 25 seconds per clip. You can add another clip."
                     : done
                       ? "Comparison ready."
-                      : "Pause anytime. Only Check or Reassess scores your answer.")}
+                      : "Pause anytime. Press Ctrl+Enter or Command+Enter to submit, or select Check or Reassess.")}
               </p>
               <label>
                 <input
