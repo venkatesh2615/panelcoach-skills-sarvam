@@ -4,13 +4,13 @@
 
 This repository starts with a snapshot of the existing PanelCoach application (source revision 6762853, December 25, 2026). The interview agent, learner login, skill drills and live deployment predate this repository. Subsequent commits document changes to that baseline.
 
-[Try the guided demo](https://sarvam-panelcoach.pages.dev/learn) · [Read the tutor implementation](worker/tutor.js) · [Run the browser checks](tests/studio_browser.py)
+[Enter as a guest or with Google](https://sarvam-panelcoach.pages.dev/) · [Open Skill Studio](https://sarvam-panelcoach.pages.dev/learn) · [Read the tutor implementation](worker/tutor.js) · [Run the browser checks](tests/studio_browser.py)
 
 [Start practice](https://sarvam-panelcoach.pages.dev/practice) · [Set up a panel](https://sarvam-panelcoach.pages.dev/admin/interviews/new) · [Review sessions](https://sarvam-panelcoach.pages.dev/admin/reviews) · [Agent status](https://sarvam-panelcoach.pages.dev/api/agent-health) · [MIT](LICENSE)
 
 Practise a technical interview out loud. A panel asks questions grounded in your experience and a job description, brings in a specialist to probe a decision, then turns your answers into a seven-day practice plan. Each diagnosed gap links back to a question.
 
-![Live interview practice with a three-person panel](docs/home.jpg)
+![PanelCoach learner entry with Google and guest options](docs/home.jpg)
 
 ## Verify a clean checkout
 
