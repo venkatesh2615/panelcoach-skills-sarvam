@@ -239,7 +239,7 @@ Email invitations display the scheduler’s time zone, join window, panel roles 
 
 **Plan the interview, then teach from the answer.** Before the first question, PanelCoach gives `sarvam-105b` the job requirements, résumé, scoring rubric and panel configuration. The planner assigns objectives to each persona’s question slots. As the interview progresses, LangGraph gives each stage its own prompt plus the plan and conversation history. Before a panelist speaks, the workflow screens the proposed question against earlier turns. That lets a specialist probe a missing detail without asking the learner to tell the same story again. [Stage prompts](agent-python/prompts.py) · [Context and question screening](agent-python/context.py)
 
-The evaluator ties coaching priorities to interview turns. When the learner opens a gap in Skill Studio, the voice tutor can retrieve the authorized turn, show a worked example, find a learning resource or request a reassessment. For example, a tutor can revisit *how the learner chose the newest order* and ask how they would verify the result on a different dataset. The learner gets a second chance to demonstrate the specific reasoning missing from the interview. Voice tutor tools in the deployed agent (source scheduled for the public sync)
+The evaluator ties coaching priorities to interview turns. When the learner opens a gap in Skill Studio, the voice tutor can retrieve the authorized turn, show a worked example, find a learning resource or request a reassessment. For example, a tutor can revisit *how the learner chose the newest order* and ask how they would verify the result on a different dataset. The learner gets a second chance to demonstrate the specific reasoning missing from the interview.
 
 ### Saaras v4
 
@@ -270,10 +270,6 @@ Timing belongs to the chair. For a gap identified on question one, an eligible s
 **Make the study plan usable in the learner’s preferred reading language.** After evaluation, PanelCoach sends the priority action steps and seven daily drills to `sarvam-translate:v1` for the selected study-note language. A learner can interview in English and take home Tamil practice instructions, for example. The original answer, rubric evidence and score stay attached to the assessment. [Translation scope and supported languages](agent-python/coaching.py)
 
 The scorecard and downloadable PDF display the translated guidance alongside the English source. If translation is unavailable, the English plan remains usable, so a temporary service failure does not hold up the learner’s next exercise. [Scorecard rendering](frontend/learning.tsx) · [PDF rendering](agent-python/report.py)
-
-## Public release history
-
-This repository starts with a snapshot of the existing PanelCoach application (source revision 6762853, December 25, 2026). The interview agent, learner login, skill drills and live deployment predate this repository. Subsequent commits document changes to that baseline. See the [five-day release plan](docs/five-day-sync.md) for the staged source sync.
 
 ## System architecture
 
