@@ -1,3 +1,4 @@
+import { Entry, Welcome } from "./entry";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -12,20 +13,6 @@ import { api, Brand } from "./shared";
 import "./learner.css";
 const load = () => api("learner/dashboard", undefined, "");
 const localKey = "pc.study.v1";
-export function LearnerLink() {
-  const [me, set] = useState(null);
-  useEffect(() => {
-    api("learner/me", undefined, "")
-      .then(set)
-      .catch(() => {});
-  }, []);
-  return (
-    <a className="button" href="/learner">
-      <GraduationCap size={18} />
-      {me ? "My learning" : "Learner login"}
-    </a>
-  );
-}
 function resume(item, owner) {
   sessionStorage.setItem("pc.lesson", JSON.stringify({ ...item, owner }));
   location.assign("/learn?lesson");
@@ -34,34 +21,6 @@ const safe = (l) =>
   /^https:\/\/(www\.)?(youtube\.com|coursera\.org|freecodecamp\.org|nptel\.ac\.in)\//i.test(
     l.url,
   );
-function access() {
-  return (
-    <div className="loginBox">
-      <GraduationCap size={44} />
-      <small>LEARNER WORKSPACE</small>
-      <h1>Pick up where you left off.</h1>
-      <p>
-        Keep your practice scores, interview reports and learning plans together
-        across devices.
-      </p>
-      {location.search.includes("failed") && (
-        <p role="alert">
-          Sign-in expired or was cancelled. Try again in this browser.
-        </p>
-      )}
-      <a className="googleLogin" href="/api/auth/google">
-        <img src="/google-signin.png" width="40" height="40" alt="" />
-        Continue with Google
-      </a>
-      <p>
-        PanelCoach saves your Google name, email and profile photo. Signed-in
-        practice is linked to your account. Administrators see progress
-        summaries. Manage data and tutor memory in Settings.
-      </p>
-      <a href="/learn">Practise as a guest →</a>
-    </div>
-  );
-}
 function Radar({ completed }) {
   const skills = completed
     .filter(
@@ -139,9 +98,16 @@ export function Learner() {
     [pending, wait] = useState(false);
   useEffect(() => {
     api("learner/me", undefined, "")
-      .then((me) => (me ? load() : null))
+      .then((me) => {
+        if (!me) return null;
+        sessionStorage.removeItem("pc.guest");
+        sessionStorage.removeItem("pc.gap");
+        return load();
+      })
       .then(set)
-      .catch(() => note("Can’t load your workspace. Refresh to retry."));
+      .catch(() =>
+        note("Can’t reach your learning workspace. Refresh to retry."),
+      );
     try {
       local(JSON.parse(localStorage.getItem(localKey) || "[]"));
     } catch {}
@@ -188,6 +154,7 @@ export function Learner() {
       if (["logout", "delete"].includes(route)) {
         sessionStorage.removeItem("pc.lesson");
         sessionStorage.removeItem("pc.link");
+        sessionStorage.removeItem("pc.guest");
         location.replace("/");
         return;
       }
@@ -208,11 +175,12 @@ export function Learner() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+  if (data === null) return <Entry />;
   return (
     <div className="dark journey">
       <header>
         <Brand />
-        <a href="/learn">Skill Studio</a>
+
         {p && (
           <button disabled={pending} onClick={() => act("logout")}>
             <LogOut size={15} />
@@ -223,11 +191,18 @@ export function Learner() {
       <main>
         {notice && <p role="status">{notice}</p>}
         {data === undefined ? (
-          "Loading workspace…"
+          notice ? (
+            <button onClick={() => location.reload()}>Try again</button>
+          ) : (
+            "Loading workspace…"
+          )
         ) : !p ? (
-          access()
+          <Entry />
         ) : (
           <>
+            {!history.length && !interviews.length && !pendingId && (
+              <Welcome id={p.id} />
+            )}
             <div className="welcome">
               {p.picture && (
                 <img referrerPolicy="no-referrer" src={p.picture} alt="" />
@@ -331,7 +306,7 @@ export function Learner() {
                       {recent?.skill ||
                         priority?.skill ||
                         prefs.role ||
-                        "SQL · Deduplication"}
+                        "Choose a skill"}
                     </h2>
                     <p>
                       {recent?.lesson ||

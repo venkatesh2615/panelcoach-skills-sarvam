@@ -123,9 +123,14 @@ export default function Studio() {
             skill +
             " to a different example where a first solution failed.",
         ];
+  const [voice, mode] = useState(false),
+    [custom, ask] = useState("");
+  const turn = useRef(0),
+    spoken = useRef<any>();
   const question =
+    custom ||
     scenario[Math.min(n, 1)] + (goal ? " • " + goal.slice(0, 800) : "");
-  const locked = !!busy || mic;
+  const locked = !!busy || mic || playing;
   useEffect(() => {
     api("learner/me", undefined, "")
       .then(async (p) => {
@@ -173,6 +178,9 @@ export default function Studio() {
       });
   }, []);
   function reset(item) {
+    mode(false);
+    ask("");
+    turn.current++;
     stop();
     start(item);
     write("");
@@ -217,6 +225,7 @@ export default function Studio() {
       "Checking your evidence…",
       async (result) => {
         const next = [...attempts, { ...result, question, answer }];
+        ask("");
         set(next);
         write("");
         teach([]);
@@ -258,9 +267,105 @@ export default function Studio() {
     );
   }
   const saved = useRef("");
+  async function say(
+    text: string,
+    token: number,
+    listen: boolean,
+    follow?: string,
+  ) {
+    const result = await api(
+      "studio",
+      { action: "read", lang, answer: text.slice(0, 480) },
+      "",
+    );
+    if (token !== turn.current) return;
+    const player = new Audio("data:audio/wav;base64," + result.audio);
+    audio.current = player;
+    play(true);
+    player.onended = () => {
+      if (token !== turn.current) return;
+      play(false);
+      if (follow) {
+        wait("Preparing your retry…");
+        say(follow, token, true)
+          .catch(() => warn("Could not play the question. Read it below."))
+          .finally(() => wait(""));
+      } else if (listen && !document.hidden) dictate();
+    };
+    player.onerror = () => {
+      play(false);
+      warn("Playback unavailable. Read the prompt and respond below.");
+    };
+    try {
+      await player.play();
+    } catch (e) {
+      play(false);
+      throw e;
+    }
+  }
+  function coach() {
+    const token = ++turn.current;
+    spoken.current = latest;
+    mode(true);
+    call(
+      {
+        action: "scenario",
+        skill,
+        lang,
+        question: latest?.question || "First exercise",
+        answer:
+          [goal, latest?.lesson].filter(Boolean).join(" ").slice(0, 1700) ||
+          skill,
+      },
+      "Building a practice scenario…",
+      async (r) => {
+        if (token !== turn.current) return;
+        ask(r.question);
+        if (latest) await say(latest.lesson, token, false, r.question);
+        else await say(r.question, token, true);
+      },
+    );
+  }
+  useEffect(() => {
+    if (
+      !voice ||
+      !latest ||
+      busy ||
+      document.hidden ||
+      spoken.current === latest
+    )
+      return;
+    spoken.current = latest;
+    ask("");
+    if (!done) coach();
+    else {
+      wait("Preparing feedback…");
+      say(latest.lesson, turn.current, false)
+        .catch(() => warn("Read your feedback below."))
+        .finally(() => wait(""));
+    }
+  }, [n, busy]);
+  useEffect(() => {
+    function pause() {
+      if (!document.hidden) return;
+      turn.current++;
+      stop();
+      if (recorder.current?.state === "recording") recorder.current.stop();
+    }
+    document.addEventListener("visibilitychange", pause);
+    return () => {
+      turn.current++;
+      document.removeEventListener("visibilitychange", pause);
+    };
+  }, []);
   function dictate() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      warn("Microphone unavailable. Type your response below.");
+      return;
+    }
+    const token = turn.current;
     if (mic) {
-      recorder.current.stop();
+      if (recorder.current.state === "recording") recorder.current.stop();
       return;
     }
     stop();
@@ -270,6 +375,10 @@ export default function Studio() {
       .getUserMedia({ audio: true })
       .then((stream) => {
         try {
+          if (token !== turn.current || document.hidden) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
           const rec = new MediaRecorder(stream);
           recorder.current = rec;
           rec.ondataavailable = (e) => {
@@ -342,8 +451,7 @@ export default function Studio() {
     <div className="dark lab">
       <header>
         <Brand />
-        <a href="/learner">{account ? "My learning" : "Learner login"}</a>
-        <a href="/practice">Full interview ↗</a>
+        <a href="/learner">My learning</a>
       </header>
       <main>
         <div className="labTitle">
@@ -361,6 +469,7 @@ export default function Studio() {
               value={lang}
               onChange={(e) => {
                 stop();
+                mode(false);
                 language(e.target.value);
               }}
             >
@@ -375,15 +484,92 @@ export default function Studio() {
         <div className="labGrid">
           <div>
             <section>
-                <div className="steps" role="group" aria-label="Practice progress">
+              <div className="steps" role="group" aria-label="Practice progress">
                 {["Try", "Learn & retry", "Compare"].map((s, i) => (
                   <strong key={i} aria-current={i === n ? "step" : undefined}>
                     {i + 1}　{s}
                   </strong>
                 ))}
               </div>
+              {!done &&
+                ["hi-IN", "ta-IN", "en-IN"].includes(lang) &&
+                !voice &&
+                !answer &&
+                !hints.length && (
+                  <button
+                    className="voiceStart"
+                    disabled={locked}
+                    onClick={coach}
+                  >
+                    <Mic size={16} /> Start voice tutor
+                  </button>
+                )}
+              {voice && (
+                <div className="voiceSession" role="status">
+                  <small>
+                    VOICE TUTOR ·{" "}
+                    {playing
+                      ? "SPEAKING"
+                      : mic
+                        ? "LISTENING"
+                        : busy
+                          ? "THINKING"
+                          : done
+                            ? "COMPLETE"
+                            : "YOUR TURN"}
+                  </small>
+                  <p>
+                    {done
+                      ? "Compare the evidence in your two answers."
+                      : "Your mic starts after the question. Stop each clip to review it. Add more or send your answer when ready."}
+                  </p>
+                  {playing && (
+                    <button
+                      onClick={() => {
+                        turn.current++;
+                        stop();
+                      }}
+                    >
+                      Stop audio
+                    </button>
+                  )}
+                  {!done && !playing && (
+                    <button
+                      disabled={locked}
+                      onClick={() => {
+                        wait("Preparing voice…");
+                        say(question, turn.current, true)
+                          .catch(() => warn("Read the question below."))
+                          .finally(() => wait(""));
+                      }}
+                    >
+                      Repeat question
+                    </button>
+                  )}
+                  {!done && !playing && (
+                    <button
+                      disabled={!!busy}
+                      className="primary"
+                      onClick={dictate}
+                    >
+                      {mic ? "Stop clip" : answer ? "Add more" : "Speak"}
+                    </button>
+                  )}
+                  {!done && (
+                    <button
+                      disabled={locked}
+                      onClick={() => {
+                        mode(false);
+                        stop();
+                      }}
+                    >
+                      Use text
+                    </button>
+                  )}
+                </div>
+              )}
               {attempts.map((a, i) => (
-                <details key={i} open={done || i === n - 1}>
+                <details key={i} open={done || (!voice && i === n - 1)}>
                   <summary>
                     {i ? "Reassessment" : "First attempt"} · {a.score}%
                   </summary>
@@ -439,7 +625,7 @@ export default function Studio() {
                   ))}
                   <div className="draftTools">
                     <b>Your response</b>
-                    {!answer && !n && skill === demo && (
+                    {!voice && !answer && !n && skill === demo && (
                       <button
                         disabled={locked}
                         onClick={() =>
@@ -456,14 +642,19 @@ export default function Studio() {
                     disabled={!!busy}
                     maxLength={1800}
                     value={answer}
-                    onChange={(e) => write(e.target.value)}
                     onKeyDown={(e) => {
-                      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" &&
-                          answer.trim() && !locked) {
+                      if (
+                        !locked &&
+                        answer.trim() &&
+                        (e.ctrlKey || e.metaKey) &&
+                        e.key === "Enter" &&
+                        !e.nativeEvent.isComposing
+                      ) {
                         e.preventDefault();
                         review();
                       }
                     }}
+                    onChange={(e) => write(e.target.value)}
                     placeholder="Write your answer or ask the tutor a question…"
                   />
                   <div className="labActions studioControls">
@@ -491,19 +682,21 @@ export default function Studio() {
                             feedback: latest?.lesson?.slice(0, 600),
                           },
                           "Thinking…",
-                          (r) => {
+                          async (r) => {
                             teach([
                               ...hints,
                               { ask: answer || "Hint", lesson: r.lesson },
                             ]);
                             write("");
+                            if (voice) await say(r.lesson, turn.current, true);
                           },
                         )
                       }
                     >
                       {answer.trim() ? "Ask tutor" : "Get a hint"}
                     </button>
-                    {navigator.mediaDevices?.getUserMedia &&
+                    {!voice &&
+                      navigator.mediaDevices?.getUserMedia &&
                       window.MediaRecorder && (
                         <button disabled={!!busy} onClick={dictate}>
                           <Mic size={16} />
@@ -513,8 +706,12 @@ export default function Studio() {
                   </div>
                 </>
               )}
-              {["hi-IN", "ta-IN", "en-IN"].includes(lang) && (
-                <button className="listen" disabled={locked} onClick={speak}>
+              {!voice && ["hi-IN", "ta-IN", "en-IN"].includes(lang) && (
+                <button
+                  className="listen"
+                  disabled={!!busy || mic}
+                  onClick={speak}
+                >
                   <Volume2 size={16} />
                   {playing
                     ? "Stop audio"
