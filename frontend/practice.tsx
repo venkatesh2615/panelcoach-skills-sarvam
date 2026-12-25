@@ -85,7 +85,7 @@ export function Practice() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [account,identify]=useState(null)
-  useEffect(()=>{api("learner/me",undefined,"").then(p=>{if(p){identify(p);setName(p.name);setEmail(p.email)}}).catch(()=>{})},[])
+  useEffect(()=>{api("learner/me",undefined,"").then(p=>{const user=p||JSON.parse(sessionStorage.getItem("pc.guest")||"null");if(user){identify(p);setName(user.name);setEmail(user.email)}}).catch(()=>{})},[])
   useEffect(()=>{if(account&&list.length&&!id)choose(list.find(r=>r.title===JSON.parse(account.preferences).role)?.id||"")},[account,list])
   const [profile, setProfile] = useState("");
   const [consent, agree] = useState(false);
@@ -134,7 +134,7 @@ export function Practice() {
       <header>
         <Brand />
         <span className="badge">Self practice</span>
-        <a href="/">Back home</a>
+        <a href="/learner">My learning</a>
       </header>
       <main className="practice">
         <h1>Prepare for your interview</h1>

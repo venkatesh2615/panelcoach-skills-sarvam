@@ -50,8 +50,8 @@ def dimensions(page, selector):
     }""", selector)
 
 routes = {
-    '/learn': 'textarea', '/': '.launch', '/practice': '.practice',
-    '/learner': '.loginBox', '/join/layout': '.lobby-actions',
+    '/learn': 'textarea', '/': '.googleLogin', '/practice': '.practice',
+    '/learner': '.googleLogin', '/join/layout': '.lobby-actions',
     '/interview/layout-test/complete': '.resultsFlow',
     '/admin/personas': '.cards', '/admin/interviews/new': '.builder',
     '/admin/reviews': '.reviews', '/admin/learners': '.learnerAdmin',

@@ -1,0 +1,130 @@
+.entry {
+  display: flex;
+  flex-direction: column;
+}
+.entry main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
+  gap: clamp(28px, 6vw, 92px);
+  align-items: center;
+}
+.entry h1 {
+  max-width: 17ch;
+  font-size: clamp(38px, 4vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+  margin: 18px 0 32px;
+}
+.entry h1 em {
+  color: #4ce1bd;
+  font-style: normal;
+  display: block;
+}
+.stepLine {
+  display: flex;
+  gap: 16px;
+  margin: 18px 0;
+  align-items: center;
+}
+.stepLine i {
+  display: grid;
+  place-items: center;
+  background: #133937;
+  color: #5bf5cb;
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.entry .stepLine p,
+.entryCard p {
+  margin: 2px 0;
+  color: #afc3d6;
+  line-height: 1.5;
+}
+.entryCard {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.journey section.entryCard,
+.welcomeModal {
+  padding: clamp(18px, 3vw, 38px);
+  border: 1px solid #314657;
+  border-radius: 22px;
+  background: #172532;
+  box-shadow: 0 24px 64px #03091044;
+}
+.entryCard h2 {
+  margin: 0;
+  font-size: clamp(24px, 2vw, 32px);
+}
+.entryCard a:not(.googleLogin) {
+  text-align: center;
+}
+.entryCard button,
+.entryCard a.button {
+  justify-content: center;
+  white-space: normal;
+}
+.entryCard .fine {
+  font-size: 13px;
+}
+.welcomeModal {
+  margin: auto;
+  color: white;
+  width: min(440px, 94vw);
+}
+.welcomeModal::backdrop {
+  background: #030b14cc;
+  backdrop-filter: blur(6px);
+}
+.lab .voiceStart {
+  background: #133c3e;
+  border-color: #318476;
+  color: #74f7d4;
+}
+.lab .voiceSession {
+  background: linear-gradient(125deg, #0d383a, #182938);
+  padding: 16px;
+  border: 1px solid #32726e;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.voiceSession button {
+  margin: 5px 6px 0 0;
+}
+@media (max-width: 800px) {
+  .entry main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    max-width: 560px;
+  }
+  .entry h1 {
+    margin: 10px 0;
+  }
+  .stepLine {
+    margin: 10px 0;
+  }
+  .entry .stepLine p {
+    font-size: 14px;
+  }
+  .entry header {
+    padding: 10px;
+  }
+  .entry section.entryCard {
+    order: -1;
+  }
+  .entry main > div {
+    padding: 8px;
+  }
+}
+@media (min-width: 821px) and (max-height: 700px) {
+  .dark.lab textarea {
+    height: clamp(56px, calc(55svh - 235px), 120px);
+  }
+  .entry .entryCard {
+    gap: 10px;
+  }
+}

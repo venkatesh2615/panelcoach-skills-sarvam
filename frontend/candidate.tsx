@@ -603,6 +603,8 @@ function Complete() {
         );
         if (!done && d.pdf) {
           done = true;
+          const gap=d.report?.priorities?.[0]
+          if(gap&&sessionStorage.getItem("pc.guest"))sessionStorage.setItem("pc.gap",JSON.stringify({skill:gap.skill,goal:gap.study,days:d.report.drills,links:gap.resources||[],day:-1}))
           set(d);
           download(d.pdf);
         }
@@ -669,7 +671,7 @@ function Complete() {
                 <div>
                   <section>
                     <Breakdown r={r} />
-                    <button onClick={()=>{sessionStorage.setItem("pc.link",id);location.assign("/learner")}}>Link to learner account</button>
+                    <button onClick={()=>{sessionStorage.setItem("pc.link",id);location.assign(sessionStorage.getItem("pc.guest")?"/api/auth/google":"/learner")}}>Link to learner account</button>
                     <StudyLink r={r}/>
                   </section>
                   {r.panel.length > 0 && (
