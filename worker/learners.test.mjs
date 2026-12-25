@@ -235,6 +235,36 @@ test("link an assigned report only once with a matching verified session", async
   );
 });
 
+test("malformed sync requests return bounded client errors and write nothing", async () => {
+  const session = await signIn("malformed-input");
+  const owner = (await (await request("learner/me", session)).json()).id;
+  const invalid = async (body) =>
+    worker.fetch(new Request(env.SITE + "/api/learner/save", {
+      method: "POST",
+      headers: {
+        Cookie: session,
+        Origin: env.SITE,
+        "Content-Type": "application/json",
+      },
+      body,
+    }), env, {});
+  for (const raw of ["{", "null", "[]"]) {
+    assert.equal((await invalid(raw)).status, 400, raw);
+  }
+  for (const entry of [null, [], { id: "", skill: "SQL", scores: [100] },
+    { id: "bad", skill: "SQL", scores: "100" }]) {
+    const response = await request("learner/save", session, {
+      owner,
+      entries: [entry],
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.deepEqual(
+    db.prepare("SELECT id FROM learner_activity WHERE owner=?").all(owner),
+    [],
+  );
+});
+
 test("single-session logout and clearing synced drills stay within the account", async () => {
   const phone = await signIn("learner-a");
   const laptop = await signIn("learner-a");
