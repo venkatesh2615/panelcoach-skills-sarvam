@@ -3,6 +3,7 @@ import { ArrowRight, FileText, PenLine } from "lucide-react";
 import { api, Brand, Face, go } from "./shared";
 import "./practice.css";
 import { validEmail } from "../worker/validation.js";
+import { studyLanguages } from "../worker/languages.js";
 
 type Panel = {
   id: string;
@@ -46,13 +47,7 @@ export function CoachingLanguage() {
       Study notes
       <select name="coachingLanguage" defaultValue="en-IN">
         <option value="en-IN">English</option>
-        {Object.entries({
-          "hi-IN": "हिन्दी",
-          "ta-IN": "தமிழ்",
-          "te-IN": "తెలుగు",
-          "kn-IN": "ಕನ್ನಡ",
-          "ml-IN": "മലയാളം",
-        }).map(([code, label]) => (
+        {Object.entries(studyLanguages as Record<string,string>).filter(([code]) => code !== "en-IN").map(([code, label]) => (
           <option key={code} value={code}>
             English + {label}
           </option>

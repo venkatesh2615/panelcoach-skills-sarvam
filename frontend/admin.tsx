@@ -1,4 +1,6 @@
-import {AdminLearners} from "./learner"
+
+import { setWorkspace } from "./shared";
+import { AdminLearners } from "./learner";
 import { Learning, Breakdown } from "./learning";
 import { useState as state, useEffect, useRef } from "react";
 import {
@@ -7,7 +9,6 @@ import {
   ClipboardList,
   Play,
   Plus,
-  LogOut,
   Send,
   ArrowUp,
   Trash2,
@@ -26,44 +27,106 @@ const links = [
 const show = (e) => alert(e.message);
 export default function Admin() {
   const [data, set] = state<any>(),
-    [key, enter] = state(""),
-    [err, error] = state("");
+    [session, identify] = state<any>(),
+    [err, error] = state(""),
+    [busy, wait] = state(false);
+  const signIn = useRef<HTMLDialogElement>();
+  const pending = useRef<any>();
+  const popup = useRef<Window>();
   useEffect(() => {
-    if (sessionStorage.admin)
-      Promise.all([api("admin/personas"), api("health")])
-        .then(([a, h]) => set({ ...a, ...h }))
-        .catch((e) => error(e.message));
+    const gate = (event: CustomEvent) => {
+      pending.current = event.detail;
+      signIn.current?.showModal();
+    };
+    window.addEventListener("admin-sign-in", gate);
+    return () => window.removeEventListener("admin-sign-in", gate);
   }, []);
-  if (!sessionStorage.admin)
+  async function resume() {
+    const s = await api("admin/session");
+    if (!["owner","reviewer"].includes(s.role)) {
+      error(s.role === "closed" ? "Reviewer access is closed." : "Finish Google sign-in and try again.");
+      return;
+    }
+    setWorkspace(s.role+"."+s.id);
+    identify(s);
+    set(d=>({...d,sandbox:s.role==="reviewer"}));
+    popup.current?.close();
+    pending.current?.resolve();
+    pending.current=null;
+    signIn.current?.close();
+  }
+  useEffect(() => {
+    sessionStorage.removeItem("admin");
+    api("learner/me")
+      .then(async (me) => {
+        if (!me) {
+          setWorkspace("guest");
+          identify({role:"guest"});
+          set({...await api("admin/personas"),sandbox:false,recording:false});
+          return;
+        }
+        const workspace = await api("admin/session");
+        identify(workspace);
+        if (workspace.role === "closed") return;
+        setWorkspace(workspace.role + "." + workspace.id);
+        const [profiles, h] = await Promise.all([
+          api("admin/personas"),
+          api("health"),
+        ]);
+        set({
+          ...profiles,
+          recording: workspace.role === "owner" && h.recording,
+          sandbox: workspace.role === "reviewer",
+        });
+      })
+      .catch((e) => error(e.message));
+    function restore(e) {
+      if (e.persisted) location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  async function logout() {
+    try {
+      await api("learner/logout", { owner: session.id });
+      sessionStorage.removeItem("pc.lesson");
+      sessionStorage.removeItem("pc.link");
+      location.replace("/admin");
+    } catch (e) {
+      show(e);
+    }
+  }
+  async function toggle() {
+    if (
+      !confirm(
+        session.enabled
+          ? "Close reviewer access for all Google users?"
+          : "Allow all Google users to view masked records, costs and usage logs?",
+      )
+    )
+      return;
+    wait(true);
+    try {
+      const next = await api("admin/access", { enabled: !session.enabled });
+      identify({ ...session, ...next });
+    } catch (e) {
+      show(e);
+    } finally {
+      wait(false);
+    }
+  }
+
+  if (!session) return <main>{err || "Opening workspace…"}</main>;
+  if (session.role === "closed")
     return (
-      <main className="login">
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            try {
-              sessionStorage.admin = (await api("admin/login", {}, key)).token;
-              location.reload();
-            } catch {
-              error("Check your administrator key.");
-            }
-          }}
-        >
-          <Brand />
-          <h2>Admin workspace</h2>
-          <label>
-            Administrator key
-            <input
-              type="password"
-              required
-              value={key}
-              onChange={(e) => enter(e.target.value)}
-            />
-          </label>
-          <button className="primary">Sign in</button>
-          <p>{err}</p>
-        </form>
+      <main>
+        <Brand />
+        <h1>Reviewer access is closed</h1>
+        <a href="/learner">My learning</a>{" "}
+        <button onClick={logout}>Sign out</button>
       </main>
     );
+  const owner = session.role === "owner";
   return (
     <div className="admin">
       <aside>
@@ -83,15 +146,6 @@ export default function Admin() {
             {label}
           </a>
         ))}
-        <button
-          onClick={() => {
-            sessionStorage.removeItem("admin");
-            location.reload();
-          }}
-        >
-          <LogOut />
-          Sign out
-        </button>
       </aside>
       <div className="workspace">
         <div className="crumb">
@@ -102,7 +156,40 @@ export default function Admin() {
               ? "Persona library"
               : path.endsWith("new")
                 ? "New interview"
-                : path==="/admin/learners"?"Learners":"Reviews & audits"}
+                : path === "/admin/learners"
+                  ? "Learners"
+                  : "Reviews & audits"}
+        </div>
+        <div className="workspaceRole">
+          <b>{owner ? "Super Admin" : session.role==="guest" ? "Guest preview" : "Reviewer"}</b>
+          {owner ? (
+            <>
+              <span>
+                Reviewer access is {session.enabled ? "open" : "closed"}
+              </span>
+              <button disabled={busy} onClick={toggle}>
+                {session.enabled
+                  ? "Close reviewer access"
+                  : "Open reviewer access"}
+              </button>
+            </>
+          ) : (
+            <>
+              <span>
+                {session.role==="guest" ? "Explore a sample workspace. Sign in to save changes." : "Live metrics are read-only. Edits stay in your sandbox."}
+              </span>
+              <a href="/admin/interviews/sample/review">
+                Explore sample report
+              </a>
+            </>
+          )}
+          {session.role!=="guest" && <button onClick={logout}>Sign out</button>}
+          <dialog ref={signIn} onClose={()=>{pending.current?.reject(Error("Changes were not saved."));pending.current=null}}>
+            <h2>Save your changes</h2><p>Sign in with Google to save, submit, or delete changes.</p>
+            <button onClick={()=>{popup.current=window.open("/api/auth/google?workspace=admin","panelcoach-login","popup,width=520,height=640")}}>Continue with Google</button>
+            <button onClick={()=>resume().catch(show)}>I’ve signed in · continue</button>
+            <button onClick={()=>signIn.current?.close()}>Cancel</button><p role="status">{err}</p>
+          </dialog>
         </div>
         {!data ? (
           err || "Loading…"
@@ -112,8 +199,10 @@ export default function Admin() {
           <Builder data={data} />
         ) : path.includes("persona") ? (
           <Library data={data} set={set} />
+        ) : path === "/admin/learners" ? (
+          <AdminLearners />
         ) : (
-          path==="/admin/learners"?<AdminLearners/>:<Reviews />
+          <Reviews sandbox={!owner} />
         )}
       </div>
     </div>
@@ -144,7 +233,11 @@ function Library({ data, set }) {
     <div className="library">
       <main>
         <h1>AI interviewer persona library</h1>
-        <p>Configure your panel and preview Bulbul v4 Flash voices.</p>
+        <p>
+          {data.sandbox
+            ? "Edit sample personas and hear the selected speaker."
+            : "Configure your panel and preview Bulbul v4 Flash voices."}
+        </p>
         <div className="spread">
           <input
             type="search"
@@ -202,7 +295,10 @@ function Library({ data, set }) {
                 <small>Bulbul v4 Flash · {x.voice}</small>
                 <div className="row">
                   <Wave active={playing === x.name} />
-                  <button onClick={() => preview(x)}>
+                  <button
+                    title="Hear this speaker"
+                    onClick={() => preview(x)}
+                  >
                     <Play /> Preview voice
                   </button>
                   <button onClick={() => edit(x)}>Edit</button>
@@ -282,7 +378,10 @@ function Library({ data, set }) {
               onChange={(e) => update("text", e.target.value)}
             />
           </label>
-          <button type="button" onClick={() => preview(p)}>
+          <button
+            type="button"
+            onClick={() => preview(p)}
+          >
             <Play /> Test voice
           </button>
           <label>
@@ -310,7 +409,9 @@ function Builder({ data }) {
     [name, identify] = state(""),
     [email, address] = state(""),
     [slot, schedule] = state(""),
-    [delivery, deliver] = state("Email invitation");
+    [delivery, deliver] = state(
+      data.sandbox ? "Sample only" : "Email invitation",
+    );
   useEffect(() => {
     api("admin/panels")
       .then((r) => list(r.filter((x) => x.enabled)))
@@ -362,7 +463,7 @@ function Builder({ data }) {
     <div className="doc">
       <b>{t}</b>
       <div className="row">
-        {["text", "pdf"].map((m) => (
+        {(data.sandbox ? ["text"] : ["text", "pdf"]).map((m) => (
           <button
             type="button"
             key={m}
@@ -416,7 +517,18 @@ function Builder({ data }) {
     </div>
   );
   if (result)
-    return (
+    return result.sample ? (
+      <main className="builder">
+        <h1>Sample interview created</h1>
+        <p>No invitation sent. Review the simulated session below.</p>
+        <a
+          className="button"
+          href={"/admin/interviews/" + result.id + "/review"}
+        >
+          View sample interview
+        </a>
+      </main>
+    ) : (
       <main className="builder">
         <h1>{result.sent ? "Invitation sent" : "Invitation link ready"}</h1>
         <section role="status">
@@ -484,7 +596,9 @@ function Builder({ data }) {
       >
         <h1>New interview</h1>
         <p>
-          Choose a ready-made panel or configure an interview for one candidate.
+          {data.sandbox
+            ? "Use fictional details. This creates a sample report without sending an invitation."
+            : "Choose a ready-made panel or configure an interview for one candidate."}
         </p>
         <fieldset disabled={busy}>
           <div className="choices">
@@ -559,8 +673,14 @@ function Builder({ data }) {
                       value={delivery}
                       onChange={(e) => deliver(e.target.value)}
                     >
-                      <option>Email invitation</option>
-                      <option>Link only</option>
+                      {data.sandbox ? (
+                        <option>Sample only</option>
+                      ) : (
+                        <>
+                          <option>Email invitation</option>
+                          <option>Link only</option>
+                        </>
+                      )}
                     </select>
                   </label>
                   {emailing && (
@@ -821,7 +941,9 @@ function Builder({ data }) {
                     ? "Creating…"
                     : emailing
                       ? "Send invitation"
-                      : "Create link"}
+                      : data.sandbox
+                        ? "Create sample interview"
+                        : "Create link"}
                 </button>
                 {!valid && (
                   <small>
@@ -839,7 +961,12 @@ function Builder({ data }) {
 }
 import { Observability } from "./observability";
 import { Dashboard, historyRows, sessionType } from "./dashboard";
-function Reviews() {
+function Reviews({ sandbox }) {
+  const [samples, list] = state<any[]>([]);
+  useEffect(() => {
+    if (sandbox && !path.endsWith("review"))
+      api("admin/samples").then(list).catch(show);
+  }, []);
   const [tab, select] = state(""),
     [error, fail] = state("");
   const [data, set] = state<any>(),
@@ -858,7 +985,22 @@ function Reviews() {
       </main>
     );
   if (!data) return <main>Loading reviews…</main>;
-  if (Array.isArray(data)) return <Dashboard data={data} />;
+  if (Array.isArray(data))
+    return (
+      <>
+        {samples.length > 1 && (
+          <details className="workspaceRole">
+            <summary>My sample interviews ({samples.length - 1})</summary>
+            {samples.slice(1).map((s) => (
+              <a key={s.id} href={"/admin/interviews/" + s.id + "/review"}>
+                {s.name} · {s.title}
+              </a>
+            ))}
+          </details>
+        )}
+        <Dashboard data={data} />
+      </>
+    );
   const r = data.report,
     current = tab || (r ? "Scorecard" : "Profile & audit");
   const tabs = [
@@ -891,11 +1033,20 @@ function Reviews() {
   return (
     <main className="reviewDetail">
       <a href="/admin/reviews">← Reviews & audits</a>
+      {data.sample && (
+        <p className="badge">Sample · simulated answers, usage and costs</p>
+      )}
+      {data.redacted && (
+        <p>
+          Live record · private text, downloads and recordings are restricted.
+          Open Usage &amp; logs for costs and latency.
+        </p>
+      )}
       <div className="spread">
         <h1>
           {data.config.name} · {data.config.title}
         </h1>
-        {r && (
+        {r && data.pdf && (
           <button className="primary" onClick={() => download(data.pdf)}>
             <Download /> Official PDF report
           </button>

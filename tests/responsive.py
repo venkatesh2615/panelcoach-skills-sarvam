@@ -33,7 +33,8 @@ def stub(route):
     elif path=='admin/personas':
         payload=settings
     elif path in ['panels','admin/panels','admin/learners','admin/interviews','admin/studio']:payload=[]
-    elif path=='learner/me':return route.fulfill(body='null',content_type='application/json')
+    elif path=='learner/me':return route.fulfill(body='{}' if '/admin/' in route.request.frame.url else 'null',content_type='application/json')
+    elif path=='admin/session':payload=dict(id='test',role='owner',enabled=True)
     else: payload=dict(ok=True,recording=False)
     route.fulfill(json=payload)
 def prepare(page):
@@ -50,7 +51,7 @@ def dimensions(page, selector):
     }""", selector)
 
 routes = {
-    '/learn': 'textarea', '/': '.googleLogin', '/practice': '.practice',
+    '/learn': '.picker', '/': '.googleLogin', '/practice': '.practice',
     '/learner': '.googleLogin', '/join/layout': '.lobby-actions',
     '/interview/layout-test/complete': '.resultsFlow',
     '/admin/personas': '.cards', '/admin/interviews/new': '.builder',

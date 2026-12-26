@@ -1,4 +1,4 @@
-import { Preview } from "./entry";
+
 import { Learner } from "./learner";
 import Studio from "./studio";
 import { createRoot } from "react-dom/client";
@@ -22,9 +22,7 @@ window.addEventListener("pageshow", (event) => {
     location.reload();
 });
 createRoot(document.getElementById("root")!).render(
-  path === "/admin" && !sessionStorage.admin ? (
-    <Preview />
-  ) : path.startsWith("/admin") ? (
+  path.startsWith("/admin") ? (
     <Admin />
   ) : path === "/learner" ? (
     <Learner />

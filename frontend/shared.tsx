@@ -3,15 +3,21 @@ import { useEffect, useRef } from "react";
 export const base = import.meta.env.VITE_API_BASE_URL || location.origin;
 export const path = location.pathname;
 export const go = (s: string) => location.assign(s);
-export async function api(
-  route: string,
-  body?: any,
-  token = sessionStorage.admin,
-) {
+let workspace = "";
+export function setWorkspace(value: string) {
+  workspace = value;
+}
+export async function api(route: string, body?: any, token = "") {
+  if (workspace === "guest" && route.startsWith("admin/") && body && route !== "admin/voice-preview") {
+    await new Promise<void>((resolve, reject) => window.dispatchEvent(new CustomEvent("admin-sign-in", {detail:{resolve,reject}})));
+  }
   const form = body instanceof FormData;
   const res = await fetch(base + "/api/" + route, {
     method: body ? "POST" : "GET",
     headers: {
+      ...(workspace && route.startsWith("admin/")
+        ? { "X-Workspace": workspace }
+        : {}),
       ...(token ? { Authorization: "Bearer " + token } : {}),
       ...(!form && body ? { "Content-Type": "application/json" } : {}),
     },
@@ -19,12 +25,14 @@ export async function api(
   });
   if (!res.ok) {
     if (
+      workspace &&
       route.startsWith("admin/") &&
       res.status === 403 &&
-      sessionStorage.admin
+      route !== "admin/session"
     ) {
-      sessionStorage.removeItem("admin");
-      location.reload();
+      const status = await fetch(base + "/api/admin/session");
+      if (!status.ok || (await status.json()).role === "closed")
+        location.reload();
     }
     throw Error(await res.text());
   }
