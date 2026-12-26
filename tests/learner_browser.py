@@ -31,7 +31,9 @@ with sync_playwright() as pw:
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(w,name)
     page.screenshot(path="docs/learner.jpg",full_page=True)
     page.get_by_text("Resume reassessment").click()
-    page.get_by_text("Reassess",exact=True).wait_for()
+    page.get_by_text("First attempt · 33%",exact=True).wait_for()
+    page.get_by_role("textbox",name="Your response").fill("I would explain the trade-off and verify the result with a test.")
+    page.get_by_role("button",name="Reassess",exact=True).wait_for()
     assert not errors,errors
     print("Dashboard tabs, fit and resume passed")
     b.close()

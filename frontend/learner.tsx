@@ -180,7 +180,7 @@ export function Learner() {
     <div className="dark journey">
       <header>
         <Brand />
-
+        {p && <a href="/admin">Admin workspace</a>}
         {p && (
           <button disabled={pending} onClick={() => act("logout")}>
             <LogOut size={15} />
@@ -324,7 +324,7 @@ export function Learner() {
                                   skill: priority.skill,
                                   goal: priority.study,
                                   links: priority.resources,
-                                  days: last.drills,
+                                  days: last.drills,interview:reports[0].id,
                                   day: -1,
                                 },
                                 p.id,
@@ -371,6 +371,8 @@ export function Learner() {
                 </div>
                 {last?.drills?.length > 0 && (
                   <section>
+                    <h2>Train an interview gap</h2>
+                    <div className="row">{last.priorities?.map((v,i)=><button key={i} onClick={()=>resume({skill:v.skill,goal:v.study,links:v.resources,days:last.drills,day:-1,interview:reports[0].id},p.id)}>{v.skill}</button>)}</div>
                     <h2>Seven-day practice plan</h2>
                     {last.drills.map((goal, i) => (
                       <button
@@ -381,7 +383,7 @@ export function Learner() {
                               skill: priority?.skill || "Communication",
                               goal,
                               day: i,
-                              days: last.drills,
+                              days: last.drills,interview:reports[0].id,
                               links: priority?.resources,
                             },
                             p.id,
@@ -505,6 +507,7 @@ export function Learner() {
                             ? "Unrated"
                             : i.report.score + "/100"}
                         </b>
+                        <button onClick={()=>resume({interview:i.id,skill:"",day:-1},p.id)}>Choose a skill</button>
                         <a href={"/api/learner/pdf/" + i.id}>Download PDF</a>
                       </>
                     ) : (
