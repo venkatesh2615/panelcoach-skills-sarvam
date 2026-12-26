@@ -1,12 +1,14 @@
+import {exercise,reviewer} from "./reviewer.js"
 import {current,google,learners,origin} from "./learners.js"
 import { tutor } from "./tutor.js";
 import { invitation } from "./invitation.js";
 import { SignJWT, jwtVerify } from "jose";
-import { parse, sarvam } from "./sarvam.js";
+import { parse, sarvam, SarvamError } from "./sarvam.js";
 import { validEmail } from "./validation.js";
-import { panels, configure } from "./panels.js";
+import { defaults, panels, configure } from "./panels.js";
 import { eventInsert } from "./cost.js";
 import { voices, sample, rubric, anchors } from "./catalog.js";
+import { studyLanguages } from "./languages.js";
 const bytes = (s) => new TextEncoder().encode(s);
 const json = (x) => Response.json(x);
 const uuid = () => crypto.randomUUID();
@@ -58,7 +60,7 @@ export default {
       r = req.method === "OPTIONS" ? new Response() : await handle(req, e, ctx);
     } catch (err) {
       r =
-        err instanceof Response
+        err instanceof SarvamError ? err.response() : err instanceof Response
           ? err
           : new Response(
               err.message?.startsWith("Sarvam ")
@@ -115,16 +117,123 @@ async function handle(req, e, ctx) {
     const online = await agentOnline(e);
     return Response.json({ online }, { status: online ? 200 : 503 });
   }
-  if (path === "admin/login") {
-    check(token && token === e.ADMIN_KEY);
-    return json({ token: await sign({ kind: "admin" }) });
+  if(path.startsWith("admin/")){
+    const user=await current(req,sql)
+    if (!user && req.method === "GET") {
+      const seed = { id:"sample", scheduled:0, title:"Cloud Architect", name:"Example learner", jd:"Design resilient services", resume:"Practice profile", panel:sample.slice(0,3), rubric };
+      if(path==="admin/session") return json({role:"guest"});
+      if(path==="admin/personas") return json({list:sample,voices,rubric,anchors});
+      if(path==="admin/panels") return json(defaults);
+      if(path==="admin/samples" || path==="admin/interviews") return json([{...seed,status:"Completed"}]);
+      if(path==="admin/interviews/sample/review") return json(exercise(seed));
+      if(["admin/studio","admin/learners"].includes(path)) return json([]);
+    }
+    if ((!user || req.headers.get("X-Workspace")?.startsWith("reviewer.")) && path==="admin/voice-preview" && req.method==="POST") {
+      origin(req,e,check);
+      const p=await req.json();
+      check(voices[p.lang]?.includes(p.voice),"Select a listed speaker",400);
+      const key="preview:"+req.headers.get("CF-Connecting-IP");
+      const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,Math.floor(now/86400000)).first();
+      check(usage.count<=12,"Daily preview limit reached",429);
+      return json(await sarvam(e.SARVAM_API_KEY,"text-to-speech",{model:"bulbul:v4-flash",speaker:p.voice,target_language_code:p.lang,text:"Welcome. Tell me about a project you worked on."}));
+    }
+    check(user,"Google sign-in required")
+    const owner=!!e.SUPER_ADMIN_EMAIL && user.email.toLowerCase()===e.SUPER_ADMIN_EMAIL.trim().toLowerCase()
+    const enabled=(await sql("SELECT reviewers FROM admin_settings WHERE id=1").first())?.reviewers===1
+    const role=owner?"owner":enabled?"reviewer":"closed"
+    if(path==="admin/session")return json({id:user.id,role,enabled})
+    check(role!=="closed","Reviewer access is closed")
+    if(req.method!=="GET"){
+      origin(req,e,check)
+      check(req.headers.get("X-Workspace")===role+"."+user.id,"Account changed. Refresh before saving.",409)
+    }
+    if(path==="admin/access"){
+      check(owner&&req.method==="POST")
+      const {enabled}=await req.json()
+      check(typeof enabled==="boolean")
+      await sql("UPDATE admin_settings SET reviewers=? WHERE id=1",Number(enabled)).run()
+      return json({enabled})
+    }
+    if(!owner){
+      if(path==="admin/learners"&&req.method==="GET"){
+        const rows=await (await learners(req,e,sql,check,path,verify)).json()
+        return json(rows.map(({interviews,cost,drills,completed,gain,last_login,active},i)=>({id:i,name:"Learner "+(i+1),email:"Private",interviews,cost,drills,completed,gain,last_login,active})))
+      }
+      if(path!=="admin/studio"||req.method!=="GET")return reviewer(req,sql,check,path,user.id,valid,url)
+    }
   }
-  if (path.startsWith("admin/")) await verify(token, "admin");
   if(path==="auth/google"||path==="auth/google/callback")return google(req,e,sql,check,url)
   if(path.startsWith("learner/")||path==="admin/learners")return learners(req,e,sql,check,path,verify)
   const today = Math.floor(now / 86400000);
   if (path === "admin/studio") return json((await sql("SELECT ip AS metric,count FROM limits WHERE day=? AND ip LIKE 'studio:%'",today).all()).results);
-  if (path === "studio") return json(await tutor(req,e,sql,check,today));
+  async function interviewEvidence(id){
+    const user=await current(req,sql)
+    const linked=user&&await sql("SELECT 1 FROM learner_interviews WHERE owner=? AND interview=?",user.id,id).first()
+    const auth=linked?null:await verify(token,"session")
+    check(linked||auth?.id===id)
+    const row=await sql("SELECT report,nonce,config FROM interviews WHERE id=?",id).first()
+    check(row?.report&&(linked||row.nonce===auth.nonce),"Report unavailable",403)
+    const {name:candidate_name,title,jd,panel,rubric,anchors}=JSON.parse(row.config)
+    const {turns,priorities,gaps,skills,score,drills}=JSON.parse(row.report)
+    const recommendations=(await sql("SELECT details FROM agent_events WHERE interview=? AND json_extract(details,'$.stage')='recommendation'",id).all()).results.map(r=>JSON.parse(r.details))
+    for(const turn of turns || []) {
+      const critique=recommendations.find(r=>r.turn===turn.turn)?.reason;
+      if(critique) turn.supervisor_critique=critique;
+    }
+    return {candidate_name,title,jd,panel,rubric,anchors,turns,priorities,gaps,skills,score,drills}
+  }
+  const isOwner = (user) =>
+    !!(
+      user?.email &&
+      e.SUPER_ADMIN_EMAIL &&
+      user.email.toLowerCase() === e.SUPER_ADMIN_EMAIL.trim().toLowerCase()
+    );
+  if (path === "studio") {
+    const user = await current(req, sql);
+    return json(
+      await tutor(req, e, sql, check, today, interviewEvidence, {
+        owner: isOwner(user) ? user.id : null,
+      }),
+    );
+  }
+  if (path === "studio/room") {
+    origin(req,e,check);
+    check(req.method==="POST");
+    const b=await req.json();
+    check(typeof b.skill==="string" && b.skill.trim() && b.skill.length<=120 && Object.hasOwn(voices,b.lang),"Choose a skill and language",400);
+    const user=await current(req,sql);
+    const evidence=b.interview ? await interviewEvidence(b.interview) : null;
+    const ownerId=isOwner(user)?user.id:null;
+    const key=ownerId?"owner-voice-room:"+ownerId:"voice-room:"+req.headers.get("CF-Connecting-IP");
+    const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,today).first();
+    check(usage.count<=(ownerId?50:8),"Daily voice tutor limit reached",429);
+    const room="tutor-"+uuid();
+    check(JSON.stringify(b).length<=32000,"Start a new drill before opening voice",400);
+    const cfg={difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:b.dialogue||[],attempts:b.attempts||[],skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
+      interview:b.interview||null,evidence,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
+    await sql("DELETE FROM tutor_rooms WHERE expires < ?",now).run();
+    await sql("INSERT INTO tutor_rooms(id,owner,expires,config) VALUES(?,?,?,?)",room,user?.id||null,now+900000,JSON.stringify(cfg)).run();
+    const jwt=await sign({iss:e.LIVEKIT_API_KEY,sub:"learner-"+room,video:{roomJoin:true,room,canSubscribe:true,canPublish:true,canPublishSources:["microphone"],canPublishData:false},roomConfig:{agents:[{agentName:"panelcoach"}]}},sec+900,e.LIVEKIT_API_SECRET);
+    return json({jwt,url:e.LIVEKIT_URL});
+  }
+  if (/^tutor-agent\/tutor-[a-f0-9-]+$/.test(path)) {
+    check(e.AGENT_KEY && token===e.AGENT_KEY);
+    const id=path.split("/")[1];
+    const row=await sql("SELECT * FROM tutor_rooms WHERE id=? AND expires>?",id,now).first();
+    check(row,"Tutor session expired",410);
+    const c=JSON.parse(row.config);
+    if(req.method==="GET") return json(c);
+    check(req.method==="POST");
+    const {answer,question}=await req.json();
+    const body={action:"review",skill:c.skill,lang:c.lang,goal:c.goal,interview:c.interview,question:question||c.question||c.goal||c.skill,answer};
+    const result=await tutor(new Request(req.url,{method:"POST",body:JSON.stringify(body)}),e,sql,check,today,async()=>c.evidence,{agent:true});
+    await sql("UPDATE tutor_rooms SET result=? WHERE id=?",JSON.stringify(result),id).run();
+    if(row.owner) {
+      const entry={id,skill:c.skill,goal:c.goal,interview:c.interview,date:new Date(now).toISOString(),scores:[result.score],lesson:result.lesson,days:[],links:[]};
+      await sql("INSERT OR REPLACE INTO learner_activity VALUES(?,?,?,?)",row.owner,id,now,JSON.stringify(entry)).run();
+    }
+    return json(result);
+  }
   const get = (id) => sql("SELECT * FROM interviews WHERE id=?", id).first();
   const profiles = async () =>
     Array.from(
@@ -203,7 +312,8 @@ async function handle(req, e, ctx) {
       text = await parse(e.SARVAM_API_KEY, file, (usage) =>
         Object.assign(event, usage),
       );
-    } catch {
+    } catch (err) {
+      if (err instanceof SarvamError) throw err;
       throw new Response(
         "Unable to read the PDF. Paste your details instead.",
         { status: 422 },
@@ -326,10 +436,7 @@ async function handle(req, e, ctx) {
     }
     c.demo = demo;
     check(
-      !c.coachingLanguage ||
-        ["en-IN", "ta-IN", "hi-IN", "kn-IN", "te-IN", "ml-IN"].includes(
-          c.coachingLanguage,
-        ),
+      !c.coachingLanguage || Object.hasOwn(studyLanguages, c.coachingLanguage),
       "Unsupported coaching language",
       400,
     );

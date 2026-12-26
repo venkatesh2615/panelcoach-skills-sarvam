@@ -1,16 +1,50 @@
-export async function sarvam(key, path, body) {
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export class SarvamError extends Error {
+  constructor(status, code, retryAfter) {
+    const budget = status === 402 || code === "seat_budget_exhausted_error";
+    const retryable = !budget && [429, 500, 502, 503].includes(status);
+    super(budget ? "The service budget is exhausted. Contact the administrator." :
+      retryable ? "The AI service is busy. Please try again later." :
+      [400, 413, 422].includes(status) ? "The AI service could not process this input." :
+      "The AI service is unavailable. Contact the administrator.");
+    this.status = status;
+    this.retryable = retryable;
+    this.retryAfter = retryable ? retryAfter : null;
+  }
+
+  response() {
+    const status = [401, 403, 404].includes(this.status) ? 502 : this.status;
+    const headers = this.retryAfter == null ? {} : {"Retry-After": String(Math.ceil(this.retryAfter / 1000))};
+    return new Response(this.message, {status, headers});
+  }
+}
+
+function retryDelay(value) {
+  if (!value) return null;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+}
+
+export async function sarvam(key, path, body, wait = sleep) {
   const form = body instanceof FormData;
-  const res = await fetch("https://api.sarvam.ai/" + path, {
-    headers: {
-      "api-subscription-key": key,
-      ...(form ? {} : { "Content-Type": "application/json" }),
-    },
-    method: body ? "POST" : "GET",
-    body: form ? body : JSON.stringify(body),
-  });
-  if (!res.ok)
-    throw new Error("Sarvam " + res.status + " " + path.split("/")[0]);
-  return res.json();
+  const createJob = path === "doc-ai/v1/job/parse";
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch("https://api.sarvam.ai/" + path, {
+      headers: {"api-subscription-key": key, ...(form ? {} : {"Content-Type": "application/json"})},
+      method: body ? "POST" : "GET",
+      body: form ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (res.ok) return res.json();
+    const data = await res.json().catch(() => null);
+    const err = new SarvamError(res.status, data?.error?.code, retryDelay(res.headers.get("Retry-After")));
+    const delay = Math.max(err.retryAfter ?? 0, 1000 * 2 ** attempt + Math.random() * 250);
+    // A server failure after job creation may already have queued a paid job.
+    if (!err.retryable || attempt >= 2 || delay > 5000 || (createJob && res.status !== 429)) throw err;
+    await wait(delay);
+  }
 }
 export async function parse(key, file, onUsage = () => {}) {
   const f = new FormData();
@@ -19,8 +53,8 @@ export async function parse(key, file, onUsage = () => {}) {
   f.append("output_format", "md");
   const base = "doc-ai/v1/job/";
   const { job_id } = await sarvam(key, base + "parse", f);
-  for (let i = 0; i < 40; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+  for (let i = 0; i < 16; i++) {
+    await sleep(5000);
     const { status, usage } = await sarvam(key, base + job_id + "/status");
     if (status === "completed") {
       const result = await sarvam(key, base + job_id + "/results");
