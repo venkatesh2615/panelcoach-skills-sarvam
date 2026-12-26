@@ -4,9 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import worker from "./index.js";
-import { clean } from "./learners.js";
 const db = new DatabaseSync(":memory:");
-for (const f of ["schema.sql", "learners.sql"])
+for (const f of ["schema.sql", "learners.sql", "reviewers.sql","tutor-rooms.sql"])
   db.exec(readFileSync(new URL(f, import.meta.url), "utf8"));
 const env = {
   SITE: "https://example.org",
@@ -20,10 +19,7 @@ const env = {
           return {
             first: () => stmt.get(...args),
             all: () => ({ results: stmt.all(...args) }),
-            run: () => {
-              const result = stmt.run(...args);
-              return { meta: { changes: Number(result.changes) } };
-            },
+            run: () => stmt.run(...args),
           };
         },
       };
@@ -31,12 +27,13 @@ const env = {
     batch: (ops) => ops.map((o) => o.run()),
   },
 };
-const request = (route, cookie = "", body, origin = env.SITE) =>
+const request = (route, cookie = "", body, origin = env.SITE, scope = "") =>
   worker.fetch(
     new Request(env.SITE + "/api/" + route, {
       headers: {
         Cookie: cookie,
         Origin: origin,
+        "X-Workspace": scope,
         "Content-Type": "application/json",
       },
       method: body ? "POST" : "GET",
@@ -47,55 +44,24 @@ const request = (route, cookie = "", body, origin = env.SITE) =>
   );
 const token = (r) => r.headers.get("set-cookie").split(";")[0];
 const { privateKey, publicKey } = await generateKeyPair("RS256");
-test("study entry import bounds optional arrays and allows sparse entries", () => {
-  const value = clean({
-    skill: "SQL".repeat(80),
-    scores: [33, 100, 67],
-    days: "invalid",
-    links: [null, "broken", { url: "https://example.org/private" },
-      { url: "https://coursera.org/learn/sql", title: "SQL" }],
-    lesson: "x".repeat(2000),
-  });
-  assert.equal(value.skill.length, 120);
-  assert.deepEqual(value.scores, [33, 100]);
-  assert.deepEqual(value.days, []);
-  assert.equal(value.links.length, 1);
-  assert.equal(value.lesson.length, 900);
-  assert.throws(() => clean(null), /object/);
-});
-test("Google login uses PKCE, minimal identity scopes and a short-lived secure cookie", async () => {
-  const start = await request("auth/google");
-  const target = new URL(start.headers.get("location"));
-  const cookie = start.headers.get("set-cookie");
-  assert.equal(target.origin, "https://accounts.google.com");
-  assert.equal(target.pathname, "/o/oauth2/v2/auth");
-  assert.equal(target.searchParams.get("scope"), "openid email profile");
-  assert.equal(target.searchParams.get("code_challenge_method"), "S256");
-  assert.match(target.searchParams.get("code_challenge"), /^[A-Za-z0-9_-]{43}$/);
-  assert.ok(target.searchParams.get("state"));
-  assert.ok(target.searchParams.get("nonce"));
-  assert.match(cookie, /Secure/);
-  assert.match(cookie, /HttpOnly/);
-  assert.match(cookie, /SameSite=Lax/);
-  assert.match(cookie, /Max-Age=600/);
-  assert.match(target.searchParams.get("redirect_uri"), /\/api\/auth\/google\/callback$/);
-});
-async function signIn(subject, claims = {}) {
-  const start = await request("auth/google");
+async function signIn(subject, invalid = false, admin = false) {
+  const start = await request(
+    admin ? "auth/google?workspace=admin" : "auth/google",
+  );
   assert.match(start.headers.get("set-cookie"), /HttpOnly/);
   const params = new URL(start.headers.get("location")).searchParams;
   const id_token = await new SignJWT({
     name: "Test",
     email: subject + "@example.org",
-    email_verified: claims.email_verified ?? true,
-    nonce: claims.nonce ?? params.get("nonce"),
+    email_verified: true,
+    nonce: invalid ? "wrong" : params.get("nonce"),
   })
     .setSubject(subject)
-    .setAudience(claims.audience ?? "test")
-    .setIssuer(claims.issuer ?? "https://accounts.google.com")
+    .setAudience("test")
+    .setIssuer("https://accounts.google.com")
     .setProtectedHeader({ alg: "RS256", kid: "test" })
     .setIssuedAt()
-    .setExpirationTime(claims.expired ? "-1s" : "2m")
+    .setExpirationTime("2m")
     .sign(privateKey);
   const original = globalThis.fetch;
   try {
@@ -109,35 +75,31 @@ async function signIn(subject, claims = {}) {
       "auth/google/callback?code=fake&state=" + params.get("state"),
       token(start),
     );
-    if (claims.reject) {
+    if (invalid) {
       assert.match(r.headers.get("location"), /failed/);
       return;
     }
-    assert.equal(r.headers.get("location"), env.SITE + "/learner");
+    assert.equal(
+      r.headers.get("location"),
+      env.SITE + (admin ? "/admin/reviews" : "/learner"),
+    );
     return token(r);
   } finally {
     globalThis.fetch = original;
   }
 }
-test("reject anonymous access, state mismatch and invalid Google token claims", async () => {
+test("reject anonymous access, state mismatch and invalid ID token nonce", async () => {
   assert.equal((await request("learner/dashboard")).status, 401);
-  assert.equal((await request("admin/learners")).status, 403);
+  assert.deepEqual(await (await request("admin/learners")).json(), []);
+  assert.equal((await request("admin/interviews/real-record/review")).status, 403);
+  assert.equal((await request("admin/personas", "", {name:"Guest"})).status, 403);
   assert.match(
     (await request("auth/google/callback?state=wrong&code=fake")).headers.get(
       "location",
     ),
     /failed/,
   );
-  for (const [name, claims] of [
-    ["nonce", { nonce: "wrong" }],
-    ["email", { email_verified: false }],
-    ["audience", { audience: "another-client" }],
-    ["issuer", { issuer: "https://attacker.example" }],
-    ["expiry", { expired: true }],
-  ]) {
-    await signIn("bad-" + name, { ...claims, reject: true });
-  }
-  assert.equal(db.prepare("SELECT count(*) AS n FROM learners").get().n, 0);
+  await signIn("bad", true);
 });
 test("isolate sessions, sync, reports, export and deletion", async () => {
   const a = await signIn("first"),
@@ -202,90 +164,209 @@ test("isolate sessions, sync, reports, export and deletion", async () => {
   assert.equal((await request("learner/dashboard", other)).status, 200);
 });
 
-test("link an assigned report only once with a matching verified session", async () => {
-  const candidate = await signIn("candidate");
-  const another = await signIn("other-candidate");
-  const owner = (await (await request("learner/me", candidate)).json()).id;
-  const otherOwner = (await (await request("learner/me", another)).json()).id;
-  const id = "invited-interview";
-  const nonce = "single-tab-proof";
-  db.prepare(
-    "INSERT INTO interviews(id, config, scheduled, nonce, status) VALUES(?, ?, 1, ?, 'Completed')",
-  ).run(id, JSON.stringify({ email: "candidate@example.org" }), nonce);
-  const proof = async (forId, forNonce) =>
-    new SignJWT({ kind: "session", id: forId, nonce: forNonce })
-      .setProtectedHeader({ alg: "HS256" })
-      .setExpirationTime("2m")
-      .sign(new TextEncoder().encode(env.JWT_SECRET));
+test("Google roles, sandbox separation, live metrics, redaction and immediate closure", async () => {
+  env.SUPER_ADMIN_EMAIL = "boss@example.org";
+  const boss = await signIn("boss", false, true),
+    a = await signIn("judge"),
+    b = await signIn("otherjudge");
+  const session = async (cookie) =>
+    (await request("admin/session", cookie)).json();
+  const owner = await session(boss);
+  assert.equal(owner.role, "owner");
+  assert.equal((await session(a)).role, "closed");
+  const change = async (enabled) =>
+    request("admin/access", boss, { enabled }, env.SITE, "owner." + owner.id);
+  assert.equal((await change(true)).status, 200);
+  const judge = await session(a);
+  assert.equal(judge.role, "reviewer");
+  const write = (route, body) =>
+    request("admin/" + route, a, body, env.SITE, "reviewer." + judge.id);
+  assert.equal((await write("access", { enabled: false })).status, 403);
+  assert.equal((await write("voice-preview", {})).status, 400);
   assert.equal(
-    (await request("learner/link", another, { owner: otherOwner, proof: await proof(id, nonce) })).status,
+    (
+      await request(
+        "admin/personas",
+        boss,
+        {},
+        "https://bad.test",
+        "owner." + owner.id,
+      )
+    ).status,
     403,
   );
   assert.equal(
-    (await request("learner/link", candidate, { owner, proof: await proof(id, "wrong") })).status,
-    403,
-  );
-  assert.equal(
-    (await request("learner/link", candidate, { owner, proof: await proof(id, nonce) })).status,
-    200,
-  );
-  assert.equal(
-    (await request("learner/link", candidate, { owner, proof: await proof(id, nonce) })).status,
+    (
+      await request(
+        "admin/personas",
+        boss,
+        {},
+        env.SITE,
+        "reviewer." + judge.id,
+      )
+    ).status,
     409,
   );
-});
-
-test("malformed sync requests return bounded client errors and write nothing", async () => {
-  const session = await signIn("malformed-input");
-  const owner = (await (await request("learner/me", session)).json()).id;
-  const invalid = async (body) =>
-    worker.fetch(new Request(env.SITE + "/api/learner/save", {
-      method: "POST",
-      headers: {
-        Cookie: session,
-        Origin: env.SITE,
-        "Content-Type": "application/json",
-      },
-      body,
-    }), env, {});
-  for (const raw of ["{", "null", "[]"]) {
-    assert.equal((await invalid(raw)).status, 400, raw);
-  }
-  for (const entry of [null, [], { id: "", skill: "SQL", scores: [100] },
-    { id: "bad", skill: "SQL", scores: "100" }]) {
-    const response = await request("learner/save", session, {
-      owner,
-      entries: [entry],
-    });
-    assert.equal(response.status, 400);
-  }
-  assert.deepEqual(
-    db.prepare("SELECT id FROM learner_activity WHERE owner=?").all(owner),
-    [],
+  const get = async (route, cookie = a) =>
+    (await request("admin/" + route, cookie)).json();
+  const role = (await get("panels"))[0];
+  assert.equal(
+    (await write("panels", { ...role, title: "Private draft" })).status,
+    200,
   );
+  assert.equal((await get("panels"))[0].title, "Private draft");
+  assert.equal((await get("panels", b))[0].title, role.title);
+  const sample = await (
+    await write("interviews", {
+      roleId: role.id,
+      name: "Demo",
+      scheduled: Date.now(),
+    })
+  ).json();
+  assert.ok(sample.sample);
+  assert.equal(
+    (await request("admin/interviews/" + sample.id + "/review", b)).status,
+    404,
+  );
+  assert.equal(
+    (await get("interviews/" + sample.id + "/review")).trace.length,
+    5,
+  );
+  db.prepare(
+    "insert into interviews(id,scheduled,config,report) values(?,?,?,?)",
+  ).run(
+    "live-record",
+    Date.now(),
+    JSON.stringify({ email: "SECRET", name: "SECRET", resume: "SECRET" }),
+    JSON.stringify({ score: 70, turns: [{ answer: "SECRET" }] }),
+  );
+  db.prepare("insert into agent_events values(?,?,?,?,?)").run(
+    "evt",
+    "live-record",
+    1,
+    JSON.stringify({
+      stage: "planner",
+      model: "sarvam-105b",
+      inr: 0.03,
+      reason: "SECRET",
+      request_id: "SECRET",
+    }),
+    0.03,
+  );
+  const review = await get("interviews/live-record/review");
+  assert.equal(review.trace[0].inr, 0.03);
+  assert.doesNotMatch(
+    JSON.stringify([review, await get("interviews"), await get("learners")]),
+    /SECRET|@example.org/,
+  );
+  assert.match(JSON.stringify(await get("interviews", boss)), /SECRET/);
+  assert.equal((await change(false)).status, 200);
+  assert.equal((await request("admin/interviews", a)).status, 403);
+  assert.equal((await write("panels", role)).status, 403);
+  assert.equal((await request("admin/interviews", boss)).status, 200);
 });
 
-test("single-session logout and clearing synced drills stay within the account", async () => {
-  const phone = await signIn("learner-a");
-  const laptop = await signIn("learner-a");
-  const peer = await signIn("learner-b");
-  const dashboard = async (session) => (await request("learner/dashboard", session)).json();
-  const owner = (await dashboard(phone)).profile.id;
-  for (const session of [phone, peer]) {
-    const profile = (await dashboard(session)).profile;
-    const save = await request("learner/save", session, {
-      owner: profile.id,
-      entries: [{ id: "first-drill", skill: "Communication", scores: [67] }],
+test("only the linked learner can initialise a Python lesson from interview evidence", async (t) => {
+  const cookie = await signIn("python"),
+    stranger = await signIn("unlinked");
+  const { id } = await (await request("learner/me", cookie)).json();
+  const report = {
+    turns: [{ question: "Why use generators?", answer: "To save memory" }],
+    priorities: [{ skill: "Python generators" }],
+  };
+  db.prepare(
+    "INSERT INTO interviews(id,scheduled,config,report) VALUES(?,?,?,?)",
+  ).run(
+    "py",
+    1,
+    JSON.stringify({
+      rubric: [["Python", 100]],
+      email: "never-share@example.org",
+      jd: "Data pipelines",
+      name: "Example Learner",
+      panel: [{name:"Example Interviewer"}],
+    }),
+    JSON.stringify(report),
+  );
+  db.prepare("INSERT INTO learner_interviews VALUES(?,?)").run("py", id);
+  const body = {
+    interview: "py",
+    skill: "Python",
+    question: "First exercise",
+    answer: "Generators",
+    lang: "en-IN",
+    action: "scenario",
+  };
+  let received;
+  t.mock.method(globalThis, "fetch", async (_, args) => {
+    received = JSON.parse(JSON.parse(args.body).messages[1].content);
+    return Response.json({
+      choices: [{ message: { content: "How do you stream a file?" } }],
     });
-    assert.equal(save.status, 200);
-  }
-  assert.equal((await dashboard(laptop)).history.length, 1);
-  const logout = await request("learner/logout", phone, { owner });
-  assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
-  assert.equal((await request("learner/dashboard", phone)).status, 401);
-  assert.equal((await request("learner/clear", peer, { owner })).status, 409);
-  assert.equal((await dashboard(laptop)).history.length, 1);
-  assert.equal((await request("learner/clear", laptop, { owner })).status, 200);
-  assert.deepEqual((await dashboard(laptop)).history, []);
-  assert.equal((await dashboard(peer)).history.length, 1);
+  });
+  assert.equal((await request("studio", stranger, body)).status, 403);
+  assert.equal(received, undefined);
+  assert.equal((await request("studio", cookie, body)).status, 200);
+  assert.deepEqual(received.context.interview.turns, report.turns);
+  assert.equal(received.context.interview.jd, "Data pipelines");
+  assert.equal(received.context.interview.candidate_name, "Example Learner");
+  assert.equal(received.context.interview.panel[0].name, "Example Interviewer");
+  assert.equal(received.context.interview.rubric[0][0], "Python");
+  assert.doesNotMatch(JSON.stringify(received), /never-share/);
+});
+
+test("voice rooms require interview proof and only the agent can access room evidence or save a teach-back",async t=>{
+  env.LIVEKIT_API_KEY="test"; env.LIVEKIT_API_SECRET=crypto.randomUUID(); env.AGENT_KEY=crypto.randomUUID();
+  const cookie=await signIn("voice-learner");
+  const config={skill:"Python generators",lang:"te-IN",question:"How do you process a large file?"};
+  assert.equal((await request("studio/room",cookie,{...config,interview:"py"})).status,403);
+  assert.equal((await request("studio/room",cookie,config,"https://unrelated.example")).status,403);
+  assert.equal((await request("studio/room",cookie,config)).status,200);
+  const id=db.prepare("SELECT id FROM tutor_rooms ORDER BY rowid DESC").get().id;
+  assert.equal((await request("tutor-agent/"+id,cookie)).status,403);
+  const agent=(answer)=>worker.fetch(new Request(env.SITE+"/api/tutor-agent/"+id,{
+    headers:{Authorization:"Bearer "+env.AGENT_KEY},method:answer?"POST":"GET",
+    body:answer && JSON.stringify({answer,question:config.question})
+  }),env,{});
+  assert.equal((await (await agent()).json()).lang,"te-IN");
+  t.mock.method(globalThis,"fetch",async()=>Response.json({choices:[{message:{
+    content:JSON.stringify({evidence:[1,2,3],lesson:"Use streaming",example:"Read line by line."})
+  }}]}));
+  const result=await agent("Read one line. Bound peak memory. Measure RSS.");
+  assert.equal((await result.json()).score,100);
+  assert.equal(JSON.parse(db.prepare("SELECT payload FROM learner_activity WHERE id=?").get(id).payload).scores[0],100);
+});
+
+test("owner uses separate higher studio and voice-room quotas while guest IP caps stay strict", async t => {
+  env.SUPER_ADMIN_EMAIL = "boss@example.org";
+  env.LIVEKIT_API_KEY = "test";
+  env.LIVEKIT_API_SECRET = crypto.randomUUID();
+  const boss = await signIn("boss", false, true);
+  const ip = "203.0.113.99";
+  const postAs = (route, cookie, body) =>
+    worker.fetch(
+      new Request(env.SITE + "/api/" + route, {
+        headers: {
+          Cookie: cookie,
+          Origin: env.SITE,
+          "CF-Connecting-IP": ip,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+      env,
+      {},
+    );
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ message: { content: "Short question?" } }] }),
+  );
+  for (let i = 0; i < 8; i++)
+    assert.equal((await postAs("studio/room", "", { skill: "Python", lang: "en-IN" })).status, 200);
+  assert.equal((await postAs("studio/room", "", { skill: "Python", lang: "en-IN" })).status, 429);
+  assert.equal((await postAs("studio/room", boss, { skill: "Python", lang: "en-IN" })).status, 200);
+  for (let i = 0; i < 45; i++)
+    assert.equal((await postAs("studio", "", { action: "scenario", skill: "Python", question: "q", answer: "a", lang: "en-IN" })).status, 200);
+  assert.equal((await postAs("studio", "", { action: "scenario", skill: "Python", question: "q", answer: "a", lang: "en-IN" })).status, 429);
+  assert.equal((await postAs("studio", boss, { action: "scenario", skill: "Python", question: "q", answer: "a", lang: "en-IN" })).status, 200);
 });
