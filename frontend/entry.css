@@ -1,12 +1,24 @@
 .entry {
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(90deg, #09131de8, #0c1d26e8), radial-gradient(circle at 74% 50%, #0e4650, transparent 42%);
 }
+.entry::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 50% 40%, transparent 0, #07121bd9 75%); }
+.languageWall { position: absolute; z-index: -2; inset: 76px 0 0; display: grid; grid-template-columns: repeat(6, 1fr); align-content: space-around; justify-items: center; gap: 28px 8px; overflow: hidden; opacity: .42; filter: blur(1.5px); transform: rotate(-2deg) scale(1.08); color: #a7c0c9; font-size: clamp(24px, 3vw, 42px); font-weight: 500; white-space: nowrap; }
+.languageWall span:nth-child(3n) { transform: translateY(20px); }
+.languageWall span:nth-child(4n) { transform: translateY(-16px); }
+.entry header { position: relative; z-index: 1; }
 .entry main {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
   gap: clamp(28px, 6vw, 92px);
   align-items: center;
+  position: relative;
+  z-index: 1;
+  min-height: calc(100dvh - 90px);
 }
 .entry h1 {
   max-width: 17ch;
@@ -55,7 +67,9 @@
   border-radius: 22px;
   background: #172532;
   box-shadow: 0 24px 64px #03091044;
+  backdrop-filter: blur(8px);
 }
+.entry main > .entryCard { width: min(100%, 500px); justify-self: end; }
 .entryCard h2 {
   margin: 0;
   font-size: clamp(24px, 2vw, 32px);
@@ -96,10 +110,13 @@
   margin: 5px 6px 0 0;
 }
 @media (max-width: 800px) {
+  .languageWall { grid-template-columns: repeat(3, 1fr); font-size: 26px; gap: 22px 0; }
   .entry main {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     max-width: 560px;
+    min-height: auto;
+    padding-block: 28px 42px;
   }
   .entry h1 {
     margin: 10px 0;
@@ -116,6 +133,7 @@
   .entry section.entryCard {
     order: -1;
   }
+  .entry main > .entryCard { justify-self: stretch; }
   .entry main > div {
     padding: 8px;
   }
@@ -126,5 +144,36 @@
   }
   .entry .entryCard {
     gap: 10px;
+  }
+}
+
+.workspaceRole {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 4%;
+  background: #e4f6f2;
+  color: #16473f;
+  font-size: 13px;
+}
+.workspaceRole span {
+  flex: 1 1 230px;
+}
+.workspaceRole a {
+  color: #075b55;
+  text-decoration: underline;
+  display: block;
+}
+.workspaceRole button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+@media (max-width: 510px) {
+  .journey header:has(.googleLogin) {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 8px;
   }
 }

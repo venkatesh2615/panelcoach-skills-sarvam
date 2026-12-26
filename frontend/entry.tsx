@@ -60,6 +60,9 @@ export function Entry() {
           <a href="/admin">Admin workspace ↗</a>
         )}
       </header>
+      <div className="languageWall" aria-hidden="true">
+        {["தமிழ்", "हिन्दी", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "ગુજરાતી", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "मराठी", "தமிழ்", "తెలుగు", "हिन्दी", "ಕನ್ನಡ", "ગુજરાતી", "বাংলা", "മലയാളം", "मराठी"].map((label, i) => <span key={i}>{label}</span>)}
+      </div>
       <main>
         <div>
           <small>VOICE COACHING　 /　 POWERED BY SARVAM</small>
@@ -181,7 +184,7 @@ export function Entry() {
             <>
               <h2>Start learning</h2>
               <p>
-                Sign in to keep your interviews, scores and study plan together
+                Practise in English or ten Indian languages. Sign in to keep your interviews, scores and study plan together
                 across devices.
               </p>
               {location.search.includes("failed") && (
@@ -217,17 +220,21 @@ export function Preview() {
     <div className="dark journey">
       <header>
         <Brand />
-        <a className="button" href="/admin/personas">
-          Unlock workspace
+        <a className="googleLogin" href="/api/auth/google?workspace=admin">
+          <img src="/google-signin.png" width="40" height="40" alt="" />
+          Continue with Google
         </a>
       </header>
       <main>
         <section className="entryCard">
           <small>ADMIN PREVIEW · READ ONLY</small>
           <h1>Interview panels</h1>
+          {location.search.includes("failed") && (
+            <p role="alert">Sign-in failed. Try again.</p>
+          )}
           <p>
-            Explore role settings. Unlock to edit panels, send invitations or
-            review interviews.
+            Sign in with Google to explore reviews, costs and agent activity.
+            Reviewer edits stay in your own sandbox.
           </p>
           {role ? (
             <>
