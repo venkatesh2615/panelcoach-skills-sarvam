@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS tutor_rooms(id TEXT PRIMARY KEY, owner TEXT, expires INTEGER NOT NULL, config TEXT NOT NULL, result TEXT);

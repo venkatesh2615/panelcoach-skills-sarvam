@@ -46,7 +46,7 @@ export async function google(req, e, sql, check, url) {
   const client_id = e.GOOGLE_CLIENT_ID,
     redirect_uri = e.SITE + "/api/auth/google/callback";
   if (url.pathname === "/api/auth/google") {
-    const verifier = random();
+    const verifier = (url.searchParams.get("workspace")==="admin"?"admin.":"")+random();
     const params = new URLSearchParams({
       client_id,
       redirect_uri,
@@ -63,8 +63,9 @@ export async function google(req, e, sql, check, url) {
       set("flow", verifier, 600),
     );
   }
+  const admin=cookie(req,"flow")?.startsWith("admin.");
   const fail = () =>
-    redirect(e.SITE + "/learner?signin=failed", set("flow", "", 0));
+    redirect(e.SITE + (admin?"/admin":"/learner")+"?signin=failed", set("flow", "", 0));
   const code_verifier = cookie(req, "flow"),
     code = url.searchParams.get("code");
   if (
@@ -103,12 +104,12 @@ export async function google(req, e, sql, check, url) {
       p.nonce !== (await digest("nonce" + code_verifier))
     )
       return fail();
-    return establish(p, e, sql);
+    return establish(p,e,sql,admin);
   } catch {
     return fail();
   }
 }
-export async function establish(p, e, sql) {
+export async function establish(p, e, sql, admin=false) {
   const now = Date.now(),
     session = random(),
     ttl = 7 * 86400;
@@ -131,25 +132,20 @@ export async function establish(p, e, sql) {
       now + ttl * 1000,
     ),
   ]);
-  return redirect(e.SITE + "/learner", set("learner", session, ttl));
+  return redirect(e.SITE + (admin?"/admin/reviews":"/learner"), set("learner", session, ttl));
 }
 const str = (s, n = 1800) => (typeof s === "string" ? s.slice(0, n) : "");
 export function clean(entry) {
-  if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-    throw new TypeError("Expected a study entry object");
-  }
   return {
     skill: str(entry.skill, 120),
+    interview:str(entry.interview,80),
     goal: str(entry.goal),
     day: Number.isInteger(entry.day) ? entry.day : -1,
-    days: (Array.isArray(entry.days) ? entry.days : [])
-      .slice(0, 7)
-      .map((s) => str(s)),
-    scores: (Array.isArray(entry.scores) ? entry.scores : [])
+    days: (entry.days || []).slice(0, 7).map((s) => str(s)),
+    scores: entry.scores
       .slice(0, 2)
       .filter((n) => [0, 33, 67, 100].includes(n)),
-    links: (Array.isArray(entry.links) ? entry.links : [])
-      .filter((l) => l && typeof l === "object" && typeof l.url === "string")
+    links: (entry.links || [])
       .filter((l) =>
         /^https:\/\/(www\.)?(youtube\.com|coursera\.org|freecodecamp\.org|nptel\.ac\.in)\//i.test(
           l.url,
@@ -217,12 +213,7 @@ export async function learners(req, e, sql, check, path, verify) {
   }
   origin(req, e, check);
   check(req.method === "POST", "Use POST", 405);
-  const body = await req.json().catch(() => null);
-  check(
-    body && typeof body === "object" && !Array.isArray(body),
-    "Expected a JSON object",
-    400,
-  );
+  const body = await req.json();
   check(body.owner === owner, "Account changed. Refresh to continue.", 409);
   if (path === "learner/logout" || path === "learner/delete") {
     if (path === "learner/delete") {
@@ -273,13 +264,16 @@ export async function learners(req, e, sql, check, path, verify) {
       "Sign in with the interview email",
       403,
     );
-    const linked = await sql(
+    await sql(
       "INSERT OR IGNORE INTO learner_interviews VALUES(?,?)",
       id,
       owner,
     ).run();
     check(
-      linked.meta.changes === 1,
+      await query(
+        "SELECT 1 FROM learner_interviews WHERE owner=? AND interview=?",
+        id,
+      ).first(),
       "Already linked",
       409,
     );
@@ -306,16 +300,13 @@ export async function learners(req, e, sql, check, path, verify) {
       400,
     );
     await e.DB.batch(
-        body.entries.map((entry) => {
-          check(
-            entry && typeof entry === "object" && !Array.isArray(entry) &&
-              typeof entry.id === "string" && entry.id.length > 0 && entry.id.length <= 80,
-            "Invalid drill identity",
-            400,
-          );
+      body.entries.map((entry) => {
         const data = clean(entry);
         check(
-            data.skill && data.scores.length,
+          data.skill &&
+            data.scores.length &&
+            typeof entry.id === "string" &&
+            entry.id.length <= 80,
           "Invalid drill",
           400,
         );

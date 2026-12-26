@@ -81,8 +81,14 @@ test("only the agent writes events, retries are idempotent and only admin sees t
     (await (await call("candidate/report/a", candidate)).json()).trace,
     undefined,
   );
+  assert.equal((await call("admin/interviews/a/review",await sign("admin"))).status,403)
+  for(const f of ["learners.sql","reviewers.sql"])db.exec(readFileSync(new URL(f,import.meta.url),"utf8"))
+  env.SUPER_ADMIN_EMAIL="owner@example.org"
+  db.exec("INSERT INTO learners(id,subject,name,email,joined,last_login) VALUES('owner','test','test','owner@example.org',1,1)")
+  const digest=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("test"))).toString("base64url")
+  db.prepare("insert into learner_sessions values(?,?,?)").run(digest,"owner",Date.now()+60000)
   const review = await (
-    await call("admin/interviews/a/review", await sign("admin"))
+    await worker.fetch(new Request(env.SITE+"/api/admin/interviews/a/review",{headers:{Cookie:"__Host-learner=test"}}),env,{})
   ).json();
   assert.equal(review.trace.length, 1);
   assert.equal(review.trace[0].inr, 0.00175);

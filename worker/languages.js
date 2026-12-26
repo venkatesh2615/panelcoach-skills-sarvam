@@ -1,0 +1,27 @@
+// Sarvam Translate v1: English plus the 22 scheduled Indian languages.
+// Keep voice output separate: Bulbul v4 Flash has 10 Indian languages plus English.
+export const studyLanguages = {
+  "en-IN": "English",
+  "as-IN": "Assamese",
+  "bn-IN": "Bengali",
+  "brx-IN": "Bodo",
+  "doi-IN": "Dogri",
+  "gu-IN": "Gujarati",
+  "hi-IN": "Hindi",
+  "kn-IN": "Kannada",
+  "ks-IN": "Kashmiri",
+  "kok-IN": "Konkani",
+  "mai-IN": "Maithili",
+  "ml-IN": "Malayalam",
+  "mni-IN": "Manipuri",
+  "mr-IN": "Marathi",
+  "ne-IN": "Nepali",
+  "od-IN": "Odia",
+  "pa-IN": "Punjabi",
+  "sa-IN": "Sanskrit",
+  "sat-IN": "Santali",
+  "sd-IN": "Sindhi",
+  "ta-IN": "Tamil",
+  "te-IN": "Telugu",
+  "ur-IN": "Urdu",
+};
