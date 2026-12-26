@@ -16,7 +16,7 @@ test("invitation and atomic room claim respect both window boundaries", async (t
     DB:{prepare: (query)=>({bind:(...params)=>({first:()=>db.prepare(query).get(...params)})})}
   };
   async function request(route, token){
-    return worker.fetch(new Request(env.SITE+"/api/"+route,{headers:{Authorization:"Bearer "+token}}),env,{});
+    return worker.fetch(new Request(env.SITE+"/api/"+route,{method:route==="candidate/livekit-token" ? "POST" : "GET", headers:{Authorization:"Bearer "+token}}),env,{});
   }
   for(const [delta, status] of [[-600001,403],[-600000,200],[0,200],[900000,200],[900001,403]]){
     t.mock.timers.setTime(scheduled+delta);

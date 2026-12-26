@@ -1,5 +1,7 @@
 """Bounded retries for replayable Sarvam REST requests and pre-stream chat failures."""
 import asyncio
+from collections import deque
+import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import os
@@ -23,10 +25,26 @@ def retry_after_seconds(value):
 
 
 class SarvamClient(httpx.AsyncClient):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.chat_starts = deque()
+
+    def reserve_chat_call(self, now):
+        # panel_model creates one client per room, shared by concurrent stages.
+        while self.chat_starts and self.chat_starts[0] <= now - 60:
+            self.chat_starts.popleft()
+        if len(self.chat_starts) >= 40:
+            return False
+        self.chat_starts.append(now)
+        return True
+
     async def send(self, request, **kwargs):
         # All callers send bounded JSON bodies. Buffer the request, never a successful stream.
         await request.aread()
         for attempt in range(3):
+            if request.url.path.endswith("/chat/completions") and not self.reserve_chat_call(time.monotonic()):
+                return httpx.Response(429, request=request, headers={"Retry-After": "60"},
+                                      json={"error": {"message": "Voice session request limit reached"}})
             response = await super().send(request, **kwargs)
             if response.status_code not in (429, 500, 502, 503) or attempt == 2:
                 return response

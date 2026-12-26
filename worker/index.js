@@ -78,7 +78,7 @@ export default {
 };
 async function handle(req, e, ctx) {
   const url = new URL(req.url),
-    path = url.pathname.slice(5),
+    path = url.pathname.startsWith("/api/") ? url.pathname.slice(5) : "",
     now = Date.now(),
     sec = Math.floor(now / 1000);
   const sql = (s, ...a) => e.DB.prepare(s).bind(...a);
@@ -113,11 +113,18 @@ async function handle(req, e, ctx) {
     });
     return r.ok;
   }
-  if (req.method==="POST" && ["studio","studio/room","demo","candidate/livekit-token","admin/voice-preview","admin/parse","admin/interviews"].includes(path)) {
+  const paidPost = ["studio","studio/room","demo","candidate/livekit-token","admin/voice-preview","admin/parse"];
+  if (paidPost.includes(path)) check(req.method === "POST", "POST required", 405);
+  if (path.startsWith("admin/")) {
+    const writable = ["admin/access","admin/personas","admin/panels","admin/interviews","admin/voice-preview","admin/parse"];
+    check(req.method === "GET" || (req.method === "POST" && writable.includes(path)), "Method not allowed", 405);
+  }
+  if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews")) {
     await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 20);
   }
   if (path === "health") return json({ ok: true, recording: !!e.MEDIA });
   if (path === "agent-health" || url.pathname === "/health") {
+    await chargeBurst(sql, "health:"+await ipBucket(req,e.JWT_SECRET,now), now, 12);
     const online = await agentOnline(e);
     return Response.json({ online }, { status: online ? 200 : 503 });
   }
@@ -528,7 +535,10 @@ async function handle(req, e, ctx) {
     );
     check(!row.nonce, "This invitation is already in use", 409);
     const { title, name, panel, recording } = JSON.parse(row.config);
-    if (e.HF_PYTHON_BACKEND_URL) ctx.waitUntil(agentOnline(e));
+    if (e.HF_PYTHON_BACKEND_URL) {
+      await chargeBurst(sql, "warm:"+id, now, 6);
+      ctx.waitUntil(agentOnline(e));
+    }
     return json({
       title,
       name,

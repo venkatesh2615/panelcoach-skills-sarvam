@@ -221,7 +221,7 @@ Filter **Reviews & audits** by **Self** for learner-initiated practice or **Assi
 
 In **Persona library**, preview a voice and set expertise, strictness and language. In **New interview**, choose **Use existing role** for a snapshot of an enabled practice panel. Enter the candidate and time, then choose email delivery or a link to share yourself. Background is optional for this path. For **Create custom role**, paste the JD and background or upload either as a PDF up to 8 MB. Pasting skips Document AI for that input. The optional profile can describe experience and goals. Choose one to three panelists with five to eight questions each. Adjust five scoring anchors and weights totaling 100%.
 
-Choose **Link only** for a copyable link. Sending to external recipients requires a verified Resend sender. Invitations open ten minutes before the scheduled time and close fifteen minutes after. A single atomic D1 update claims the session. The client logs tab and fullscreen changes and checks active tracks. Browser checks cannot attest to physical hardware.
+Choose **Link only** for a copyable link. Sending to external recipients requires a verified Resend sender. Invitations open ten minutes before the scheduled time and close fifteen minutes after. A single atomic D1 update claims the session. The client logs tab visibility changes and checks active tracks. Browser checks cannot attest to physical hardware.
 
 ![Admin builder with text and PDF options, panel order and weights](docs/builder.jpg)
 
@@ -353,7 +353,7 @@ The [recommender](agent-python/skill_gap_recommender.py) selects up to three low
 
 ## API burst protection
 
-Paid browser entry points share a 20-request UTC-minute allowance per Cloudflare client IP. D1 atomically enforces the allowance across requests. The limiter stores a daily rotating HMAC of the address and returns HTTP 429 with a Retry-After header. Authenticated tutor assessment callbacks have a separate eight-request allowance per room per minute. Existing daily quotas also apply.
+Paid browser entry points share a 20-request UTC-minute allowance per Cloudflare client IP. D1 atomically enforces the allowance across requests. The limiter stores a daily rotating HMAC of the address and returns HTTP 429 with a Retry-After header. Authenticated tutor assessment callbacks have a separate eight-request allowance per room per minute. Each voice room also permits up to 40 chat completion attempts per rolling minute including retries. Existing daily quotas also apply.
 
 ## Context, cost and debugging
 

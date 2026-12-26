@@ -21,7 +21,7 @@ import { api, path, Brand, Face, Preview, Wave, download } from "./shared";
 import { record } from "./record";
 const stop = (s) => s?.getTracks().forEach((t) => t.stop());
 const alive = (s: MediaStream) =>
-  s?.getTracks().every((t) => t.readyState === "live" && t.enabled && !t.muted);
+  !!s?.getAudioTracks().length && !!s.getVideoTracks().length && s.getTracks().every((t) => t.readyState === "live" && t.enabled && !t.muted);
 const topic = "interview_control";
 function Meter({ stream }) {
   const [n, set] = useState(0);
@@ -92,6 +92,7 @@ export default function Candidate() {
           throw Error("Select Entire Screen. A tab or window cannot be used.");
         }
         stop(screen);
+        s.getVideoTracks()[0].onended = () => share(undefined);
         share(s);
       } else {
         const s = await navigator.mediaDevices.getUserMedia({
@@ -109,7 +110,7 @@ export default function Candidate() {
     wait(true);
     fail("");
     try {
-      await document.documentElement.requestFullscreen?.().catch(() => {});
+
       if (!alive(cam))
         throw Error("Restore the required devices.");
       const s = (session.current = await api(
@@ -356,9 +357,7 @@ function Studio({
       flag(
         document.hidden
           ? "TAB_HIDDEN"
-          : blocked
-            ? "FULLSCREEN_EXIT"
-            : "RESUMED",
+          : "RESUMED",
       );
       pause(blocked);
       cam.getAudioTracks()[0].enabled = !blocked && !micMutedRef.current;
@@ -373,11 +372,11 @@ function Studio({
     const tracks = cam.getTracks();
     for (const t of tracks) t.onended = lost;
     document.addEventListener("visibilitychange", check);
-    document.addEventListener("fullscreenchange", check);
+
     const timer = setInterval(() => {
       const n = Math.round((Date.now() - started) / 1000);
       tick(n);
-      if (tracks.some((t) => t.muted || t.readyState === "ended")) lost();
+      if (tracks.some((t) => t.readyState === "ended")) lost();
       if (n === 75 && !s.started)
         status(
           "The panel has not joined yet. Check the agent status or leave and retry.",
@@ -448,7 +447,7 @@ function Studio({
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
-      document.removeEventListener("fullscreenchange", check);
+
       room.removeAllListeners();
     };
   }, []);

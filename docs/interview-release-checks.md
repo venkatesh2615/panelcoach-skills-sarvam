@@ -9,3 +9,9 @@
 | Layout | Browser checks covered learner, lobby, feedback and admin routes at eight simulated screen sizes. Long pages retain vertical scrolling. |
 
 The device test used synthesized English speech. Physical iOS/Android hardware and conversation quality in every regional language require separate checks.
+## Follow-up production checks
+
+- [Regional test outputs](language-results.md) include one live translation for every regional study target and synthesized audio byte counts for all eleven spoken options.
+- [Tablet lobby](tablet-lobby.jpg) used an 820 × 1180 emulated viewport and a synthetic invitation. After simulated display capture ended, the camera, microphone, network and consent checks still allowed joining.
+- Live voice tutoring accepted an interruption, displayed a learner transcript, spoke a follow-up and returned to chat.
+- All 25 Worker and configuration tests and two Python provider tests passed. The deployed token, document parsing and voice preview endpoints returned 405 for GET. The owner and reviewer access checks used synthetic identities.

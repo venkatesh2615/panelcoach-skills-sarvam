@@ -242,6 +242,9 @@ test("Google roles, shared panel edits, live metrics, redaction and immediate cl
   );
   const review = await get("interviews/live-record/review");
   assert.equal(review.trace[0].inr, 0.03);
+  assert.equal((await write("interviews/live-record/review", {})).status,405);
+  assert.equal((await request("candidate/livekit-token")).status,405);
+  assert.doesNotMatch(JSON.stringify(await get("interviews/live-record/review","")), /SECRET/);
   assert.doesNotMatch(
     JSON.stringify([review, await get("interviews"), await get("learners")]),
     /SECRET|@example.org/,

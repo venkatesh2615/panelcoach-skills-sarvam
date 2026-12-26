@@ -10,6 +10,13 @@ from provider import SarvamClient
 
 
 class RetryPolicy(unittest.IsolatedAsyncioTestCase):
+    async def test_chat_burst(self):
+        async with SarvamClient() as client:
+            for _ in range(40):
+                self.assertTrue(client.reserve_chat_call(1))
+            self.assertFalse(client.reserve_chat_call(60))
+            self.assertTrue(client.reserve_chat_call(61))
+
     async def test_responses(self):
         cases = [(402, "", "", 1), (403, "", "", 1), (422, "", "", 1),
                  (429, "seat_budget_exhausted_error", "", 1),

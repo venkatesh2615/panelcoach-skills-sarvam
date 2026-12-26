@@ -45,7 +45,7 @@ export function invitation(c, link, recording = false) {
   const subject = "Interview invitation | " + title + " | " + day(start);
   const panel = c.panel.map((p) => p.role).join(" · ");
   const equipment =
-    "Use a laptop or desktop with Chrome or Edge, a stable connection, camera and microphone. You’ll need to share your entire monitor and stay in full screen.";
+    "Join on a phone, tablet or computer with a stable connection, camera and microphone. Screen sharing and fullscreen are optional.";
   const privacy = recording
     ? "Screen and camera recording is enabled for a five-day audit."
     : "Screen and camera recording is off.";
