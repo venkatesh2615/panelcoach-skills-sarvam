@@ -8,6 +8,10 @@ export const voices = {
   "hi-IN": ["amit_hi_conversational", "kavya_hi_conversational"],
   "ta-IN": ["gokul_ta_narration", "vijay_ta_narration"],
 };
+// Bulbul accepts these catalog speakers across its supported target languages.
+for (const code of ["te-IN","kn-IN","ml-IN","mr-IN","bn-IN","gu-IN","pa-IN","od-IN"]) {
+  voices[code] = ["dev_en_conversational","simran_en_customer"];
+}
 export const sample = [
   [
     "Ananya Krishnan",
@@ -45,6 +49,11 @@ export const sample = [
   voice: voices["en-IN"][i],
   quota: 5,
 }));
+for (const [id,name,role,skills,lang] of [
+  ["regional-ta","Kavitha Raman","Technical Architect · Chennai","System design, service reliability","ta-IN"],
+  ["regional-hi","Amit Sinha","Engineering Lead · NCR","Team delivery, mentoring, trade-offs","hi-IN"],
+  ["regional-te","Srinivas Rao","Cloud and Data Specialist · Hyderabad","Data pipelines, cloud operations","te-IN"]
+]) sample.push({id,name,role,skills,lang,voice:voices[lang][0],years:12,gender:"",level:3,quota:5});
 export const rubric = [
   ["System design", 35],
   ["Technical depth", 30],
