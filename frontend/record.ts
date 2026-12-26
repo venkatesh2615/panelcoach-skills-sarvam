@@ -19,7 +19,7 @@ export function record(
     if (t.kind === Track.Kind.Audio) add(new MediaStream([t.mediaStreamTrack]));
   };
   room.on(RoomEvent.TrackSubscribed, sub);
-  const [screen, pip] = [monitor, cam].map((s) => {
+  const [screen, pip] = [monitor || cam, cam].map((s) => {
     const v = document.createElement("video");
     v.srcObject = s;
     v.muted = true;
@@ -27,8 +27,8 @@ export function record(
     return v;
   });
   const timer = setInterval(() => {
-    ctx.drawImage(screen, 0, 0, 1280, 720);
-    ctx.drawImage(pip, 1010, 550, 254, 154);
+    ctx.drawImage(monitor?.active ? screen : pip, 0, 0, 1280, 720);
+    if (monitor?.active) ctx.drawImage(pip, 1010, 550, 254, 154);
   }, 100);
   const stream = canvas.captureStream(10);
   stream.addTrack(mix.stream.getAudioTracks()[0]);

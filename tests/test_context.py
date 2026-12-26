@@ -29,7 +29,8 @@ class Recorder:
 
 class FakeModel:
     @asynccontextmanager
-    async def chat(self, chat_ctx, response_format):
+    async def chat(self, chat_ctx, response_format, conn_options):
+        assert conn_options.max_retry == 0
         assert response_format == {'type':'json_object'}
         c = json.loads(chat_ctx.messages()[-1].text_content)
         assert c['job']['jd'].endswith("END") and c["candidate"]["resume"].endswith("END")

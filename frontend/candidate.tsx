@@ -15,6 +15,7 @@ import {
   Download,
   ArrowRight,
   Mic,
+  MicOff,
 } from "lucide-react";
 import { api, path, Brand, Face, Preview, Wave, download } from "./shared";
 import { record } from "./record";
@@ -75,18 +76,7 @@ export default function Candidate() {
     probe();
   }, []);
   useEffect(() => {
-    const t = setInterval(
-      () =>
-        ready(
-          !!(
-            alive(cam) &&
-            alive(screen) &&
-            screen.getVideoTracks()[0].getSettings().displaySurface ===
-              "monitor"
-          ),
-        ),
-      250,
-    );
+    const t = setInterval(() => ready(alive(cam)), 250);
     return () => clearInterval(t);
   }, [cam, screen]);
   async function devices(display = false) {
@@ -119,8 +109,8 @@ export default function Candidate() {
     wait(true);
     fail("");
     try {
-      await document.documentElement.requestFullscreen();
-      if (!alive(cam) || !alive(screen))
+      await document.documentElement.requestFullscreen?.().catch(() => {});
+      if (!alive(cam))
         throw Error("Restore the required devices.");
       const s = (session.current = await api(
         "candidate/livekit-token",
@@ -207,7 +197,7 @@ export default function Candidate() {
                 </button>
               </section>
               <section>
-                <h4>Full monitor preview</h4>
+                <h4>Screen share (optional)</h4>
                 {screen && <Preview stream={screen} />}
                 <button
                   disabled={!navigator.mediaDevices?.getDisplayMedia}
@@ -217,8 +207,7 @@ export default function Candidate() {
                 </button>
                 {!navigator.mediaDevices?.getDisplayMedia && (
                   <p>
-                    Open this link on a computer with full screen sharing to
-                    start.
+                    This browser can continue with camera and microphone.
                   </p>
                 )}
               </section>
@@ -244,8 +233,7 @@ export default function Candidate() {
               <section className="lobby-rules">
                 <h4>Interview guidelines</h4>
                 <p>
-                  Stay visible, keep your microphone on, and share the entire
-                  monitor. Switching tabs or leaving fullscreen is logged.
+                  Stay visible and keep your microphone on. Screen sharing is optional. Switching tabs pauses the microphone.
                   Losing a required device ends the session.
                 </p>
                 <p>
@@ -261,7 +249,6 @@ export default function Candidate() {
                 <div>
                   {[
                     [alive(cam), "Camera & microphone"],
-                    [alive(screen), "Entire monitor"],
                     [rtt > 0 && rtt < 1500, "Network RTT under 1.5 seconds"],
                     [agree, "Consent"],
                   ].map(([ok, t]) => (
@@ -320,8 +307,19 @@ function Studio({
     [settled, setSettled] = useState(false),
     [notice, status] = useState("Connecting to LiveKit…"),
     [paused, pause] = useState(false),
+    [micMuted, setMicMuted] = useState(false),
     [seconds, tick] = useState(0),
     [speaking, talk] = useState(false);
+  const micMutedRef = useRef(false);
+  function toggleMute() {
+    if (finishing) return;
+    const next = !micMutedRef.current;
+    micMutedRef.current = next;
+    setMicMuted(next);
+    const track = cam.getAudioTracks()[0];
+    if (track)
+      track.enabled = !next && !(document.hidden);
+  }
   const send = (s: string) =>
     room.localParticipant.publishData(new TextEncoder().encode(s), {
       reliable: true,
@@ -354,7 +352,7 @@ function Studio({
     }
     function check() {
       if (s.ending) return;
-      const blocked = document.hidden || !document.fullscreenElement;
+      const blocked = document.hidden;
       flag(
         document.hidden
           ? "TAB_HIDDEN"
@@ -363,7 +361,7 @@ function Studio({
             : "RESUMED",
       );
       pause(blocked);
-      cam.getAudioTracks()[0].enabled = !blocked;
+      cam.getAudioTracks()[0].enabled = !blocked && !micMutedRef.current;
     }
     const lost = () => {
       if (!s.ending) {
@@ -372,7 +370,7 @@ function Studio({
         close();
       }
     };
-    const tracks = [...cam.getTracks(), ...screen.getTracks()];
+    const tracks = cam.getTracks();
     for (const t of tracks) t.onended = lost;
     document.addEventListener("visibilitychange", check);
     document.addEventListener("fullscreenchange", check);
@@ -498,6 +496,15 @@ function Studio({
       )}
       <div className="row answer-controls">
         <button
+          type="button"
+          aria-pressed={micMuted}
+          disabled={finishing}
+          onClick={toggleMute}
+        >
+          {micMuted ? <MicOff /> : <Mic />}
+          {micMuted ? "Unmute mic" : "Mute mic"}
+        </button>
+        <button
           className="primary"
           disabled={
             !active.turn || !settled || !text.trim() || !!pending || finishing
@@ -565,9 +572,17 @@ function Studio({
               "Speak to answer. Say “Repeat the question” or “Please clarify” for help."}
           </p>
           <small>
-            <Mic size={14} style={{ display: "inline" }} />{" "}
-            {text && !settled ? "Transcribing…" : "Listening"} · Five minutes of
-            inactivity ends the session.
+            {micMuted ? (
+              <MicOff size={14} style={{ display: "inline" }} />
+            ) : (
+              <Mic size={14} style={{ display: "inline" }} />
+            )}{" "}
+            {micMuted
+              ? "Mic muted"
+              : text && !settled
+                ? "Transcribing…"
+                : "Listening"}{" "}
+            · Five minutes of inactivity ends the session.
           </small>
         </section>
         <Preview stream={cam} />
@@ -575,9 +590,9 @@ function Studio({
       {paused && !finishing && (
         <div className="cover">
           <section>
-            <h2>Fullscreen required</h2>
+            <h2>Return to the interview tab</h2>
             <button
-              onClick={() => document.documentElement.requestFullscreen()}
+              onClick={() => pause(document.hidden)}
             >
               Return to interview
             </button>
@@ -604,7 +619,7 @@ function Complete() {
         if (!done && d.pdf) {
           done = true;
           const gap=d.report?.priorities?.[0]
-          if(gap&&sessionStorage.getItem("pc.guest"))sessionStorage.setItem("pc.gap",JSON.stringify({skill:gap.skill,goal:gap.study,days:d.report.drills,links:gap.resources||[],day:-1}))
+          if(gap&&sessionStorage.getItem("pc.guest"))sessionStorage.setItem("pc.gap",JSON.stringify({interview:id,priorities:d.report.priorities,skill:gap.skill,goal:gap.study,days:d.report.drills,links:gap.resources||[],day:-1}))
           set(d);
           download(d.pdf);
         }

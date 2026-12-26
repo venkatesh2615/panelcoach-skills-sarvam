@@ -49,7 +49,7 @@ export default function Admin() {
     }
     setWorkspace(s.role+"."+s.id);
     identify(s);
-    set(d=>({...d,sandbox:s.role==="reviewer"}));
+    set(d=>({...d,sandbox:false}));
     popup.current?.close();
     pending.current?.resolve();
     pending.current=null;
@@ -76,7 +76,7 @@ export default function Admin() {
         set({
           ...profiles,
           recording: workspace.role === "owner" && h.recording,
-          sandbox: workspace.role === "reviewer",
+          sandbox: false,
         });
       })
       .catch((e) => error(e.message));
@@ -161,7 +161,7 @@ export default function Admin() {
                   : "Reviews & audits"}
         </div>
         <div className="workspaceRole">
-          <b>{owner ? "Super Admin" : session.role==="guest" ? "Guest preview" : "Reviewer"}</b>
+          <b>{owner ? "Super Admin" : session.role==="guest" ? "Guest" : "Reviewer"}</b>
           {owner ? (
             <>
               <span>
@@ -176,11 +176,9 @@ export default function Admin() {
           ) : (
             <>
               <span>
-                {session.role==="guest" ? "Explore a sample workspace. Sign in to save changes." : "Live metrics are read-only. Edits stay in your sandbox."}
+                {session.role==="guest" ? "Explore the workspace. Sign in to save changes." : "Changes update the shared workspace."}
               </span>
-              <a href="/admin/interviews/sample/review">
-                Explore sample report
-              </a>
+
             </>
           )}
           {session.role!=="guest" && <button onClick={logout}>Sign out</button>}
@@ -202,7 +200,7 @@ export default function Admin() {
         ) : path === "/admin/learners" ? (
           <AdminLearners />
         ) : (
-          <Reviews sandbox={!owner} />
+          <Reviews sandbox={false} />
         )}
       </div>
     </div>
@@ -927,8 +925,7 @@ function Builder({ data }) {
                       : "Recording disabled · R2 unavailable"}
                   </label>
                   <p>
-                    Camera, microphone, and full-monitor sharing are required
-                    even when recording is off.
+                    Camera and microphone are required. Screen sharing is optional.
                   </p>
                 </div>
 

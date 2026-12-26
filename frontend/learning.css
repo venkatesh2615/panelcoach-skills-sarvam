@@ -381,6 +381,11 @@ details {
   min-height: 42px;
   white-space: normal;
 }
+.answer-controls button[aria-pressed="true"] {
+  background: #5a252c;
+  border-color: #d96b76;
+  color: #ffd9dd;
+}
 .studio .console p {
   overflow-wrap: anywhere;
 }

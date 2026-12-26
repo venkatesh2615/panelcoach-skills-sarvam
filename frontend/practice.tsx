@@ -1,3 +1,4 @@
+import { languageLabel } from "./languageLabels";
 import { useState, useEffect } from "react";
 import { ArrowRight, FileText, PenLine } from "lucide-react";
 import { api, Brand, Face, go } from "./shared";
@@ -49,7 +50,7 @@ export function CoachingLanguage() {
         <option value="en-IN">English</option>
         {Object.entries(studyLanguages as Record<string,string>).filter(([code]) => code !== "en-IN").map(([code, label]) => (
           <option key={code} value={code}>
-            English + {label}
+            English + {languageLabel(label)}
           </option>
         ))}
       </select>
@@ -321,8 +322,7 @@ export function Practice() {
             <details>
               <summary>How to join and answer</summary>
               <p>
-                Use a computer with a camera, microphone and full-monitor
-                sharing. Close private windows first. Pause to think, then say
+                Use a phone, tablet or computer with a camera and microphone. Screen sharing is optional. Close private windows first. Pause to think, then say
                 “Submit answer”. Ask for a repeat or clarification without
                 losing your draft. End early for feedback on available evidence.
               </p>

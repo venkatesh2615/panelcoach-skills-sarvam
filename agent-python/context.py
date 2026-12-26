@@ -7,7 +7,8 @@ from copy import deepcopy
 from typing import TypedDict
 
 from langgraph.graph import StateGraph, START, END
-from livekit.agents import llm
+from livekit.agents import llm, APIError
+from provider import CHAT_CONNECT
 from prompts import BASE, PROMPTS
 from skill_gap_recommender import drill_text
 
@@ -187,7 +188,7 @@ def workflow(model, shared, trace):
                            context_chars=len(payload), prompt_version=hashlib.sha256(system.encode()).hexdigest()[:12])
             parts = []
             try:
-                async with model.chat(chat_ctx=chat, response_format={'type':'json_object'}) as stream:
+                async with model.chat(chat_ctx=chat, conn_options=CHAT_CONNECT, response_format={'type':'json_object'}) as stream:
                     async for chunk in stream:
                         if chunk.id:
                             details["request_id"] = chunk.id
@@ -221,6 +222,9 @@ def workflow(model, shared, trace):
                 return {"result": result}
             except asyncio.CancelledError:
                 details["status"] = "cancelled"
+                raise
+            except APIError as exc:
+                details.update(status="error", error=type(exc).__name__)
                 raise
             except Exception as exc:
                 details.update(status="retry" if attempt < attempts else "error", error=type(exc).__name__)

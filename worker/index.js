@@ -1,3 +1,4 @@
+import { chargeBurst, ipBucket } from "./burst.js";
 import {exercise,reviewer} from "./reviewer.js"
 import {current,google,learners,origin} from "./learners.js"
 import { tutor } from "./tutor.js";
@@ -112,27 +113,44 @@ async function handle(req, e, ctx) {
     });
     return r.ok;
   }
+  if (req.method==="POST" && ["studio","studio/room","demo","candidate/livekit-token","admin/voice-preview","admin/parse","admin/interviews"].includes(path)) {
+    await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 20);
+  }
   if (path === "health") return json({ ok: true, recording: !!e.MEDIA });
   if (path === "agent-health" || url.pathname === "/health") {
     const online = await agentOnline(e);
     return Response.json({ online }, { status: online ? 200 : 503 });
   }
+  const profiles = async () =>
+    Array.from(
+      new Map(
+        [
+          ...sample,
+          ...(await sql("SELECT profile FROM personas").all()).results.map(
+            (x) => JSON.parse(x.profile),
+          ),
+        ].map((p) => [p.id, p]),
+      ).values(),
+    );
   if(path.startsWith("admin/")){
     const user=await current(req,sql)
     if (!user && req.method === "GET") {
-      const seed = { id:"sample", scheduled:0, title:"Cloud Architect", name:"Example learner", jd:"Design resilient services", resume:"Practice profile", panel:sample.slice(0,3), rubric };
       if(path==="admin/session") return json({role:"guest"});
-      if(path==="admin/personas") return json({list:sample,voices,rubric,anchors});
-      if(path==="admin/panels") return json(defaults);
-      if(path==="admin/samples" || path==="admin/interviews") return json([{...seed,status:"Completed"}]);
-      if(path==="admin/interviews/sample/review") return json(exercise(seed));
+      if(path==="admin/personas") return json({list:await profiles(),voices,rubric,anchors});
+      if(path==="admin/panels") return json(await panels(e.DB));
+      if(path==="admin/interviews" || /^admin\/interviews\/[^/]+\/review$/.test(path)) {
+        const open=(await sql("SELECT reviewers FROM admin_settings WHERE id=1").first())?.reviewers===1;
+        if(!open && path==="admin/interviews") return json([]);
+        check(open,"Reviewer access is closed");
+        return reviewer(req,sql,check,path,"guest",valid,url);
+      }
       if(["admin/studio","admin/learners"].includes(path)) return json([]);
     }
     if ((!user || req.headers.get("X-Workspace")?.startsWith("reviewer.")) && path==="admin/voice-preview" && req.method==="POST") {
       origin(req,e,check);
       const p=await req.json();
       check(voices[p.lang]?.includes(p.voice),"Select a listed speaker",400);
-      const key="preview:"+req.headers.get("CF-Connecting-IP");
+      const key="preview:"+await ipBucket(req,e.JWT_SECRET,now);
       const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,Math.floor(now/86400000)).first();
       check(usage.count<=12,"Daily preview limit reached",429);
       return json(await sarvam(e.SARVAM_API_KEY,"text-to-speech",{model:"bulbul:v4-flash",speaker:p.voice,target_language_code:p.lang,text:"Welcome. Tell me about a project you worked on."}));
@@ -155,11 +173,12 @@ async function handle(req, e, ctx) {
       return json({enabled})
     }
     if(!owner){
+      check(["admin/personas","admin/panels","admin/interviews","admin/parse","admin/voice-preview","admin/learners","admin/studio"].includes(path) || /^admin\/interviews\/[^/]+\/review$/.test(path));
       if(path==="admin/learners"&&req.method==="GET"){
         const rows=await (await learners(req,e,sql,check,path,verify)).json()
         return json(rows.map(({interviews,cost,drills,completed,gain,last_login,active},i)=>({id:i,name:"Learner "+(i+1),email:"Private",interviews,cost,drills,completed,gain,last_login,active})))
       }
-      if(path!=="admin/studio"||req.method!=="GET")return reviewer(req,sql,check,path,user.id,valid,url)
+      if(req.method==="GET" && (path==="admin/interviews" || /^admin\/interviews\/[^/]+\/review$/.test(path)))return reviewer(req,sql,check,path,user.id,valid,url)
     }
   }
   if(path==="auth/google"||path==="auth/google/callback")return google(req,e,sql,check,url)
@@ -204,7 +223,7 @@ async function handle(req, e, ctx) {
     const user=await current(req,sql);
     const evidence=b.interview ? await interviewEvidence(b.interview) : null;
     const ownerId=isOwner(user)?user.id:null;
-    const key=ownerId?"owner-voice-room:"+ownerId:"voice-room:"+req.headers.get("CF-Connecting-IP");
+    const key=ownerId?"owner-voice-room:"+ownerId:"voice-room:"+await ipBucket(req,e.JWT_SECRET,now);
     const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,today).first();
     check(usage.count<=(ownerId?50:8),"Daily voice tutor limit reached",429);
     const room="tutor-"+uuid();
@@ -224,6 +243,7 @@ async function handle(req, e, ctx) {
     const c=JSON.parse(row.config);
     if(req.method==="GET") return json(c);
     check(req.method==="POST");
+    await chargeBurst(sql,"agent:"+id,now,8);
     const {answer,question}=await req.json();
     const body={action:"review",skill:c.skill,lang:c.lang,goal:c.goal,interview:c.interview,question:question||c.question||c.goal||c.skill,answer};
     const result=await tutor(new Request(req.url,{method:"POST",body:JSON.stringify(body)}),e,sql,check,today,async()=>c.evidence,{agent:true});
@@ -235,17 +255,6 @@ async function handle(req, e, ctx) {
     return json(result);
   }
   const get = (id) => sql("SELECT * FROM interviews WHERE id=?", id).first();
-  const profiles = async () =>
-    Array.from(
-      new Map(
-        [
-          ...sample,
-          ...(await sql("SELECT profile FROM personas").all()).results.map(
-            (x) => JSON.parse(x.profile),
-          ),
-        ].map((p) => [p.id, p]),
-      ).values(),
-    );
   if (path === "panels" || path === "admin/panels") {
     if (path === "admin/panels" && req.method === "POST") {
       const saved = configure(await req.json());

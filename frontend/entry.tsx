@@ -127,7 +127,7 @@ export function Entry() {
                 <>
                   <p>
                     Choose a role and share your experience. Have a camera,
-                    microphone and full screen sharing ready.
+                    and microphone ready. Screen sharing is optional.
                   </p>
                   <Start />
                 </>

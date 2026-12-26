@@ -66,6 +66,7 @@ test("only the agent writes events, retries are idempotent and only admin sees t
       },
     ],
   };
+  for(const f of ["learners.sql","reviewers.sql"])db.exec(readFileSync(new URL(f,import.meta.url),"utf8"))
   const candidate = await sign("session");
   assert.equal((await call("agent/a/events", candidate, data)).status, 403);
   for (let i = 0; i < 2; i++)
@@ -82,7 +83,7 @@ test("only the agent writes events, retries are idempotent and only admin sees t
     undefined,
   );
   assert.equal((await call("admin/interviews/a/review",await sign("admin"))).status,403)
-  for(const f of ["learners.sql","reviewers.sql"])db.exec(readFileSync(new URL(f,import.meta.url),"utf8"))
+
   env.SUPER_ADMIN_EMAIL="owner@example.org"
   db.exec("INSERT INTO learners(id,subject,name,email,joined,last_login) VALUES('owner','test','test','owner@example.org',1,1)")
   const digest=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("test"))).toString("base64url")

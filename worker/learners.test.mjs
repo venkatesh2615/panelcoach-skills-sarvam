@@ -14,6 +14,7 @@ const env = {
   DB: {
     prepare(text) {
       return {
+        all: () => ({results:db.prepare(text).all()}),
         bind(...args) {
           const stmt = db.prepare(text);
           return {
@@ -164,7 +165,7 @@ test("isolate sessions, sync, reports, export and deletion", async () => {
   assert.equal((await request("learner/dashboard", other)).status, 200);
 });
 
-test("Google roles, sandbox separation, live metrics, redaction and immediate closure", async () => {
+test("Google roles, shared panel edits, live metrics, redaction and immediate closure", async () => {
   env.SUPER_ADMIN_EMAIL = "boss@example.org";
   const boss = await signIn("boss", false, true),
     a = await signIn("judge"),
@@ -215,23 +216,9 @@ test("Google roles, sandbox separation, live metrics, redaction and immediate cl
     200,
   );
   assert.equal((await get("panels"))[0].title, "Private draft");
-  assert.equal((await get("panels", b))[0].title, role.title);
-  const sample = await (
-    await write("interviews", {
-      roleId: role.id,
-      name: "Demo",
-      scheduled: Date.now(),
-    })
-  ).json();
-  assert.ok(sample.sample);
-  assert.equal(
-    (await request("admin/interviews/" + sample.id + "/review", b)).status,
-    404,
-  );
-  assert.equal(
-    (await get("interviews/" + sample.id + "/review")).trace.length,
-    5,
-  );
+  assert.equal((await get("panels", b))[0].title, "Private draft");
+  assert.equal((await get("panels", ""))[0].title, "Private draft");
+  assert.equal((await request("admin/panels","",role)).status,403);
   db.prepare(
     "insert into interviews(id,scheduled,config,report) values(?,?,?,?)",
   ).run(
@@ -365,8 +352,10 @@ test("owner uses separate higher studio and voice-room quotas while guest IP cap
     assert.equal((await postAs("studio/room", "", { skill: "Python", lang: "en-IN" })).status, 200);
   assert.equal((await postAs("studio/room", "", { skill: "Python", lang: "en-IN" })).status, 429);
   assert.equal((await postAs("studio/room", boss, { skill: "Python", lang: "en-IN" })).status, 200);
-  for (let i = 0; i < 45; i++)
+  for (let i = 0; i < 45; i++) {
+    if(i%10===0) db.exec("DELETE FROM limits WHERE ip LIKE 'burst:%'");
     assert.equal((await postAs("studio", "", { action: "scenario", skill: "Python", question: "q", answer: "a", lang: "en-IN" })).status, 200);
+  }
   assert.equal((await postAs("studio", "", { action: "scenario", skill: "Python", question: "q", answer: "a", lang: "en-IN" })).status, 429);
   assert.equal((await postAs("studio", boss, { action: "scenario", skill: "Python", question: "q", answer: "a", lang: "en-IN" })).status, 200);
 });

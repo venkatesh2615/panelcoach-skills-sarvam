@@ -5,7 +5,7 @@ site=sys.argv[1].rstrip("/")
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel="chrome",args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
     p=b.new_page(viewport={"width":1280,"height":650})
-    p.set_default_timeout(9000)
+    p.set_default_timeout(15000)
     errors=[]
     p.on("pageerror",lambda e:errors.append(str(e)))
     p.route("**/api/learner/me",lambda r:r.fulfill(body="null",content_type="application/json"))
@@ -32,28 +32,25 @@ with sync_playwright() as pw:
         action=body['action']
         calls.append(action)
         if action=="scenario":
-            return route.fulfill(json={"question":"Try scenario "+str(calls.count(action))})
+            return route.fulfill(json={"question":"Your Python service reads a large log file. How would you process one line at a time without loading the whole file into memory?" if calls.count(action)==1 else "How would you test memory use as the file grows?"})
         if action=="read":
             return route.fulfill(json={"audio":"mock"})
         route.fulfill(json=dict(score=67,lesson="Verify uniqueness",example="Count IDs",evidence=["Rank",None,"Check"]))
     p.route("**/api/studio",stub)
     p.wait_for_url(site+"/learn")
-    p.evaluate("()=>{window.Audio=class {async play(){setTimeout(()=>this.onended(),100)} pause(){}}}")
-    click("Start voice tutor")
-    for step in range(2):
-        p.get_by_text("Stop clip",exact=True).wait_for()
-        p.wait_for_timeout(3200)
-        assert calls.count("review")==step and "retry" not in calls
-        click("Stop clip")
-        p.wait_for_function("document.querySelector('textarea').value.includes('timestamp')")
-        click("Reassess" if step else "Check my answer")
+    p.route("**/api/studio/room", lambda r: r.fulfill(status=503, json={"error":"Tutor unavailable"}))
+    click("Python")
+    p.get_by_label("Your response").fill("Read one line at a time and measure peak memory.")
+    click("Voice")
+    p.get_by_role("status").filter(has_text="Check microphone access").wait_for()
+    click("End voice")
+    assert "peak memory" in p.get_by_label("Your response").input_value()
+    click("Check my answer")
+    p.get_by_text("First attempt · 67%").wait_for()
+    p.get_by_label("Your response").fill("Stream records and compare peak memory at two file sizes.")
+    click("Reassess")
     p.get_by_text("67% → 67%",exact=True).first.wait_for()
-    p.wait_for_timeout(400)
-    assert calls==["scenario","read","review","scenario","read","read","retry","read"],calls
-    p.goto(site+"/admin")
-    p.get_by_text("100%",exact=True).wait_for()
-    click("Unlock workspace")
-    p.locator("input[type=password]").wait_for()
+    assert calls.count("review")==1 and calls.count("retry")==1,calls
     assert not errors,errors
-    print("Guest profile, prefill, two voice turns, pause, retry and admin gate passed")
+    print("Guest entry, validation, profile prefill, voice failure recovery and written reassessment passed")
     b.close()

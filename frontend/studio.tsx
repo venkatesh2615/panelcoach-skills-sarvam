@@ -1,7 +1,27 @@
+import { languageLabel } from "./languageLabels";
+import { LiveTutor } from "./LiveTutor";
 import { useState, useRef, useEffect } from "react";
 import { api, Brand } from "./shared";
-import { Mic, Volume2, ArrowRight, GraduationCap } from "lucide-react";
+import {
+  Mic,
+  Plus,
+  ArrowUp,
+  Square,
+  NotebookPen,
+  ArrowRight,
+  GraduationCap,
+} from "lucide-react";
 import "./studio.css";
+import { QueryLab } from "./QueryLab";
+import {
+  MessageCircle,
+  AudioLines,
+  SlidersHorizontal,
+  Database,
+  X,
+  RotateCcw,
+  Lightbulb,
+} from "lucide-react";
 
 const key = "pc.study.v1",
   demo = "SQL · Deduplication";
@@ -12,11 +32,12 @@ const languages = {
   "ta-IN": "Tamil",
   "te-IN": "Telugu",
   "kn-IN": "Kannada",
-  "ml-IN": "Malayalam",
+  "ml-IN": "Malayalam", "mr-IN":"Marathi","bn-IN":"Bengali","gu-IN":"Gujarati","pa-IN":"Punjabi","od-IN":"Odia",
 };
 const read = () => JSON.parse(localStorage.getItem(key) || "[]");
 export function StudyLink({ r, v = r.priorities?.[0], day = -1 }) {
   const item = {
+    interview: location.pathname.split("/")[2],
     skill: v?.skill || "Interview communication",
     goal: day < 0 ? v?.study : r.drills[day],
     days: r.drills,
@@ -76,13 +97,14 @@ export default function Studio() {
     () =>
       (location.search.includes("lesson") &&
         JSON.parse(sessionStorage.getItem("pc.lesson") || "null")) || {
-        skill: demo,
+        skill: "",
         day: -1,
       },
   );
   const [account, identify] = useState<any>(),
     [preferences, prefs] = useState<any>({});
   const [history, save] = useState([]),
+    [reports, reportsSet] = useState<any[]>([]),
     [keep, remember] = useState(false);
   const [lang, language] = useState("en-IN"),
     [answer, write] = useState(""),
@@ -148,6 +170,7 @@ export default function Studio() {
         if (data.profile.id !== p.id) throw Error();
         identify(p);
         save(data.history);
+        reportsSet(data.interviews || []);
         remember(true);
         const pref = JSON.parse(p.preferences);
         prefs(pref);
@@ -178,23 +201,34 @@ export default function Studio() {
       });
   }, []);
   function reset(item) {
+    setLive(false);
     mode(false);
     ask("");
     turn.current++;
     stop();
-    start(item);
+    note("");
+    start({ ...item });
+    chooseSource(item.interview || "");
     write("");
     set([]);
     teach([]);
     warn("");
-    window.scrollTo(0, 0);
+    dialog.current?.close();
   }
   async function call(body, label, ok) {
     stop();
     wait(label);
     warn("");
     try {
-      if (body.action === "hint" && preferences.memory) {
+      if (["hint", "scenario", "review", "retry"].includes(body.action)) {
+        body.interview = plan.interview;
+        body.goal = goal;
+        body.previousAttempt = latest;
+        body.dialogue = hints;
+        if (JSON.stringify(body).length > 27000)
+          throw Error("Conversation limit reached. Start a new drill.");
+      }
+      if (body.action && body.action !== "read" && preferences.memory) {
         const previous = history.find((h) => h.skill === skill);
         body.studyContext = {
           role: preferences.role,
@@ -206,13 +240,19 @@ export default function Studio() {
             .map((h) => ({ scores: h.scores, task: h.goal?.slice(0, 200) })),
         };
       }
-      const result = await api("studio", body, "");
+      const result = await api(
+        "studio",
+        body,
+        body.interview ? sessionStorage.getItem(body.interview) || "" : "",
+      );
       await ok(result);
     } catch (e) {
       warn(
-        e.message?.includes("limit")
-          ? e.message
-          : "Couldn’t finish that step. Your draft is here. Try again or use text.",
+        e.message?.includes("expired")
+          ? "Reopen this interview report to restore access."
+          : e.message?.includes("limit")
+            ? e.message
+            : "Couldn’t finish that step. Your draft is here. Try again or use text.",
       );
     } finally {
       wait("");
@@ -228,7 +268,7 @@ export default function Studio() {
         ask("");
         set(next);
         write("");
-        teach([]);
+
         if (keep) {
           const updated = [
             {
@@ -278,7 +318,7 @@ export default function Studio() {
       { action: "read", lang, answer: text.slice(0, 480) },
       "",
     );
-    if (token !== turn.current) return;
+    if (token !== turn.current || document.hidden) return;
     const player = new Audio("data:audio/wav;base64," + result.audio);
     audio.current = player;
     play(true);
@@ -306,7 +346,6 @@ export default function Studio() {
   function coach() {
     const token = ++turn.current;
     spoken.current = latest;
-    mode(true);
     call(
       {
         action: "scenario",
@@ -321,24 +360,18 @@ export default function Studio() {
       async (r) => {
         if (token !== turn.current) return;
         ask(r.question);
+        if (!voice || document.hidden) return;
         if (latest) await say(latest.lesson, token, false, r.question);
         else await say(r.question, token, true);
       },
     );
   }
   useEffect(() => {
-    if (
-      !voice ||
-      !latest ||
-      busy ||
-      document.hidden ||
-      spoken.current === latest
-    )
-      return;
+    if (!latest || busy || spoken.current === latest) return;
     spoken.current = latest;
     ask("");
     if (!done) coach();
-    else {
+    else if (voice) {
       wait("Preparing feedback…");
       say(latest.lesson, turn.current, false)
         .catch(() => warn("Read your feedback below."))
@@ -412,30 +445,6 @@ export default function Studio() {
       .catch(() => warn("Microphone unavailable. Type your response below."))
       .finally(() => wait(""));
   }
-  function speak() {
-    if (playing) return stop();
-    call(
-      {
-        action: "read",
-        lang,
-        answer: (hints.at(-1)?.lesson || latest?.lesson || question).slice(
-          0,
-          480,
-        ),
-      },
-      "Preparing voice…",
-      (r) => {
-        const a = new Audio("data:audio/wav;base64," + r.audio);
-        audio.current = a;
-        play(true);
-        a.onended = () => play(false);
-        a.play().catch(() => {
-          play(false);
-          warn("Playback unavailable. Read the text above.");
-        });
-      },
-    );
-  }
   const finished = history.filter((h) => h.scores.length === 2);
   const dates = new Set(history.map((h) => h.date.slice(0, 10)));
   let streak = 0;
@@ -445,189 +454,391 @@ export default function Studio() {
     )
   )
     streak++;
+  const dialog = useRef<HTMLDialogElement>(null),
+    thread = useRef<HTMLDivElement>(null);
+  const [pane, open] = useState("skills"),
+    [topic, type] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+  }, [answer, skill]);
+  const first = useRef(null);
+  useEffect(() => {
+    if (account === undefined || !skill || n || first.current === plan) return;
+    first.current = plan;
+    coach();
+  }, [account, plan]);
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [custom, n, hints, busy, voice, mic, playing]);
+  const canSpeak = lang in languages;
+  const sql = /\bsql\b|postgres|sqlite|mysql/i.test(skill);
+  const ready = !!custom && !locked;
+  const show = (tab) => {
+    open(tab);
+    dialog.current?.showModal();
+  };
+  function replay(text = question, listen = voice) {
+    const token = ++turn.current;
+    stop();
+    wait("Preparing voice…");
+    say(text, token, listen)
+      .catch(() => warn("Playback unavailable. Continue in chat."))
+      .finally(() => wait(""));
+  }
+  function switchMode() {
+    if (voice) {
+      turn.current++;
+      stop();
+      mode(false);
+      if (recorder.current?.state === "recording") recorder.current.stop();
+    } else {
+      mode(true);
+      if (!answer) replay(done ? latest.lesson : question, !done);
+    }
+  }
+  function chat(message: string, clear = false) {
+    if (!message.trim() || locked) return;
+    const token = turn.current;
+    dialog.current?.close();
+    call(
+      { action: "hint", skill, lang, question, answer: message },
+      "Tutor is thinking…",
+      async (r) => {
+        teach([...hints, { ask: message, lesson: r.lesson, step: n }]);
+        if (clear) write("");
+        if (voice && token === turn.current) await say(r.lesson, token, true);
+      },
+    );
+  }
+  const [notes, note] = useState("");
+  const [source, chooseSource] = useState<string>();
+  const available = reports.filter((r) => r.report);
+  if (!account && sessionStorage.getItem("pc.gap")) {
+    const guest = JSON.parse(sessionStorage.getItem("pc.gap"));
+    if (guest.interview)
+      available.push({
+        id: guest.interview,
+        title: "Latest interview",
+        report: {
+          drills: guest.days,
+          priorities: guest.priorities || [
+            { skill: guest.skill, study: guest.goal, resources: guest.links },
+          ],
+        },
+      });
+  }
+  const selected = available.find(
+    (r) => r.id === (source ?? plan.interview ?? available[0]?.id),
+  );
+  const basePlan = { interview: selected?.id, owner: account?.id, day: -1 };
+  const gaps = (selected?.report.priorities || []).map((v) => ({
+    ...basePlan,
+    skill: v.skill,
+    goal: v.study,
+    days: selected.report.drills,
+    links: v.resources,
+    title: selected.title,
+  }));
+  const picker = (
+    <div className="picker">
+      {available.length > 0 && (
+        <label>
+          Coach me using
+          <select
+            value={selected?.id || ""}
+            onChange={(e) => chooseSource(e.target.value)}
+          >
+            {available.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.title}{" "}
+                {r.scheduled ? new Date(r.scheduled).toLocaleDateString() : ""}
+              </option>
+            ))}
+            <option value="">Independent practice</option>
+          </select>
+          {selected && (
+            <small>
+              The tutor uses this interview’s questions, answers and rubric for
+              any skill you choose.
+            </small>
+          )}
+        </label>
+      )}
+      {gaps.length > 0 && (
+        <>
+          <small>RECOMMENDED GAPS</small>
+          <div className="gapOptions">
+            {gaps.map((g, i) => (
+              <button key={i} disabled={locked} onClick={() => reset(g)}>
+                <b>{g.skill}</b>
+                <small>
+                  {g.title || "Latest interview"} · {g.goal}
+                </small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (topic.trim() && !locked) {
+            reset({ ...basePlan, skill: topic.trim() });
+            type("");
+          }
+        }}
+      >
+        <input
+          aria-label="Custom skill"
+          required
+          maxLength={110}
+          placeholder="Any skill, language or topic…"
+          value={topic}
+          onChange={(e) => type(e.target.value)}
+        />
+        <button className="primary" disabled={locked || !topic.trim()}>
+          Start drill <ArrowRight />
+        </button>
+      </form>
+      <div className="row">
+        {[
+          "Python",
+          "Java",
+          "JavaScript",
+          demo,
+          "System design",
+          "Data visualization",
+          "Conflict resolution",
+          "Public speaking",
+        ].map((s) => (
+          <button
+            key={s}
+            disabled={locked}
+            onClick={() => reset({ ...basePlan, skill: s })}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const [live,setLive]=useState(false), [speaker,chooseSpeaker]=useState(0), [allowHints,setAllowHints]=useState(true);
+  const [difficulty,setDifficulty]=useState("Guided");
+  const progress = (
+    <div className="tracker">
+      <small>SKILL CHECK</small>
+      <details><summary>Tutor settings</summary><label>Language          <select
+            aria-label="Tutor language"
+            value={lang}
+            disabled={locked || live}
+            onChange={(e) => {
+              language(e.target.value);
+              mode(false);
+            }}
+          >
+            {Object.entries(languages).map(([k, v]) => (
+              <option key={k} value={k}>
+                {languageLabel(v)}
+              </option>
+            ))}
+          </select></label>
+      <label>Voice<select value={speaker} disabled={live} onChange={e=>chooseSpeaker(+e.target.value)}><option value={0}>First speaker</option><option value={1}>Alternate speaker</option></select></label>
+      <label>Challenge level<select value={difficulty} disabled={live} onChange={e=>setDifficulty(e.target.value)}>{["Guided","Standard","Advanced"].map(v=><option key={v}>{v}</option>)}</select></label>
+      <label><input type="checkbox" checked={allowHints} disabled={live} onChange={e=>setAllowHints(e.target.checked)}/> Offer guided hints</label></details>
+      <div
+        className="dial"
+        style={{
+          background:
+            "conic-gradient(#39dab4 " + (latest?.score || 0) + "%,#2a4050 0)",
+        }}
+      >
+        <div>
+          <strong>{latest ? latest.score + "%" : "—"}</strong>
+          <small>{latest ? "Evidence" : "Unscored"}</small>
+        </div>
+      </div>
+      {criteria.map((c, i) => (
+        <div className="criterion" key={c}>
+          <b>{c}</b>
+          <span style={{ color: latest?.evidence[i] ? "#56eac5" : "#c0cede" }}>
+            {!latest || !latest.evidence.length
+              ? "Pending"
+              : latest.evidence[i]
+                ? "Shown"
+                : "Practise"}
+          </span>
+        </div>
+      ))}
+      <hr />
+      <small>YOUR NEXT STEP</small>
+      <p>
+        {!latest
+          ? "Explain your decision, why it works and how you would check it."
+          : latest.lesson}
+      </p>
+      {done && (
+        <button
+          onClick={() => reset({ ...plan, goal: latest.lesson })}
+          disabled={locked}
+        >
+          Train this gap
+        </button>
+      )}
+      <button onClick={() => show("history")}>
+        {finished.length} completed · {streak} day streak
+      </button>
+    </div>
+  );
   if (account === undefined)
-    return <div className="dark lab">Opening studio…</div>;
+    return <div className="dark coachApp">Opening studio…</div>;
   return (
-    <div className="dark lab">
+    <div className="dark coachApp">
       <header>
         <Brand />
-        <a href="/learner">My learning</a>
-      </header>
-      <main>
-        <div className="labTitle">
-          <div>
-            <small>
-              SKILL STUDIO　 /　{" "}
-              {day >= 0 ? "DAY " + (day + 1) : "GUIDED PRACTICE"}
-            </small>
-            <h1>{skill}</h1>
-          </div>
-          <label>
-            Coach feedback
-            <select
-              disabled={locked}
-              value={lang}
-              onChange={(e) => {
-                stop();
-                mode(false);
-                language(e.target.value);
-              }}
-            >
-              {Object.entries(languages).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
+        <b className="tutorBadge">Sarvam Tutor</b><div className="coachNav">
+
+          <a href="/learner">My learning</a>
         </div>
-        <div className="labGrid">
+      </header>
+      {!skill ? (
+        <div className="startScreen">
           <div>
-            <section>
-              <div className="steps" role="group" aria-label="Practice progress">
-                {["Try", "Learn & retry", "Compare"].map((s, i) => (
-                  <strong key={i} aria-current={i === n ? "step" : undefined}>
-                    {i + 1}　{s}
-                  </strong>
-                ))}
-              </div>
-              {!done &&
-                ["hi-IN", "ta-IN", "en-IN"].includes(lang) &&
-                !voice &&
-                !answer &&
-                !hints.length && (
-                  <button
-                    className="voiceStart"
-                    disabled={locked}
-                    onClick={coach}
-                  >
-                    <Mic size={16} /> Start voice tutor
-                  </button>
-                )}
-              {voice && (
-                <div className="voiceSession" role="status">
-                  <small>
-                    VOICE TUTOR ·{" "}
-                    {playing
-                      ? "SPEAKING"
-                      : mic
-                        ? "LISTENING"
-                        : busy
-                          ? "THINKING"
-                          : done
-                            ? "COMPLETE"
-                            : "YOUR TURN"}
-                  </small>
-                  <p>
-                    {done
-                      ? "Compare the evidence in your two answers."
-                      : "Your mic starts after the question. Stop each clip to review it. Add more or send your answer when ready."}
-                  </p>
-                  {playing && (
-                    <button
-                      onClick={() => {
-                        turn.current++;
-                        stop();
-                      }}
+            <AudioLines size={40} />
+            <small>SKILL STUDIO</small>
+            <h1>What would you like to practise?</h1>
+            <p>
+              Start with a skill gap from an interview or choose a topic of your
+              own.
+            </p>
+            {picker}
+            <button onClick={() => show("history")}>Practice history</button>
+          </div>
+        </div>
+      ) : (
+        <main className="coachBody">
+          <div className="coachGrid">
+            <div className="chatPane">
+              <div className="chatTop">
+                <h1 className="topicTitle" title={skill}>{skill}</h1>
+                <div
+                  className="journeySteps"
+                  aria-label="Lesson progress"
+                  aria-live="polite"
+                >
+                  {["Gap check", "Teach back", "Compare"].map((s, i) => (
+                    <b
+                      key={s}
+                      aria-current={i === n ? "step" : undefined}
+                      className={i <= n ? "reached" : ""}
                     >
-                      Stop audio
-                    </button>
-                  )}
-                  {!done && !playing && (
-                    <button
-                      disabled={locked}
-                      onClick={() => {
-                        wait("Preparing voice…");
-                        say(question, turn.current, true)
-                          .catch(() => warn("Read the question below."))
-                          .finally(() => wait(""));
-                      }}
-                    >
-                      Repeat question
-                    </button>
-                  )}
-                  {!done && !playing && (
-                    <button
-                      disabled={!!busy}
-                      className="primary"
-                      onClick={dictate}
-                    >
-                      {mic ? "Stop clip" : answer ? "Add more" : "Speak"}
-                    </button>
-                  )}
-                  {!done && (
-                    <button
-                      disabled={locked}
-                      onClick={() => {
-                        mode(false);
-                        stop();
-                      }}
-                    >
-                      Use text
-                    </button>
-                  )}
+                      {i < n ? "✓" : i + 1} {s}
+                    </b>
+                  ))}
                 </div>
-              )}
-              {attempts.map((a, i) => (
-                <details key={i} open={done || (!voice && i === n - 1)}>
-                  <summary>
-                    {i ? "Reassessment" : "First attempt"} · {a.score}%
-                  </summary>
-                  <p>{a.question}</p>
-                  <blockquote>{a.answer}</blockquote>
-                  {criteria.map((c, j) => (
-                    <p key={c}>
-                      <b>{c}</b> ·{" "}
-                      {a.evidence[j] || "No distinct evidence found"}
-                    </p>
-                  ))}
-                  <h3>Coach feedback</h3>
-                  <p>{a.lesson}</p>
-                  <details>
-                    <summary>See a stronger answer</summary>
-                    <p>{a.example}</p>
-                  </details>
-                </details>
-              ))}
-              {done ? (
-                <>
-                  <button disabled={locked} onClick={() => window.print()}>
-                    Print comparison / Save PDF
-                  </button>
-                  <h2>
-                    {attempts[0].score}% → {latest.score}%
-                  </h2>
-                  <p>
-                    {latest.score > attempts[0].score
-                      ? "You demonstrated more of the rubric this time."
-                      : "Compare the evidence above and practise the least clear step."}{" "}
-                    These are AI practice scores across two examples.
-                  </p>
+                <div className="modeButtons">
                   <button
-                    className="primary"
-                    disabled={locked}
-                    onClick={() => reset(plan)}
-                  >
-                    Practise again
+                    aria-pressed={!live} disabled={!live} onClick={()=>setLive(false)}>
+                    <MessageCircle />Chat
                   </button>
-                </>
-              ) : (
-                <>
-                  <h2 aria-live="polite">{question}</h2>
-                  <p>
-                    Explain what you’d do, why it works and how you’d check it.
-                  </p>
-                  {hints.map((h, i) => (
-                    <blockquote key={i}>
-                      {h.ask}
-                      <p>{h.lesson}</p>
-                    </blockquote>
-                  ))}
-                  <div className="draftTools">
-                    <b>Your response</b>
-                    {!voice && !answer && !n && skill === demo && (
+                  <button aria-pressed={live} disabled={live || !!busy || mic} title="Start live voice" onClick={()=>{stop();setLive(true)}}>
+                    <Mic />
+                    Voice
+                  </button>
+                </div>
+              </div>
+              {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>
+                {plan.interview && (
+                  <small>Based on your interview · {goal || skill}</small>
+                )}
+                {Array.from({ length: n + 1 }, (_, i) => {
+                  const a = attempts[i];
+                  return (
+                    <div key={i}>
+                      {(a || (!done && custom)) && (
+                        <div className="message tutor">
+                          {a?.question || question}
+                        </div>
+                      )}
+                      {hints
+                        .filter((m) => m.step === i)
+                        .map((m, j) => (
+                          <div key={j}>
+                            <div className="message mine">{m.ask}</div>
+                            <div className="message tutor">{m.lesson}</div>
+                          </div>
+                        ))}
+                      {a && (
+                        <>
+                          <div className="message mine">{a.answer}</div>
+                          <div className="message tutor">
+                            <b>
+                              {i ? "Reassessment" : "First attempt"} · {a.score}
+                              %
+                            </b>
+                            <p>{a.lesson}</p>
+                            <details>
+                              <summary>Evidence and example</summary>
+                              {criteria.map((c, j) => (
+                                <p key={j}>
+                                  {c} ·{" "}
+                                  {a.evidence[j] || "No evidence recorded"}
+                                </p>
+                              ))}
+                              <b>Example</b>
+                              <p>{a.example}</p>
+                            </details>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+                {done && (
+                  <section className="learningResult" aria-label="Learning progress">
+                    <small>YOUR LEARNING PROGRESS</small>
+                    <h2>{attempts[0].score}% → {latest.score}%</h2>
+                    <p>{latest.score > attempts[0].score
+                      ? "Your teach-back now demonstrates more of the skill. Review the evidence below and keep practising the remaining steps."
+                      : "This attempt did not add enough new evidence yet. Review the missing steps below, then try a new scenario."}</p>
+                    <div className="learningCompare">
+                      {criteria.map((criterion, i) => {
+                        const before = attempts[0].evidence?.[i];
+                        const after = latest.evidence?.[i];
+                        return <div key={criterion}>
+                          <b>{criterion}</b>
+                          <span>{before ? "First: evidenced" : "First: missing"}</span>
+                          <span className={after && !before ? "newEvidence" : ""}>{after ? "Teach-back: evidenced" : "Teach-back: still missing"}</span>
+                        </div>;
+                      })}
+                    </div>
+                    <button onClick={() => reset({ ...plan, goal: latest.lesson })}>Practise this skill again</button>
+                  </section>
+                )}
+                {!custom && !busy && !done && (
+                  <button onClick={coach}>Retry question</button>
+                )}
+                {!done && custom && (
+                  <div className="suggestions">
+                    <button
+                      disabled={!ready}
+                      onClick={() => chat("Give me a hint without solving it.")}
+                    >
+                      <Lightbulb />
+                      Get a hint
+                    </button>
+                    {canSpeak && (
+                      <button disabled={!ready} onClick={() => replay()}>
+                        <RotateCcw />
+                        Repeat
+                      </button>
+                    )}
+                    {skill === demo && !answer && !n && (
                       <button
-                        disabled={locked}
+                        disabled={!ready}
                         onClick={() =>
                           write("Use ROW_NUMBER partitioned by order ID.")
                         }
@@ -636,128 +847,264 @@ export default function Studio() {
                       </button>
                     )}
                   </div>
-                  <textarea
-                    aria-label="Your response"
-                    aria-describedby="answer-help"
-                    disabled={!!busy}
-                    maxLength={1800}
-                    value={answer}
-                    onKeyDown={(e) => {
-                      if (
-                        !locked &&
-                        answer.trim() &&
-                        (e.ctrlKey || e.metaKey) &&
-                        e.key === "Enter" &&
-                        !e.nativeEvent.isComposing
-                      ) {
-                        e.preventDefault();
-                        review();
-                      }
-                    }}
-                    onChange={(e) => write(e.target.value)}
-                    placeholder="Write your answer or ask the tutor a question…"
-                  />
-                  <div className="labActions studioControls">
+                )}
+              </div>
+              <div className="composer">
+                <div className="voiceDock" role="status">
+                  {(voice || mic || playing) && (
+                    <div
+                      aria-hidden
+                      className={"orb " + (playing || mic ? "pulse" : "")}
+                    />
+                  )}
+                  {error ||
+                    busy ||
+                    (mic
+                      ? "Listening · stop to review"
+                      : playing
+                        ? "Tutor speaking"
+                        : voice && !done
+                          ? "Voice ready"
+                          : "")}
+                  {playing && (
                     <button
-                      className="primary"
-                      disabled={locked || !answer.trim()}
-                      onClick={review}
+                      className="stopSound"
+                      onClick={() => {
+                        turn.current++;
+                        stop();
+                      }}
                     >
-                      {n ? "Reassess" : "Check my answer"}{" "}
-                      <ArrowRight size={17} />
+                      <Square />
+                      Stop audio
                     </button>
-                    <button
-                      disabled={locked}
-                      onClick={() =>
-                        call(
-                          {
-                            skill,
-                            lang,
-                            question,
-                            action: "hint",
-                            answer: answer.trim() || "Give a hint",
-                            previous: hints
-                              .slice(-1)
-                              .map((h) => h.lesson.slice(0, 800)),
-                            feedback: latest?.lesson?.slice(0, 600),
-                          },
-                          "Thinking…",
-                          async (r) => {
-                            teach([
-                              ...hints,
-                              { ask: answer || "Hint", lesson: r.lesson },
-                            ]);
-                            write("");
-                            if (voice) await say(r.lesson, turn.current, true);
-                          },
-                        )
+                  )}
+                </div>
+                {!done ? (
+                  <>
+                    <div
+                      className={
+                        "inputLine" + (answer.trim() ? " hasDraft" : "")
                       }
                     >
-                      {answer.trim() ? "Ask tutor" : "Get a hint"}
-                    </button>
-                    {!voice &&
-                      navigator.mediaDevices?.getUserMedia &&
-                      window.MediaRecorder && (
-                        <button disabled={!!busy} onClick={dictate}>
-                          <Mic size={16} />
-                          {mic ? "Stop clip" : "Dictate"}
+                      <button
+                        className="circle"
+                        title="Practice tools"
+                        aria-label="Practice tools"
+                        aria-haspopup="dialog"
+                        disabled={locked}
+                        onClick={() => show("tools")}
+                      >
+                        <Plus />
+                      </button>
+                      <textarea
+                        aria-label="Your response"
+                        rows={1}
+                        ref={input}
+                        maxLength={1800}
+                        value={answer}
+                        disabled={!!busy}
+                        placeholder={mic ? "Listening…" : "Ask or answer…"}
+                        onChange={(e) => write(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (
+                            e.key === "Enter" &&
+                            !e.nativeEvent.isComposing &&
+                            !e.shiftKey &&
+                            ready &&
+                            answer.trim()
+                          ) {
+                            e.preventDefault();
+                            if (e.metaKey || e.ctrlKey) review();
+                            else chat(answer, true);
+                          }
+                        }}
+                      />
+                      {!playing && (
+                        <button
+                          className={"circle " + (mic ? "capturing" : "")}
+                          title={
+                            mic ? "Stop clip" : voice ? "Speak" : "Dictate"
+                          }
+                          aria-label={
+                            mic ? "Stop clip" : voice ? "Speak" : "Dictate"
+                          }
+                          disabled={!!busy}
+                          onClick={dictate}
+                        >
+                          {mic ? <Square fill="currentColor" /> : <Mic />}
                         </button>
                       )}
+                      {voice && (
+                        <button
+                          className="circle exitVoice"
+                          disabled={!!busy}
+                          aria-label="End voice mode"
+                          title="End voice mode"
+                          onClick={switchMode}
+                        >
+                          <X />
+                        </button>
+                      )}
+                      {answer.trim() && (
+                        <>
+                          <button
+                            className="circle sendQuestion"
+                            title="Ask tutor · Enter"
+                            aria-label="Ask tutor"
+                            disabled={!ready}
+                            onClick={() => chat(answer, true)}
+                          >
+                            <ArrowUp />
+                          </button>
+                          <button
+                            className="primary"
+                            disabled={!ready}
+                            onClick={review}
+                          >
+                            {n ? "Reassess" : "Check my answer"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="row">
+                    <button onClick={() => window.print()}>
+                      Print comparison
+                    </button>
+                    <button
+                      className="primary"
+                      disabled={locked}
+                      onClick={() => reset(plan)}
+                    >
+                      Practise again
+                    </button>
                   </div>
-                </>
-              )}
-              {!voice && ["hi-IN", "ta-IN", "en-IN"].includes(lang) && (
-                <button
-                  className="listen"
-                  disabled={!!busy || mic}
-                  onClick={speak}
-                >
-                  <Volume2 size={16} />
-                  {playing
-                    ? "Stop audio"
-                    : latest || hints.length
-                      ? "Listen to feedback"
-                      : "Listen to prompt"}
+                )}
+                <div className="privacy">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={keep}
+                      disabled={locked}
+                      onChange={(e) => remember(e.target.checked)}
+                    />{" "}
+                    {account ? "Sync progress" : "Save on device"}
+                  </label>
+                  <button onClick={() => show("history")}>
+                    History & plan
+                  </button>
+                  <small>
+                    Sarvam processes text and voice. AI can make mistakes.
+                  </small>
+                </div>
+              </div>
+            </>}</div>
+            <aside className="sideProgress">
+              <div className="sideToolbar">
+                <button onClick={() => show("skills")}>
+                  <SlidersHorizontal />
+                  Skills
                 </button>
-              )}
-              <p id="answer-help" role="status" aria-live="polite">
-                {error ||
-                  busy ||
-                  (mic
-                    ? "Listening · 25 seconds per clip. You can add another clip."
-                    : done
-                      ? "Comparison ready."
-                      : "Pause anytime. Press Ctrl+Enter or Command+Enter to submit, or select Check or Reassess.")}
-              </p>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={keep}
-                  disabled={locked}
-                  onChange={(e) => remember(e.target.checked)}
-                />{" "}
-                {account
-                  ? "Sync scores, feedback, study tasks and links to my account"
-                  : "Save scores, study tasks and links on this device"}
-              </label>
-              <p className="fine">
-                Sarvam processes text and voice clips. Avoid personal details.
-                AI feedback can be wrong.
-              </p>
-            </section>
+                <button className="smallTracker" onClick={() => show("progress")}>
+                  {latest ? latest.score + "%" : "Progress"}
+                </button>
+              </div>
+              <div className="sideScroll">{progress}</div>
+            </aside>
           </div>
-          <div className="studySide">
+        </main>
+      )}
+      <dialog ref={dialog} className="coachDialog">
+        <div className="chatTop">
+          <b>
+            {
+              {
+                skills: "Choose a skill",
+                tools: "Practice tools",
+                notes: "Workpad · " + skill,
+                sql: "SQL lab",
+                history: "Practice history & plan",
+                progress: "Progress",
+              }[pane]
+            }
+          </b>
+          <button aria-label="Close" onClick={() => dialog.current.close()}>
+            <X />
+          </button>
+        </div>
+        {pane === "tools" ? (
+          <div className="toolList">
+            <button disabled={!ready} onClick={() => open("notes")}>
+              <NotebookPen />
+              Workpad
+            </button>
+            {sql && (
+              <button disabled={!ready} onClick={() => open("sql")}>
+                <Database />
+                SQL lab
+              </button>
+            )}
+            <button onClick={() => open("history")}>History &amp; plan</button>
+            <p>
+              Enter asks your tutor. Ctrl or ⌘ + Enter scores your answer. Shift
+              + Enter starts a new line.
+            </p>
+            <small>
+              Voice clips stop after 25 seconds for review. Add more before
+              scoring. Spoken feedback is available in English and ten Indian languages.
+            </small>
+          </div>
+        ) : pane === "skills" ? (
+          skill ? (
+            picker
+          ) : null
+        ) : pane === "notes" ? (
+          <div className="sqlLab">
+            <p>
+              Draft a solution, code or an explanation. The tutor can review
+              your work without running it or scoring your answer.
+            </p>
+            <textarea
+              aria-label="Workpad"
+              placeholder="Paste your work here…"
+              value={notes}
+              maxLength={1580}
+              onChange={(e) => note(e.target.value)}
+            />
+            <div className="row">
+              <button
+                disabled={!notes.trim() || !ready}
+                onClick={() =>
+                  chat(
+                    "Review my work for this lesson. Identify a specific strength, a potential issue and a concrete way to test my solution. Do not run code.\n" +
+                      notes,
+                  )
+                }
+              >
+                Review my work
+              </button>
+              <button
+                disabled={!notes.trim() || !!answer}
+                onClick={() => {
+                  write(notes);
+                  dialog.current.close();
+                }}
+              >
+                Use as answer
+              </button>
+            </div>
+          </div>
+        ) : pane === "sql" ? (
+          <QueryLab locked={!ready} discuss={chat} />
+        ) : pane === "progress" ? (
+          progress
+        ) : (
+          <div>
             <section>
-              <small>MY LEARNING JOURNEY</small>
               <h2>
                 {finished.length} completed · {streak} day streak
-              </h2>
-              {!history.length && (
-                <p>
-                  Save progress to revisit drills here. Complete both examples
-                  to compare your scores.
-                </p>
-              )}
+              </h2>{" "}
               {history.map((h, i) => (
                 <details key={i}>
                   <summary>
@@ -790,49 +1137,6 @@ export default function Studio() {
                 </button>
               )}
             </section>
-            <section>
-              <small>FOCUS SKILL</small>
-              <label>
-                Choose a drill
-                <select
-                  value={skill}
-                  disabled={locked}
-                  onChange={(e) => reset({ skill: e.target.value, day: -1 })}
-                >
-                  {Array.from(
-                    new Set([
-                      demo,
-                      "System design",
-                      "Data visualization",
-                      "Conflict resolution",
-                      skill,
-                    ]),
-                  ).map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const s = String(
-                    new FormData(e.currentTarget).get("skill"),
-                  ).trim();
-                  if (s) reset({ skill: s, day: -1 });
-                }}
-              >
-                <input
-                  name="skill"
-                  aria-label="Custom skill"
-                  maxLength={90}
-                  placeholder="Or enter a skill"
-                  required
-                />
-                <button disabled={locked}>
-                  <GraduationCap size={16} /> Start drill
-                </button>
-              </form>
-            </section>
             {days?.length > 0 && (
               <section>
                 <h3>Seven-day plan</h3>
@@ -862,8 +1166,8 @@ export default function Studio() {
                 ),
             )}
           </div>
-        </div>
-      </main>
+        )}
+      </dialog>
     </div>
   );
 }

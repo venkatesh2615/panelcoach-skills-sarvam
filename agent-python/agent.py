@@ -11,6 +11,7 @@ from livekit import agents, rtc
 from livekit.agents import Agent, AgentSession
 from livekit.agents.voice.room_io import RoomOptions
 from livekit.plugins import sarvam
+from provider import panel_model, VOICE_CONNECT
 import httpx
 from chair import Chair, reserve_question
 from report import render
@@ -42,6 +43,13 @@ from coaching import classify, translate
 async def interview(ctx: agents.JobContext):
     await ctx.connect()
     room = ctx.room
+    if room.name.startswith("tutor-"):
+        from tutor_agent import run_tutor
+        try:
+            await run_tutor(ctx)
+        finally:
+            ctx.shutdown()
+        return
     try:
         await ctx.wait_for_participant(identity='candidate-' + room.name)
     except RuntimeError:
@@ -73,9 +81,8 @@ async def run_panel(ctx, endpoint, headers, trace):
     async with httpx.AsyncClient(timeout=60, headers=headers) as client:
         config = (await client.get(endpoint)).raise_for_status().json()
     panel = config['panel']
-    if any('_' + p['lang'][:2] + '_' not in p['voice'] for p in panel):
-        raise ValueError('Incompatible speaker')
-    model = sarvam.LLM(model="sarvam-105b")
+    # The Worker validates speakers. Bulbul supports cross-language personas.
+    model = panel_model()
     queue = asyncio.Queue()
     turns, jobs, reviews = [], [], []
     chair = Chair(panel, demo=config.get("demo", False))
@@ -134,9 +141,9 @@ async def run_panel(ctx, endpoint, headers, trace):
     shared.plan = await ask("planner")
     trace.emit("roadmap", roadmap=shared.plan)
     tts = sarvam.TTS(model="bulbul:v4-flash", speaker=panel[0]['voice'], target_language_code=panel[0]['lang'])
-    stt = sarvam.STTRealtime(model="saaras:v4", language=panel[0]['lang'], keyterms=shared.plan['keyterms'][:10])
+    stt = sarvam.STTRealtime(model="saaras:v4", language="auto", keyterms=shared.plan['keyterms'][:10])
     # Only the graph can ask the LLM. Session handles speech and the turn hook.
-    session = AgentSession(stt=stt, tts=tts, vad=None, turn_detection="stt", preemptive_generation=False)
+    session = AgentSession(conn_options=VOICE_CONNECT, stt=stt, tts=tts, vad=None, turn_detection="stt", preemptive_generation=False)
     audio_seconds = 0.0
     prompts = {}
 

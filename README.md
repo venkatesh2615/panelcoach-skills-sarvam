@@ -29,8 +29,8 @@ Open a skill from your report or choose your own. Switch between written practic
 
 | Devices | Supported workflow |
 | --- | --- |
-| Windows and Mac laptops and desktops | Dashboard, voice and chat tutoring, reports, administration and full interviews in a browser supporting entire-monitor capture |
-| Tablets and mobile phones | Responsive dashboard, tutoring, reports and administration. Voice requires microphone permission. Use a desktop browser for the proctored interview. |
+| Windows and Mac laptops and desktops | Dashboard, voice and chat tutoring, reports, administration and full interviews with camera and microphone access |
+| Tablets and mobile phones | Responsive dashboard, tutoring, reports and administration. Interviews require camera and microphone permission. Screen sharing is optional on all devices. |
 
 **Voice tutoring and regional study notes**
 
@@ -43,7 +43,7 @@ Choose a spoken language and speaker in **Skill check → Tutor settings**. Choo
 
 Together these cover **11 spoken tutor languages** and **22 Indian translation targets**. Saaras can recognize speech in more languages than Bulbul can speak. PanelCoach uses `or-IN` for Odia recognition and `od-IN` for synthesis. [Sarvam language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages) · [Sarvam Translate](https://docs.sarvam.ai/api/api-guides-tutorials/models/sarvam-translate)
 
-Guests can configure an example interview, edit a persona draft, preview a voice and explore an example scorecard. Save opens a Google sign-in dialog. [Explore the persona library](https://sarvam-panelcoach.pages.dev/admin/personas)
+Guests can browse shared panels, draft changes, preview a voice and inspect masked reviews while reviewer access is open. Save opens a Google sign-in dialog. [Explore the persona library](https://sarvam-panelcoach.pages.dev/admin/personas)
 
 [Open Skill Studio](https://sarvam-panelcoach.pages.dev/learn) · [Tutor implementation](worker/tutor.js) · [Browser checks](tests/studio_browser.py)
 
@@ -55,7 +55,7 @@ Practise a technical interview out loud. A panel asks questions grounded in your
 
 ![Learner entry](docs/home.jpg)
 
-[Watch the full narrated demo walkthrough (6m 37s)](demo_sarvam_panelcoach_5min.mp4). Recorded end-to-end against the deployed Cloudflare and LiveKit stack with multi-voice Sarvam Bulbul narration (`kalpit_en_edtech` and `ishita_en_customer`), covering vision and spoken tutoring in English plus ten Indian languages, Admin persona setup (including Tamil voice preview), Document AI JD/resume parsing and Resend invite, Usage & Logs cost telemetry, the live 3-panel interview with mute/unmute, async Supervisor handoff and language hot-swap, evidence scorecard with YouTube/Coursera resources and PDF roadmap, and the LiveKit voice-to-voice Sarvam Tutor with concept cards, teach-back reassessment, and updated 3-skill Skills Radar.
+[Watch the full narrated demo walkthrough (6m 37s)](demo_sarvam_panelcoach_5min.mp4). Recorded end-to-end against the deployed Cloudflare and LiveKit stack with multi-voice Sarvam Bulbul narration (`kalpit_en_edtech` and `ishita_en_customer`), covering vision and 11 Indian languages, Admin persona setup (including Tamil voice preview), Document AI JD/resume parsing and Resend invite, Usage & Logs cost telemetry, the live 3-panel interview with mute/unmute, async Supervisor handoff and language hot-swap, evidence scorecard with YouTube/Coursera resources and PDF roadmap, and the LiveKit voice-to-voice Sarvam Tutor with concept cards, teach-back reassessment, and updated 3-skill Skills Radar.
 
 [Watch the 63-second interview-to-practice walkthrough](docs/interview-to-practice.mp4). This captioned screen recording follows a synthetic guest through the deployed panel, an explicit answer submission, early completion, feedback and a first tutor exercise. The recording is silent. The interview used a Sarvam-generated learner voice with a three-second thinking pause.
 
@@ -74,13 +74,13 @@ Practise a technical interview out loud. A panel asks questions grounded in your
 
 ## Google access for judges
 
-Open the admin workspace to explore sample data. When saving a draft, choose **Continue with Google** in the popup, finish sign-in, then return to the draft and continue. Existing signed-in learners use the same session. The owner can use **Open reviewer access** to let Google users inspect masked records, scores and activity. Access defaults to closed on new installations. **Close reviewer access** blocks subsequent reviewer requests, including requests from existing sessions. [Admin workspace](https://sarvam-panelcoach.pages.dev/admin)
+Open the admin workspace to browse the shared persona library and practice panels. When saving a draft, choose **Continue with Google** in the popup, finish sign-in, then return to the draft and continue. Existing signed-in learners use the same session. The owner can use **Open reviewer access** to let Google users inspect masked records, scores and activity. Access defaults to closed on new installations. **Close reviewer access** blocks subsequent reviewer requests, including requests from existing sessions. [Admin workspace](https://sarvam-panelcoach.pages.dev/admin)
 
-Choose **Reviews & audits**, open a record and select **Usage & logs** to inspect live usage estimates, model timings and token counts. Reviewer responses omit names, email addresses, free text, raw event fields, media and downloads of candidate reports. Dates and scores may still be identifying in small groups. Select **Explore sample report** for a fictional transcript, study plan and simulated timeline. Reviewer edits to roles and personas are scoped to their Google account. New sample interviews never send mail, call paid services or change production records.
+Choose **Reviews & audits**, open a record and select **Usage & logs** to inspect live usage estimates, model timings and token counts. Reviewer responses omit names, email addresses, free text, raw event fields, media and downloads of candidate reports. Dates and scores may still be identifying in small groups. With reviewer access open, guests can browse masked interview reviews. Authorized Google reviewers can update shared panels and create real interview invitations. Raw candidate records remain restricted to the owner.
 
 ## A learner workspace that travels with you
 
-[Continue with Google](https://sarvam-panelcoach.pages.dev/learner) or [try a guest exercise](https://sarvam-panelcoach.pages.dev/learn). Sign in on a second device with the same Google account to resume a saved first attempt. The workspace works on mobile. A full interview still needs desktop display capture.
+[Continue with Google](https://sarvam-panelcoach.pages.dev/learner) or [try a guest exercise](https://sarvam-panelcoach.pages.dev/learn). Sign in on a second device with the same Google account to resume a saved first attempt. The workspace works on mobile. A full interview requires camera and microphone access.
 
 ![Guest profile form](docs/login.jpg)
 
@@ -118,7 +118,7 @@ From the repository root, run `node --test worker/learners.test.mjs` with Node 2
 
 ## Try the learning loop in about 90 seconds
 
-Open **Skill Studio** on a phone or computer. No sign-in, camera or screen share is needed for the guided exercise. Full interviews retain their separate desktop device checks.
+Open **Skill Studio** on a phone or computer. No sign-in, camera or screen share is needed for the guided exercise. Full interviews check the camera, microphone, consent and network connection.
 
 1. Choose an interview and one of its gaps, type any new skill, or choose independent practice. Select **SQL · Deduplication** for the optional SQLite exercise. Open **+ → SQL lab** to run a read-only query on five example rows. Other topics have **+ → Workpad** for code or notes and tutor review without execution. Select **Check my answer**. You can pause as long as needed while drafting.
 2. Expand **Evidence and example**. Ask the tutor why ordering matters. Try explaining how a tie could change the result.
@@ -162,7 +162,7 @@ The [Worker](worker/tutor.js) calls `sarvam-105b` for hints and assessment. The 
 
 ![Example comparison from a synthetic SQL exercise](docs/retry.jpg)
 
-**Live voice.** The Worker checks interview ownership or the candidate session before issuing a short-lived microphone-only room credential. The voice tutor streams Saaras recognition, Sarvam 105B conversation and Bulbul synthesis over LiveKit. The tutor can retrieve original turn evidence, show visual cards, look up verified courses and assess an oral teach-back. Signed-in learners can revisit the result in their dashboard. Written practice also supports editable microphone clips.
+**Live voice.** The Worker checks interview ownership or the candidate session before issuing a short-lived microphone-only room credential. The [voice tutor](agent-python/tutor_agent.py) streams Saaras recognition, Sarvam 105B conversation and Bulbul synthesis over LiveKit. The tutor can retrieve original turn evidence, show visual cards, look up verified courses and assess an oral teach-back. Signed-in learners can revisit the result in their dashboard. Written practice also supports editable microphone clips.
 
 **Storage and operations.** Studio sends submitted content to Sarvam. Panel handoff uses session storage. Guests can opt into local storage for up to 100 study entries. Signed-in learners can sync tasks, scores, tutor feedback and references through D1. Answer drafts stay in the current page. Clear guest history on shared devices. Streaks count consecutive UTC activity days including today.
 
@@ -184,7 +184,7 @@ Try Senior Cloud Architect. Describe a project with replicas and queues. Explain
 ## Try the learning loop
 
 1. Open [self practice](https://sarvam-panelcoach.pages.dev/practice) in desktop Chrome or Edge. Choose a target role, enter your name and email, and paste your background or upload a résumé PDF up to 8 MB. Preview the three interviewers and scoring weights, then continue to device checks. Self practice delivers the report in the browser.
-2. Enable camera and microphone, share **Entire Screen**, pass the network check and accept the rules. Use headphones. Recording is disabled on the demo. Camera and monitor previews stay local. Microphone audio goes to LiveKit and Sarvam.
+2. Enable camera and microphone, optionally share **Entire Screen**, pass the network check and accept the rules. Use headphones. Recording is disabled on the demo. Camera and monitor previews stay local. Microphone audio goes to LiveKit and Sarvam.
 3. Answer aloud and take thinking pauses. When the transcript is ready, say **“Submit my answer”** as a separate phrase or press **Submit answer**. Say **“Please repeat the question”** or **“Please clarify”** to keep the same panelist, draft and question. **“Skip this question”** discards the draft for that question. Five minutes of inactivity ends the interview. During Q2, look for the approved hand on a specialist’s card.
 4. Answer the specialist, then hear the lead return. Select **End interview** for feedback on available answers, or finish the panel and closing reflection. Keep the tab open until the PDF arrives.
 5. Pick a drill. If you mentioned replicas without explaining failover, sketch a region outage and explain how you would verify recovery. Repeat the exercise and compare your evidence against the same anchors.
@@ -246,7 +246,7 @@ Email invitations display the scheduler’s time zone, join window, panel roles 
 
 **Plan the interview, then teach from the answer.** Before the first question, PanelCoach gives `sarvam-105b` the job requirements, résumé, scoring rubric and panel configuration. The planner assigns objectives to each persona’s question slots. As the interview progresses, LangGraph gives each stage its own prompt plus the plan and conversation history. Before a panelist speaks, the workflow screens the proposed question against earlier turns. That lets a specialist probe a missing detail without asking the learner to tell the same story again. [Stage prompts](agent-python/prompts.py) · [Context and question screening](agent-python/context.py)
 
-The evaluator ties coaching priorities to interview turns. When the learner opens a gap in Skill Studio, the voice tutor can retrieve the authorized turn, show a worked example, find a learning resource or request a reassessment. For example, a tutor can revisit *how the learner chose the newest order* and ask how they would verify the result on a different dataset. The learner gets a second chance to demonstrate the specific reasoning missing from the interview.
+The evaluator ties coaching priorities to interview turns. When the learner opens a gap in Skill Studio, the voice tutor can retrieve the authorized turn, show a worked example, find a learning resource or request a reassessment. For example, a tutor can revisit *how the learner chose the newest order* and ask how they would verify the result on a different dataset. The learner gets a second chance to demonstrate the specific reasoning missing from the interview. [Voice tutor tools](agent-python/tutor_agent.py)
 
 ### Saaras v4
 
@@ -258,7 +258,7 @@ Skill Studio also supports short dictation through the speech-to-text REST endpo
 
 **Make a panel handoff audible.** Once the chair selects the next speaker, the interview agent updates the `bulbul:v4-flash` synthesizer with that persona’s voice ID and output language. A specialist can ask a follow-up in their configured voice, then the original interviewer can resume in theirs, all in the same LiveKit room. An admin can preview a voice while configuring a persona. [Speaker handoffs](agent-python/agent.py) · [Regional voice catalog](worker/catalog.js)
 
-In Skill Studio, the learner chooses the tutor language and speaker in **Skill Check**. The live tutor uses that pair to speak its explanations and follow-ups. A learner can hear the exercise in Tamil, for example, and still use the chat transcript to inspect a technical term.
+In Skill Studio, the learner chooses the tutor language and speaker in **Skill Check**. The live tutor uses that pair to speak its explanations and follow-ups. A learner can hear the exercise in Tamil, for example, and still use the chat transcript to inspect a technical term. [Live tutor session](agent-python/tutor_agent.py)
 
 ### Document AI
 
@@ -347,9 +347,13 @@ The [recommender](agent-python/skill_gap_recommender.py) selects up to three low
 
 * **Use for coaching.** Scores describe observed responses. A partial result is not a hiring recommendation. Review the answer, scoring anchor and coverage with a human before drawing conclusions. Accents, translation errors and incomplete transcripts can affect feedback.
 * **Consent and data flow.** The learner sees device and storage disclosures. Microphone audio passes through LiveKit to Sarvam. The Worker stores profiles, extracted documents, transcripts, reports, events and usage. Use synthetic examples for public demos. Keep confidential employer or client information out of answers.
-* **Access boundaries.** The Worker checks signed invitations, session nonces, separate admin authorization and agent callback secrets. Keep invitations, signed PDF URLs and exported logs private. The Worker checks the Google session on every admin request. Only the verified email configured in the Worker secret SUPER_ADMIN_EMAIL can change live settings or view raw data.
+* **Access boundaries.** The Worker checks signed invitations, session nonces, separate admin authorization and agent callback secrets. Keep invitations, signed PDF URLs and exported logs private. The Worker checks the Google session on every admin request. The account configured in SUPER_ADMIN_EMAIL controls reviewer access and raw candidate records. Google reviewers with active access can save shared panel and persona settings and create invitations.
 * **Model boundaries.** Prompts treat documents and transcript content as untrusted evidence. Schema checks, bounded retries, repeat screening and deterministic scoring reduce failure impact. Prompt injection and semantic repetition remain possible. Search providers receive vocabulary-filtered terms. They never receive a full candidate record.
 * **Operational review.** Confirm data retention, deletion, access logging, accessibility and applicable consent requirements before onboarding real candidates. No regulatory certification or independent security audit is claimed.
+
+## API burst protection
+
+Paid browser entry points share a 20-request UTC-minute allowance per Cloudflare client IP. D1 atomically enforces the allowance across requests. The limiter stores a daily rotating HMAC of the address and returns HTTP 429 with a Retry-After header. Authenticated tutor assessment callbacks have a separate eight-request allowance per room per minute. Existing daily quotas also apply.
 
 ## Context, cost and debugging
 
