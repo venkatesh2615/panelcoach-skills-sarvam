@@ -46,7 +46,7 @@ test("role snapshots, mail, validation and review cursor with tied dates", async
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   const env = {
-    ADMIN_KEY: "test",
+    SUPER_ADMIN_EMAIL: "owner@example.org",
     JWT_SECRET: crypto.randomUUID(),
     SITE: "https://example.test",
     DB: {
@@ -54,24 +54,42 @@ test("role snapshots, mail, validation and review cursor with tied dates", async
         const q = db.prepare(query);
         const bind = (...args) => ({
           all: () => ({ results: q.all(...args) }),
+          first: () => q.get(...args),
           run: () => q.run(...args),
         });
         return { ...bind(), bind };
       },
     },
   };
-  let token = "test";
+  for (const f of ["learners.sql", "reviewers.sql"])
+    db.exec(readFileSync(new URL(f, import.meta.url), "utf8"));
+  db.exec(
+    "INSERT INTO learners(id,subject,name,email,joined,last_login) VALUES('owner','test','test','owner@example.org',1,1)",
+  );
+  const digest = Buffer.from(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode("test")),
+  ).toString("base64url");
+  db.prepare("insert into learner_sessions values(?,?,?)").run(
+    digest,
+    "owner",
+    Date.now() + 60000,
+  );
+
   const request = (route, body) =>
     worker.fetch(
       new Request(env.SITE + "/api/admin/" + route, {
         method: body ? "POST" : "GET",
-        headers: { Authorization: "Bearer " + token },
+        headers: {
+          Cookie: "__Host-learner=test",
+          Origin: env.SITE,
+          "X-Workspace": "owner.owner",
+        },
         body: JSON.stringify(body),
       }),
       env,
       {},
     );
-  token = (await (await request("login", {})).json()).token;
+
   const send = t.mock.method(
     globalThis,
     "fetch",
