@@ -32,9 +32,16 @@ Open a skill from your report or choose your own. Switch between written practic
 | Windows and Mac laptops and desktops | Dashboard, voice and chat tutoring, reports, administration and full interviews in a browser supporting entire-monitor capture |
 | Tablets and mobile phones | Responsive dashboard, tutoring, reports and administration. Voice requires microphone permission. Use a desktop browser for the proctored interview. |
 
-**Spoken tutoring:** The live Saaras → Sarvam 105B → Bulbul path is configured for English and ten Indian languages: Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. Open **Skill check → Tutor settings** to choose the spoken language, speaker and hints. Bulbul v4 Flash supports those eleven output languages; Saaras v4 can recognize a wider set of 22 Indian languages plus English. Odia uses `or-IN` for realtime recognition and `od-IN` for synthesis. A model's documented coverage does not guarantee equal recognition or voice quality for every accent and code-mixed answer.
+**Voice tutoring and regional study notes**
 
-**Regional study notes:** For interview reports, `sarvam-translate:v1` can translate the seven-day drills and priority skill steps from English into all **22 scheduled Indian languages**: Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu and Urdu. The interview setup offers these as optional study-note languages. If translation fails or times out, the original English remains available. This 22-language feature is written translation; it does not imply spoken tutor output in all 22 languages. [Sarvam language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages) · [Sarvam Translate](https://docs.sarvam.ai/api/api-guides-tutorials/models/sarvam-translate)
+Choose a spoken language and speaker in **Skill check → Tutor settings**. Choose the written language for your seven-day drills and priority actions during interview setup. The original English notes remain available if translation is unavailable.
+
+| Languages | English and native names |
+| --- | --- |
+| Voice tutoring and study notes · English + 10 Indian languages | English · Bengali (বাংলা) · Gujarati (ગુજરાતી) · Hindi (हिन्दी) · Kannada (ಕನ್ನಡ) · Malayalam (മലയാളം) · Marathi (मराठी) · Odia (ଓଡ଼ିଆ) · Punjabi (ਪੰਜਾਬੀ) · Tamil (தமிழ்) · Telugu (తెలుగు) |
+| Additional study-note languages · 12 Indian languages | Assamese (অসমীয়া) · Bodo (बर’) · Dogri (डोगरी) · Kashmiri (کٲشُر) · Konkani (कोंकणी) · Maithili (मैथिली) · Manipuri (ꯃꯤꯇꯩꯂꯣꯟ) · Nepali (नेपाली) · Sanskrit (संस्कृतम्) · Santali (ᱥᱟᱱᱛᱟᱲᱤ) · Sindhi (سنڌي) · Urdu (اردو) |
+
+Together these cover **11 spoken tutor languages** and **22 Indian translation targets**. Saaras can recognize speech in more languages than Bulbul can speak. PanelCoach uses `or-IN` for Odia recognition and `od-IN` for synthesis. [Sarvam language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages) · [Sarvam Translate](https://docs.sarvam.ai/api/api-guides-tutorials/models/sarvam-translate)
 
 Guests can configure an example interview, edit a persona draft, preview a voice and explore an example scorecard. Save opens a Google sign-in dialog. [Explore the persona library](https://sarvam-panelcoach.pages.dev/admin/personas)
 
