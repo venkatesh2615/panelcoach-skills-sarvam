@@ -542,19 +542,47 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                         <div className="aiDraft">
                           <b>Draft</b>
                           {Object.entries(t.draft)
-                            .filter(([k, v]) => k !== "roleId" && v)
+                            .filter(
+                              ([k, v]) =>
+                                k !== "roleId" && k !== "selected" && v,
+                            )
                             .map(([k, v]) => (
                               <div key={k}>
-                                {k} ·{" "}
-                                {Array.isArray(v)
-                                  ? v
-                                      .map((x) =>
-                                        typeof x === "object"
-                                          ? x.role + " · " + x.skills
-                                          : x,
-                                      )
-                                      .join(" · ")
-                                  : String(v)}
+                                {k === "days" ? (
+                                  <ol>
+                                    {v.map((d: string, i: number) => (
+                                      <li key={i}>{d}</li>
+                                    ))}
+                                  </ol>
+                                ) : (
+                                  <>
+                                    {(
+                                      {
+                                        lang: "Language",
+                                        role: "Role",
+                                        title: "Title",
+                                        name: "Name",
+                                        skills: "Skills",
+                                        skill: "Skill",
+                                        weights: "Weights",
+                                        jd: "Job description",
+                                        panel: "Panel",
+                                        email: "Email",
+                                        slot: "Time",
+                                      } as Record<string, string>
+                                    )[k] || k}{" "}
+                                    ·{" "}
+                                    {Array.isArray(v)
+                                      ? v
+                                          .map((x) =>
+                                            typeof x === "object"
+                                              ? x.role + " · " + x.skills
+                                              : x,
+                                          )
+                                          .join(" · ")
+                                      : String(v)}
+                                  </>
+                                )}
                               </div>
                             ))}
                           {surface === "learner" && (
@@ -652,7 +680,13 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                     </>
                   )}
                   {!pending &&
-                    last?.followups.map((p, i) => (
+                    last &&
+                    (last.followups.length
+                      ? last.followups
+                      : prompts[surface]
+                          .filter((q) => q !== last.question)
+                          .slice(0, 2)
+                    ).map((p, i) => (
                       <button
                         key={i}
                         className="aiChip"

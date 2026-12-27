@@ -282,3 +282,64 @@ body .admin .admInspectorHead .pcAskLaunch {
     display: none;
   }
 }
+
+.pcAsk .aiDraft ol {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+.pcAsk .aiDraft li {
+  margin-bottom: 4px;
+}
+body .pcAsk .aiBottom input[type="number"] {
+  width: 58px;
+  min-width: 0;
+  flex: 0 1 58px;
+  padding: 3px;
+}
+.pcAsk .aiBottom .aiRow button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pcAsk .aiBottom .aiRow {
+  flex-wrap: wrap;
+}
+.pcAsk .aiMeter {
+  flex: none;
+}
+@media (max-width: 640px) {
+  body .pcAsk {
+    width: 100vw;
+    left: 0;
+  }
+  body .dark > header:has(> .pcAskLaunch) {
+    gap: 8px;
+    padding: 12px 3%;
+  }
+  body .dark > header:has(> .pcAskLaunch) > b {
+    min-width: 0;
+    flex: 1;
+    font-size: 13px;
+  }
+  body .dark > header:has(> .pcAskLaunch) > a:not(.brand) {
+    font-size: 12px;
+  }
+  body .dark > header:has(> .pcAskLaunch) .brand {
+    font-size: 12px;
+    gap: 5px;
+  }
+  body .dark > header:has(> .pcAskLaunch) .badge {
+    font-size: 11px;
+    padding: 5px;
+  }
+  body .dark.journey > header:has(> .pcAskLaunch) > button:not(.pcAskLaunch) {
+    padding: 5px;
+    font-size: 12px;
+  }
+  body .admin .admTopActions:has(.pcAskLaunch) {
+    gap: 4px;
+  }
+  body .admin .admTopActions:has(.pcAskLaunch) > :not(.pcAskLaunch) {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}

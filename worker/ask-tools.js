@@ -253,7 +253,7 @@ export function evidence(report, requested) {
   const turns = report?.turns || [];
   const start = requested > 0 ? requested - 1 : Math.max(0, turns.length - 8);
   return {
-    score: report?.score,
+    overallOutOf100: report?.score,
     priorities: report?.priorities
       ?.slice(0, 3)
       .map((p) => ({ skill: p.skill, study: p.study })),
@@ -262,8 +262,73 @@ export function evidence(report, requested) {
       question: t.question?.slice(0, 500),
       answer: t.answer?.slice(0, 600),
       feedback: t.feedback?.slice(0, 400),
-      score: t.score,
+      scoreOutOf5: t.score,
       intervention: !!t.intervention,
     })),
   };
+}
+
+const subjectPatterns = {
+  sql: /\bsql\b|joins?|window function/i,
+  database: /database|replica|failover/i,
+  security: /threat|security|authentication/i,
+  algorithms: /algorithm|data structure/i,
+  cloud: /cloud|reliabilit/i,
+  frontend: /frontend|accessibility/i,
+  testing: /testing|test coverage/i,
+  ai: /machine learning|\bai\b/i,
+  design: /system design|distributed/i,
+  communication: /communication|presentation/i,
+};
+export function learnerRequest(question, priority) {
+  const plan =
+    /\b(?:study plan|learning plan|practice plan|roadmap|7[- ]day|seven[- ]day)\b/i.test(
+      question,
+    );
+  const resources =
+    /\b(?:courses?|resources?|tutorials?|videos?|youtube|coursera|nptel)\b/i.test(
+      question,
+    );
+  const topicFor = (text) =>
+    Object.keys(subjectPatterns).find((key) => subjectPatterns[key].test(text));
+  const topic = topicFor(question);
+  const language = Object.keys(studyLanguages).find((key) =>
+    question.toLowerCase().includes(studyLanguages[key].toLowerCase()),
+  );
+  return {
+    plan,
+    resources,
+    language,
+    topic: topic || topicFor(priority || ""),
+    skill: topic ? (topic === "sql" ? "SQL" : topics[topic]) : priority,
+  };
+}
+export function comparison(period) {
+  const label = (x) =>
+    x.metered ? "₹" + x.estimatedINR.toFixed(2) : "no metered cost available";
+  const { current: a, previous: b } = period;
+  return (
+    "Last " +
+    a.days +
+    " days — " +
+    label(a) +
+    " (" +
+    a.metered +
+    "/" +
+    a.completed +
+    " completed interviews metered).\nPrevious " +
+    b.days +
+    " days — " +
+    label(b) +
+    " (" +
+    b.metered +
+    "/" +
+    b.completed +
+    " metered)." +
+    (a.missing + b.missing
+      ? "\nPartial estimates. " +
+        (a.missing + b.missing) +
+        " completed interviews have missing costs."
+      : "")
+  );
 }

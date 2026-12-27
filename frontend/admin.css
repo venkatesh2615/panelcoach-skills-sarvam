@@ -1969,3 +1969,16 @@
     max-height: 95dvh;
   }
 }
+
+@media (max-width: 850px) {
+  .admin .reviewDetail .admDetailHead .admSegTabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .admin .reviewDetail .admDetailHead .admSegTabs button { flex: none; }
+  .admin .reviewDetail .admScrollBody > div[style*="grid-template-columns"] {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .admin .reviewDetail .admDetailHead .admPill { white-space: normal; }
+}

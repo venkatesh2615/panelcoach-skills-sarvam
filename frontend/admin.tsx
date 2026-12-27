@@ -653,7 +653,7 @@ function Library({
   useAskDraft("personas", draft=>{
     if (dirty && !confirm("Replace your unsaved persona with this new draft?")) return;
     openNew();
-    edit((cur:any)=>({...cur,...draft,voice:data.voices[draft.lang][0]}));
+    edit((cur:any)=>({...cur,...draft,voice:data?.voices?.[draft.lang]?.[0]||cur?.voice||""}));
     setDirty(true);
   });
   function openEdit(item: any) {
@@ -925,7 +925,6 @@ function Library({
       {p && (
         <form className="drawer admInspector" onSubmit={savePersona}>
           <div className="admInspectorHead">
-            <AskAI surface="personas"/>
             <h2>
               {isNew ? "New persona" : "Edit persona"}
               {dirty && <span className="admDirtyDot" title="Unsaved changes" />}
@@ -1422,9 +1421,9 @@ function Builder({
             <>
               <small style={{ marginBottom: 6 }}>
                 {result.sent
-                  ? `Delivered to ${email} via Resend.`
+                  ? `Email accepted for ${email} by Resend.`
                   : result.emailing
-                    ? "Email delivery failed. Share this private link directly."
+                    ? "Email delivery unconfirmed. Check the recipient before sharing this private link."
                     : "Share this time-gated link with the candidate."}
               </small>
               <div className="row" style={{ gap: 8, marginBottom: 16 }}>
