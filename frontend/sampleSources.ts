@@ -8,7 +8,6 @@ export const SAMPLE_VIDEO_SOURCES: SourcePacket[] = [
     lang: "en-IN",
     sha256: "sample-vid-failover-v1",
     meta: {
-      videoId: "jNQXAC9IVRw",
       durationSec: 494,
       ingestMethod: "Sample lecture",
     },

@@ -180,7 +180,7 @@ export default function Studio() {
         setActiveSource(local);
         setSourceOpen(true);
         start((prev: any) =>
-          prev?.skill
+          prev?.skill && (!prev?.sourceId || prev.sourceId === local.id)
             ? prev
             : {
                 ...prev,
@@ -197,7 +197,7 @@ export default function Studio() {
               setActiveSource(row);
               setSourceOpen(true);
               start((prev: any) =>
-                prev?.skill
+                prev?.skill && (!prev?.sourceId || prev.sourceId === row.id)
                   ? prev
                   : {
                       ...prev,
