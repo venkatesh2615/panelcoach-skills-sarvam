@@ -1,4 +1,6 @@
 import AskAI from "./AskAI";
+import { useI18n } from "./i18n/I18nProvider";
+import { LanguagePicker } from "./i18n/LanguagePicker";
 import { useState, useRef, useEffect } from "react";
 import { Brand, Face, GoogleSignInButton, api } from "./shared";
 import { validEmail } from "../worker/validation.js";
@@ -39,6 +41,7 @@ export function Welcome({ id }) {
   );
 }
 export function Entry() {
+  const { t } = useI18n();
   const [guest, set] = useState(() =>
     JSON.parse(sessionStorage.getItem("pc.guest") || "null"),
   );
@@ -56,10 +59,11 @@ export function Entry() {
     <div className={guest || form ? "dark journey entry" : "dark journey entry publicEntry"}>
       <header>
         <Brand />
+        <LanguagePicker />
         {guest ? (
-          <button onClick={leave}>End guest session</button>
+          <button onClick={leave}>{t("home.endGuest")}</button>
         ) : (
-          <a className="topQuietLink" href="/admin">Admin ↗</a>
+          <a className="topQuietLink" href="/admin">{t("common.admin")} ↗</a>
         )}
         <AskAI surface="home"/>
       </header>
@@ -68,42 +72,35 @@ export function Entry() {
       </div>
       <main>
         <div>
-          <small>MULTILINGUAL PANEL INTERVIEWS</small>
+          <small>{t("home.eyebrow")}</small>
           <h1>
             {guest
-              ? "Welcome, " + guest.name.split(" ")[0]
-              : "The interview that teaches you "}
-            <em>{guest ? "" : "what you couldn’t answer."}</em>
+              ? t("home.welcomePrefix", { name: guest.name.split(" ")[0] })
+              : t("home.headline")}
+            <em>{guest ? "" : t("home.headlineEm")}</em>
           </h1>
           {!guest && !form && <>
-            <p className="introCopy">Practise with three AI interviewers in English or ten Indian languages, then train your weakest gap with a live voice tutor.</p>
+            <p className="introCopy">{t("home.intro")}</p>
             <div className="introActions">
               <button className="primary startMainBtn" onClick={() => open(true)}>
-                Start practising <ArrowRight size={17} />
+                {t("home.startBtn")} <ArrowRight size={17} />
               </button>
               <a className="watchDemoLink" href="/tour#film">
-                <AudioLines size={16} /> Watch 60s demo
+                <AudioLines size={16} /> {t("home.watchDemo")}
               </a>
             </div>
-            <p className="introCaption">11 voice languages · 22 study languages · Free to try</p>
+            <p className="introCaption">{t("home.caption")}</p>
+            <div className="homeModesStrip" aria-label="Three coaching modes">
+              <span>{t("dash.heroTitlePanel")}</span>
+              <span>{t("dash.heroTitleDoc")}</span>
+              <span>{t("dash.heroTitleVideo")}</span>
+            </div>
           </>}
           {(guest || form) && [
-            [
-              Mic,
-              "Take a role interview",
-              "Talk through real decisions with three AI interviewers.",
-            ],
-            [
-              Target,
-              "Find your skill gaps",
-              "See where you lost points and what to practise first.",
-            ],
-            [
-              AudioLines,
-              "Train with your voice tutor",
-              "Try a new scenario and compare your answers.",
-            ],
-          ].map(([Icon, title, copy]: any, i) => (
+            [Mic, t("home.step1Title"), t("home.step1Copy")],
+            [Target, t("home.step2Title"), t("home.step2Copy")],
+            [AudioLines, t("home.step3Title"), t("home.step3Copy")],
+          ].map(([Icon, title, copy]: any) => (
             <div className="stepLine" key={title}>
               <i>
                 <Icon size={21} />
@@ -118,11 +115,9 @@ export function Entry() {
         <section className="entryCard">
           {guest ? (
             <>
-              <small>GUEST · THIS TAB</small>
+              <small>{t("home.guestBadge")}</small>
               <h2>
-                {gap
-                  ? "Continue your training"
-                  : "Ready for your first interview?"}
+                {gap ? t("home.guestContinue") : t("home.guestReady")}
               </h2>
               {gap ? (
                 <>
@@ -134,23 +129,20 @@ export function Entry() {
                       location.assign("/learn?lesson");
                     }}
                   >
-                    Train with your tutor
+                    {t("home.trainTutor")}
                   </button>
-                  <a href="/learner">Open Dashboard</a>
+                  <a href="/learner">{t("home.openDashboard")}</a>
                 </>
               ) : (
                 <>
-                  <p>
-                    Open your coaching dashboard to practise with an interview
-                    panel, upload a document, or study a YouTube lecture.
-                  </p>
+                  <p>{t("home.guestCopy")}</p>
                   <a className="button primary" href="/learner">
-                    Open Dashboard <ArrowRight size={17} />
+                    {t("home.openDashboard")} <ArrowRight size={17} />
                   </a>
-                  <a href="/tour">Watch 60s demo (no login) →</a>
+                  <a href="/tour">{t("home.watchDemo")} →</a>
                 </>
               )}
-              <a href="/api/auth/google">Sign in to save future progress</a>
+              <a href="/api/auth/google">{t("home.signInSave")}</a>
             </>
           ) : form ? (
             <form
@@ -163,9 +155,9 @@ export function Entry() {
                 location.assign("/learner");
               }}
             >
-              <h2>Guest details</h2>
+              <h2>{t("home.guestFormTitle")}</h2>
               <label>
-                Full name
+                {t("home.fullName")}
                 <input
                   required
                   maxLength={100}
@@ -175,7 +167,7 @@ export function Entry() {
                 />
               </label>
               <label>
-                Email address
+                {t("home.emailAddress")}
                 <input
                   required
                   type="email"
@@ -185,41 +177,36 @@ export function Entry() {
                 />
               </label>
               {email && !validEmail(email.trim()) && (
-                <small>Enter a complete email address.</small>
+                <small>{t("home.emailInvalid")}</small>
               )}
-              <p>
-                These details stay in this tab until you submit an interview
-                setup.
-              </p>
+              <p>{t("home.guestFormNote")}</p>
               <button className="primary" disabled={!ready}>
-                Continue
+                {t("common.continue")}
               </button>
               <button type="button" onClick={() => open(false)}>
-                Back
+                {t("common.back")}
               </button>
             </form>
           ) : (
             <>
-              <small>SAMPLE PANEL · BACKEND ENGINEER</small>
+              <small>{t("home.sampleLabel")}</small>
               <div className="sampleFaces">
-                {["Lead", "Specialist", "Manager"].map((role,i) => (
-                  <div key={role}><Face p={{id:["p0","p1","p3"][i]}} size={58} /><span>{role}</span></div>
+                {[t("home.roleLead"), t("home.roleSpecialist"), t("home.roleManager")].map((role,i) => (
+                  <div key={i}><Face p={{id:["p0","p1","p3"][i]}} size={58} /><span>{role}</span></div>
                 ))}
               </div>
-              <h2>“The database failed right after payment. How do you know the order is safe?”</h2>
+              <h2>{t("home.sampleQuestion")}</h2>
               {location.search.includes("failed") && (
-                <p role="alert">Google sign-in failed. Please retry.</p>
+                <p role="alert">{t("home.signInFailed")}</p>
               )}
               <div className="authStack">
-                <GoogleSignInButton href="/api/auth/google" full />
-                <div className="authDivider"><span>or</span></div>
+                <GoogleSignInButton href="/api/auth/google" full label={t("home.googleBtn")} />
+                <div className="authDivider"><span>{t("common.or")}</span></div>
                 <button type="button" className="guestBtn" onClick={() => open(true)}>
-                  Continue as guest
+                  {t("home.guestBtn")}
                 </button>
               </div>
-              <p className="fine">
-                Sign in to save scores &amp; 7-day plans across devices, or continue as guest in this tab.
-              </p>
+              <p className="fine">{t("home.authFine")}</p>
             </>
           )}
         </section>

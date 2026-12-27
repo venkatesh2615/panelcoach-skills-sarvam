@@ -1,4 +1,6 @@
 import AskAI, {useAskDraft} from "./AskAI";
+import { useI18n } from "./i18n/I18nProvider";
+import { LanguagePicker } from "./i18n/LanguagePicker";
 import { languageLabel } from "./languageLabels";
 import { useState, useEffect } from "react";
 import { ArrowRight, FileText, PenLine } from "lucide-react";
@@ -44,10 +46,15 @@ export function RoleDescription({ jd }: { jd: string }) {
   );
 }
 export function CoachingLanguage() {
+  const { lang: uiLang, t } = useI18n();
+  const [val, setVal] = useState(uiLang || "en-IN");
+  useEffect(() => {
+    if (uiLang) setVal(uiLang);
+  }, [uiLang]);
   return (
     <label>
-      Study notes
-      <select name="coachingLanguage" defaultValue="en-IN">
+      {t("practice.studyNotes")}
+      <select name="coachingLanguage" value={val} onChange={(e) => setVal(e.target.value)}>
         <option value="en-IN">English</option>
         {Object.entries(studyLanguages as Record<string,string>).filter(([code]) => code !== "en-IN").map(([code, label]) => (
           <option key={code} value={code}>
@@ -74,6 +81,7 @@ function useRoles(admin = false) {
 }
 
 export function Practice() {
+  const { t } = useI18n();
   const { list, error, fail } = useRoles();
   const [id, choose] = useState("");
   useAskDraft("practice",draft=>{if(list.some(p=>p.id===draft.roleId))choose(draft.roleId)});
@@ -131,12 +139,13 @@ export function Practice() {
     <div className="dark">
       <header>
         <Brand />
-        <span className="badge">Self practice</span>
-        <a href="/learner">My learning</a>
+        <LanguagePicker />
+        <span className="badge">{t("practice.eyebrow")}</span>
+        <a href="/learner">{t("practice.backDash")}</a>
         <AskAI surface="practice" owner={account?.id}/>
       </header>
       <main className="practice">
-        <h1>Prepare for your interview</h1>
+        <h1>{t("practice.title")}</h1>
         {account&&<p>This practice report will be saved to <a href="/learner">My learning</a>.</p>}
         <div className="split">
           <section>

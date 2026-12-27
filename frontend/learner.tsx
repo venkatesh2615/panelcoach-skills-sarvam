@@ -1,4 +1,6 @@
 import AskAI from "./AskAI";
+import { useI18n } from "./i18n/I18nProvider";
+import { LanguagePicker } from "./i18n/LanguagePicker";
 import { Entry, Welcome } from "./entry";
 import { useEffect, useState } from "react";
 import {
@@ -107,6 +109,7 @@ function Radar({ completed }) {
   );
 }
 export function Learner() {
+  const { t } = useI18n();
   const [data, set] = useState<any>(),
     [notice, note] = useState(""),
     [tab, select] = useState("Overview"),
@@ -143,6 +146,7 @@ export function Learner() {
       );
   }, []);
   const isGuest = data === null && !!guestProfile;
+  const ownerId = isGuest ? undefined : data?.profile?.id;
   const p =
     data?.profile ||
     (isGuest
@@ -262,20 +266,21 @@ export function Learner() {
     <div className="dark journey">
       <header>
         <Brand />
+        <LanguagePicker />
         {isGuest && (
           <>
-            <span className="guestModePill">Guest · This browser</span>
+            <span className="guestModePill">{t("dash.guestPill")}</span>
             <a className="button" href="/api/auth/google">
-              Sign in to sync
+              {t("dash.signInSync")}
             </a>
-            <button onClick={endGuestSession}>End guest</button>
+            <button onClick={endGuestSession}>{t("dash.endGuest")}</button>
           </>
         )}
-        {p && !isGuest && <a href="/admin">Admin workspace</a>}
+        {p && !isGuest && <a href="/admin">{t("common.admin")}</a>}
         {p && !isGuest && (
           <button disabled={pending} onClick={() => act("logout")}>
             <LogOut size={15} />
-            Sign out
+            {t("common.signOut")}
           </button>
         )}
         {p && !isGuest && <AskAI surface="learner" owner={p.id}/>}
@@ -300,34 +305,34 @@ export function Learner() {
                 <img referrerPolicy="no-referrer" src={p.picture} alt="" />
               )}
               <div>
-                <small>{isGuest ? "GUEST COACHING HUB" : "MY COACHING HUB"}</small>
-                <h1>Welcome, {p.name.split(" ")[0]}</h1>
+                <small>{t("dash.welcomeEyebrow")}</small>
+                <h1>{t("home.welcomePrefix", { name: p.name.split(" ")[0] })}</h1>
               </div>
               <a className="button" href="/tour">
-                Watch 60s demo
+                {t("home.watchDemo")}
               </a>
             </div>
-            <section className="coachHub" aria-label="Choose how to learn">
+            <section className="coachHub" aria-label={t("dash.welcomeSub")}>
               <a className="coachCard tone-teal" href="/practice">
                 <div className="coachCardIcon"><Users size={20} /></div>
-                <small>VOICE PANEL · FIND GAPS</small>
-                <h2>Panel Interview</h2>
-                <p>Face 3 AI interviewers with live specialist handoff, then coach your weakest answer.</p>
-                <span className="coachCta">Start interview <ArrowRight size={15} /></span>
+                <small>{t("dash.heroBadgePanel")}</small>
+                <h2>{t("dash.heroTitlePanel")}</h2>
+                <p>{t("dash.heroDescPanel")}</p>
+                <span className="coachCta">{t("dash.heroCtaPanel")} <ArrowRight size={15} /></span>
               </a>
               <a className="coachCard tone-amber" href="/docs/new">
                 <div className="coachCardIcon"><FileText size={20} /></div>
-                <small>DOCUMENT AI · PAGE QUOTES</small>
-                <h2>Document Coach</h2>
-                <p>Upload a PDF, scan, or speak a note. Ask doubts and prove understanding with page citations.</p>
-                <span className="coachCta">Upload document <ArrowRight size={15} /></span>
+                <small>{t("dash.heroBadgeDoc")}</small>
+                <h2>{t("dash.heroTitleDoc")}</h2>
+                <p>{t("dash.heroDescDoc")}</p>
+                <span className="coachCta">{t("dash.heroCtaDoc")} <ArrowRight size={15} /></span>
               </a>
               <a className="coachCard tone-emerald" href="/video/new">
                 <div className="coachCardIcon"><PlaySquare size={20} /></div>
-                <small>YOUTUBE &amp; SRT · TIMESTAMPS</small>
-                <h2>Video Coach</h2>
-                <p>Paste a YouTube lecture or transcript. Jump by timestamp, ask in your language, and teach back.</p>
-                <span className="coachCta">Add YouTube link <ArrowRight size={15} /></span>
+                <small>{t("dash.heroBadgeVideo")}</small>
+                <h2>{t("dash.heroTitleVideo")}</h2>
+                <p>{t("dash.heroDescVideo")}</p>
+                <span className="coachCta">{t("dash.heroCtaVideo")} <ArrowRight size={15} /></span>
               </a>
             </section>
             <nav>
@@ -416,14 +421,14 @@ export function Learner() {
                 )}
                 <div className="metrics">
                   {[
-                    [History, reports.length + sources.length, "Interviews & sources"],
-                    [Target, completed.length, "Drills completed"],
+                    [History, reports.length + sources.length, t("dash.kpiSources")],
+                    [Target, completed.length, t("dash.kpiDrills")],
                     [
                       GraduationCap,
                       new Set(improved.map((h) => h.skill)).size,
-                      "Skills improved",
+                      t("dash.kpiImproved"),
                     ],
-                    [Flame, streak, "Day streak · UTC"],
+                    [Flame, streak, t("dash.kpiStreak")],
                   ].map(([Icon, value, label]: any) => (
                     <section key={label}>
                       <Icon size={19} />
@@ -450,7 +455,7 @@ export function Learner() {
                       className="primary"
                       onClick={() =>
                         recent
-                          ? resume(recent, p.id)
+                          ? resume(recent, ownerId)
                           : priority
                             ? resume(
                                 {
@@ -460,10 +465,10 @@ export function Learner() {
                                   days: last.drills,interview:reports[0].id,
                                   day: -1,
                                 },
-                                p.id,
+                                ownerId,
                               )
                             : prefs.role
-                              ? resume({ skill: prefs.role, day: -1 }, p.id)
+                              ? resume({ skill: prefs.role, day: -1 }, ownerId)
                               : location.assign("/learn")
                       }
                     >
@@ -505,7 +510,7 @@ export function Learner() {
                 {last?.drills?.length > 0 && (
                   <section>
                     <h2>Train an interview gap</h2>
-                    <div className="row">{last.priorities?.map((v,i)=><button key={i} onClick={()=>resume({skill:v.skill,goal:v.study,links:v.resources,days:last.drills,day:-1,interview:reports[0].id},p.id)}>{v.skill}</button>)}</div>
+                    <div className="row">{last.priorities?.map((v,i)=><button key={i} onClick={()=>resume({skill:v.skill,goal:v.study,links:v.resources,days:last.drills,day:-1,interview:reports[0].id},ownerId)}>{v.skill}</button>)}</div>
                     <h2>Seven-day practice plan</h2>
                     {last.drills.map((goal, i) => (
                       <button
@@ -519,7 +524,7 @@ export function Learner() {
                               days: last.drills,interview:reports[0].id,
                               links: priority?.resources,
                             },
-                            p.id,
+                            ownerId,
                           )
                         }
                       >
@@ -568,7 +573,7 @@ export function Learner() {
                         ))}
                       </div>
                       <div>
-                        <button onClick={() => resume(h, p.id)}>
+                        <button onClick={() => resume(h, ownerId)}>
                           {h.next && h.scores.length === 1
                             ? "Continue"
                             : "Try again"}
@@ -640,7 +645,7 @@ export function Learner() {
                             ? "Unrated"
                             : i.report.score + "/100"}
                         </b>
-                        <button onClick={()=>resume({interview:i.id,skill:"",day:-1},p.id)}>Choose a skill</button>
+                        <button onClick={()=>resume({interview:i.id,skill:"",day:-1},ownerId)}>Choose a skill</button>
                         <a href={"/api/learner/pdf/" + i.id}>Download PDF</a>
                       </>
                     ) : (

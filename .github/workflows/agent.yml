@@ -37,3 +37,5 @@ jobs:
           python tests/test_guardrails.py
           python tests/test_token_factory.py
           python tests/test_kpi_metrics.py
+          python tests/test_tutor_lang.py
+          python tests/test_video_ingest.py

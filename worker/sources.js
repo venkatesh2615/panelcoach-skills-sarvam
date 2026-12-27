@@ -25,18 +25,45 @@ function validDocMagic(bytes) {
   return pdf || png || jpg;
 }
 
+async function safeJson(req, check) {
+  try {
+    return await req.json();
+  } catch {
+    check(false, "Invalid JSON request body.", 400);
+  }
+}
+
+async function signVideoToken(agentKey, ytUrl) {
+  const ts = String(Math.floor(Date.now() / 1000));
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(agentKey || ""),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${ts}:${ytUrl}`)));
+  const hex = Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${ts}:${hex}`;
+}
+
 async function embedChunks(key, chunks) {
   if (!key || !chunks.length) return null;
   try {
-    const batch = chunks.slice(0, 32).map((c) => c.text.slice(0, 1200));
-    const res = await sarvam(key, "v2/embeddings", {
-      model: "embeddinggemma-2",
-      input: batch,
-    });
-    const vectors = (res?.data || []).map((d) => d.embedding).filter(Array.isArray);
-    if (vectors.length !== batch.length) return null;
-    // Pad remaining chunks if >32 so vector count aligns cleanly
-    return packInt8(vectors);
+    const allVectors = [];
+    const target = chunks.slice(0, 64);
+    for (let i = 0; i < target.length; i += 32) {
+      const batch = target.slice(i, i + 32).map((c) => c.text.slice(0, 1200));
+      const res = await sarvam(key, "v2/embeddings", {
+        model: "embeddinggemma-2",
+        input: batch,
+      });
+      const vectors = (res?.data || []).map((d) => d.embedding).filter(Array.isArray);
+      if (vectors.length !== batch.length) return null;
+      allVectors.push(...vectors);
+    }
+    return allVectors.length === target.length ? packInt8(allVectors) : null;
   } catch {
     return null;
   }
@@ -125,10 +152,11 @@ async function fetchVideoIngest(backend, agentKey, ytUrl, videoId) {
   // so call the Gradio API endpoint first (same pattern as agentOnline).
   const gradioBase = `${backend}/gradio_api/call/ingest_video`;
   try {
+    const authToken = agentKey ? await signVideoToken(agentKey, ytUrl) : "";
     const start = await fetch(gradioBase, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [ytUrl, agentKey || ""] }),
+      body: JSON.stringify({ data: [ytUrl, authToken] }),
       signal: AbortSignal.timeout(15000),
     });
     if (start.ok) {
@@ -216,16 +244,19 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   }
 
   if (path === "sources/retrieve" && req.method === "POST") {
-    const b = await req.json();
+    const limitKey = owner ? `ret-src:${owner}` : `ret-src-ip:${ipHash}`;
+    check((await bump(limitKey)).count <= (owner ? 60 : 25), "Daily search limit reached", 429);
+    const b = await safeJson(req, check);
     const query = String(b.query || "").trim();
     check(query.length >= 2 && query.length <= 600, "Enter a question to search", 400);
     let chunks = Array.isArray(b.chunks) ? b.chunks.slice(0, 64) : [];
     let vectorsB64 = null;
     if (b.sourceId && owner) {
       const row = await sql("SELECT chunks_json,vectors_b64 FROM study_sources WHERE id=? AND owner=?", b.sourceId, owner).first();
-      check(row, "Source not found", 404);
-      chunks = JSON.parse(row.chunks_json);
-      vectorsB64 = row.vectors_b64;
+      if (row) {
+        chunks = JSON.parse(row.chunks_json);
+        vectorsB64 = row.vectors_b64;
+      }
     }
     check(chunks.length > 0, "No passages available", 400);
     const qVec = vectorsB64 ? await embedQuery(e.SARVAM_API_KEY, query) : null;
@@ -303,7 +334,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/note" && req.method === "POST") {
     const limitKey = owner ? `note-src:${owner}` : `note-src-ip:${ipHash}`;
     check((await bump(limitKey)).count <= (owner ? 30 : 10), "Daily note limit reached", 429);
-    const b = await req.json();
+    const b = await safeJson(req, check);
     const title = String(b.title || "Study Note").trim().slice(0, 100) || "Study Note";
     const text = String(b.text || "").trim().slice(0, MAX_SOURCE_CHARS);
     const lang = Object.hasOwn(voices, b.lang) ? b.lang : "en-IN";
@@ -329,7 +360,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/transcript" && req.method === "POST") {
     const limitKey = owner ? `vid-src:${owner}` : `vid-src-ip:${ipHash}`;
     check((await bump(limitKey)).count <= (owner ? 30 : 10), "Daily transcript limit reached", 429);
-    const b = await req.json();
+    const b = await safeJson(req, check);
     const raw = String(b.text || "").trim().slice(0, MAX_SOURCE_CHARS);
     check(raw.length >= 20, "Paste a transcript or upload an .srt/.vtt file (20+ characters).", 400);
     const videoId = extractYouTubeId(b.url || "");
@@ -357,7 +388,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/video" && req.method === "POST") {
     const limitKey = owner ? `yt-src:${owner}` : `yt-src-ip:${ipHash}`;
     check((await bump(limitKey)).count <= (owner ? 10 : 3), "Daily YouTube import limit reached. Paste transcript or SRT instead.", 429);
-    const b = await req.json();
+    const b = await safeJson(req, check);
     const videoId = extractYouTubeId(b.url || "");
     check(videoId, "Paste a valid YouTube link (youtube.com/watch?v=... or youtu.be/...).", 400);
     const lang = Object.hasOwn(voices, b.lang) ? b.lang : "en-IN";

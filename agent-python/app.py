@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import json
 import os
@@ -88,12 +89,31 @@ def diagnose(audio):
     return f'{advice}. RMS {level.item():.1f} dBFS | Speech-band energy {speech.item():.0%} | Clipped {clipped.item():.2%}'
 
 
+def _verify_video_token(supplied: str, expected: str, yt_url: str) -> bool:
+    if not expected or not supplied:
+        return False
+    # Accept short-lived HMAC token "ts:hex" (2-minute TTL) so raw AGENT_KEY
+    # never needs to sit inside Gradio queue/session payloads.
+    if ":" in supplied:
+        ts_str, sig_hex = supplied.split(":", 1)
+        try:
+            ts = int(ts_str)
+        except ValueError:
+            return False
+        if abs(time.time() - ts) > 120:
+            return False
+        mac = hmac.new(expected.encode(), f"{ts_str}:{yt_url}".encode(), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig_hex, mac)
+    return False
+
+
 async def ingest_video_api(url: str, auth_key: str) -> str:
     expected = os.environ.get('AGENT_KEY', '')
-    if not expected or not hmac.compare_digest(auth_key or '', expected):
+    clean_url = str(url or '')
+    if not _verify_video_token(auth_key or '', expected, clean_url):
         return json.dumps({'ok': False, 'code': 'UNAUTHORIZED', 'reason': 'Unauthorized'})
     try:
-        result = await ingest_youtube(str(url or ''))
+        result = await ingest_youtube(clean_url)
         return json.dumps(result)
     except Exception:
         return json.dumps({'ok': False, 'code': 'VIDEO_NEEDS_TRANSCRIPT', 'reason': 'Video extraction failed. Paste the transcript or upload an .srt/.vtt file.'})

@@ -135,7 +135,7 @@ async function handle(req, e, ctx) {
     const writable = ["admin/access","admin/personas","admin/personas/delete","admin/panels","admin/interviews","admin/voice-preview","admin/parse"];
     check(req.method === "GET" || (req.method === "POST" && writable.includes(path)), "Method not allowed", 405);
   }
-  if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews")) {
+  if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews" || path.startsWith("sources/"))) {
     await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 20);
   }
   if (path === "ask") {

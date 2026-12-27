@@ -131,31 +131,34 @@ async def run_tutor(ctx):
             ],
         )
 
+        lang_lock = asyncio.Lock()
+
         async def apply_language(next_lang: str):
             nonlocal active_lang, active_voice
-            if next_lang == active_lang:
-                return
-            prev_lang = active_lang
-            active_lang = next_lang
-            active_voice = voice_for(next_lang, config["lang"], config["voice"])
-            tts.update_options(speaker=active_voice, target_language_code=active_lang)
-            try:
-                await tutor_agent.update_instructions(build_instructions(active_lang))
-            except Exception as exc:
-                logging.getLogger("panelcoach.tutor").warning("update_instructions skipped: %s", exc)
-            trace.emit(
-                "language_switch",
-                from_lang=prev_lang,
-                to_lang=active_lang,
-                voice=active_voice,
-                source="tutor_room",
-            )
-            await send(
-                "language",
-                lang=active_lang,
-                label=LANGUAGE_NAMES.get(active_lang, active_lang),
-                voice=active_voice,
-            )
+            async with lang_lock:
+                if next_lang == active_lang:
+                    return
+                prev_lang = active_lang
+                active_lang = next_lang
+                active_voice = voice_for(next_lang, config["lang"], config["voice"])
+                tts.update_options(speaker=active_voice, target_language_code=active_lang)
+                try:
+                    await tutor_agent.update_instructions(build_instructions(active_lang))
+                except Exception as exc:
+                    logging.getLogger("panelcoach.tutor").warning("update_instructions skipped: %s", exc)
+                trace.emit(
+                    "language_switch",
+                    from_lang=prev_lang,
+                    to_lang=active_lang,
+                    voice=active_voice,
+                    source="tutor_room",
+                )
+                await send(
+                    "language",
+                    lang=active_lang,
+                    label=LANGUAGE_NAMES.get(active_lang, active_lang),
+                    voice=active_voice,
+                )
 
         @stt.on("metrics_collected")
         def recognition(m):

@@ -9,6 +9,8 @@ import {
   Upload,
 } from "lucide-react";
 import { api, Brand } from "./shared";
+import { useI18n } from "./i18n/I18nProvider";
+import { LanguagePicker } from "./i18n/LanguagePicker";
 import { voices } from "../worker/catalog.js";
 import { studyLanguages } from "../worker/languages.js";
 import { languageLabel } from "./languageLabels";
@@ -19,10 +21,11 @@ import "./source-coach.css";
 const LANG_KEYS = Object.keys(voices);
 
 export function SourceCoach({ mode }: { mode: "document" | "video" }) {
+  const { lang: uiLang, setLang: setUiLang, t } = useI18n();
   const isDoc = mode === "document";
   const [signedIn, setSignedIn] = useState<boolean>(false);
   const [tab, setTab] = useState<string>(isDoc ? "upload" : "youtube");
-  const [lang, setLang] = useState("en-IN");
+  const [lang, setLang] = useState(() => (LANG_KEYS.includes(uiLang) ? uiLang : "en-IN"));
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
@@ -33,6 +36,10 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
   const [reused, setReused] = useState(false);
   const [recording, setRecording] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
+
+  useEffect(() => {
+    if (LANG_KEYS.includes(uiLang)) setLang(uiLang);
+  }, [uiLang]);
 
   useEffect(() => {
     api("learner/me", undefined, "")
@@ -249,8 +256,9 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
     <div className="dark sourceCoachShell">
       <header>
         <Brand />
+        <LanguagePicker />
         <a className="button" href="/learner">
-          <ArrowLeft size={15} /> Back to Dashboard
+          <ArrowLeft size={15} /> {t("source.backDashboard")}
         </a>
       </header>
       <main className="sourceCoachMain">
@@ -260,8 +268,8 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
               {isDoc ? <FileText size={20} /> : <PlaySquare size={20} />}
             </span>
             <div>
-              <small>{isDoc ? "DOCUMENT COACH · SARVAM DOCUMENT AI" : "VIDEO COACH · CAPTIONS + GEMINI LITE"}</small>
-              <h1>{isDoc ? "Study from your document or notes" : "Learn from any YouTube lecture"}</h1>
+              <small>{isDoc ? t("dash.heroBadgeDoc") : t("dash.heroBadgeVideo")}</small>
+              <h1>{isDoc ? t("source.docTitle") : t("source.videoTitle")}</h1>
             </div>
           </div>
 
@@ -271,25 +279,25 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                 {isDoc ? (
                   <>
                     <button type="button" role="tab" aria-selected={tab === "upload"} onClick={() => { setTab("upload"); setError(""); }}>
-                      Upload PDF / Image
+                      {t("source.tabUpload")}
                     </button>
                     <button type="button" role="tab" aria-selected={tab === "paste"} onClick={() => { setTab("paste"); setError(""); }}>
-                      Paste Notes
+                      {t("source.tabPaste")}
                     </button>
                     <button type="button" role="tab" aria-selected={tab === "dictate"} onClick={() => { setTab("dictate"); setError(""); }}>
-                      Speak a Note
+                      {t("source.tabSpeak")}
                     </button>
                   </>
                 ) : (
                   <>
                     <button type="button" role="tab" aria-selected={tab === "youtube"} onClick={() => { setTab("youtube"); setError(""); }}>
-                      YouTube URL
+                      {t("source.tabYouTube")}
                     </button>
                     <button type="button" role="tab" aria-selected={tab === "transcript"} onClick={() => { setTab("transcript"); setError(""); }}>
-                      Paste / Upload SRT
+                      {t("source.tabTranscript")}
                     </button>
                     <button type="button" role="tab" aria-selected={tab === "audio"} onClick={() => { setTab("audio"); setError(""); }}>
-                      Short Audio Clip
+                      {t("source.tabAudio")}
                     </button>
                   </>
                 )}
@@ -297,7 +305,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
 
               <div className="sourceMetaRow">
                 <label>
-                  Title (optional)
+                  {t("source.titleLabel")}
                   <input
                     maxLength={100}
                     placeholder={isDoc ? "e.g., Operating Systems Unit 2" : "e.g., Distributed Locks Lecture"}
@@ -306,8 +314,8 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                   />
                 </label>
                 <label>
-                  Study language
-                  <select value={lang} onChange={(e) => setLang(e.target.value)}>
+                  {t("source.studyLangLabel")}
+                  <select value={lang} onChange={(e) => { setLang(e.target.value); setUiLang(e.target.value); }}>
                     {LANG_KEYS.map((code) => (
                       <option key={code} value={code}>
                         {languageLabel((studyLanguages as Record<string, string>)[code] || code)}

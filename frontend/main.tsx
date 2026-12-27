@@ -1,4 +1,5 @@
 
+import { I18nProvider } from "./i18n/I18nProvider";
 import { Learner } from "./learner";
 import Studio from "./studio";
 import { SourceCoach } from "./SourceCoach";
@@ -24,23 +25,25 @@ window.addEventListener("pageshow", (event) => {
     location.reload();
 });
 createRoot(document.getElementById("root")!).render(
-  path.startsWith("/admin") ? (
-    <Admin />
-  ) : path === "/tour" ? (
-    <JudgeTour />
-  ) : path === "/learner" ? (
-    <Learner />
-  ) : path === "/docs/new" ? (
-    <SourceCoach mode="document" />
-  ) : path === "/video/new" ? (
-    <SourceCoach mode="video" />
-  ) : path === "/learn" ? (
-    <Studio />
-  ) : path === "/practice" ? (
-    <Practice />
-  ) : path === "/" ? (
-    <Learner />
-  ) : (
-    <Candidate />
-  ),
+  <I18nProvider>
+    {path.startsWith("/admin") ? (
+      <Admin />
+    ) : path === "/tour" ? (
+      <JudgeTour />
+    ) : path === "/learner" ? (
+      <Learner />
+    ) : path === "/docs/new" ? (
+      <SourceCoach mode="document" />
+    ) : path === "/video/new" ? (
+      <SourceCoach mode="video" />
+    ) : path === "/learn" ? (
+      <Studio />
+    ) : path === "/practice" ? (
+      <Practice />
+    ) : path === "/" ? (
+      <Learner />
+    ) : (
+      <Candidate />
+    )}
+  </I18nProvider>,
 );

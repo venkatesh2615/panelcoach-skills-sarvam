@@ -24,6 +24,7 @@ const label = (s: string) =>
     verification: "Gemma 4 audit",
     jd_grounding: "JD semantic match",
     dictate: "Dictate cleanup",
+    language_switch: "Language switch",
   })[s] || s[0].toUpperCase() + s.slice(1);
 function units(e: any) {
   if (e.probability != null)

@@ -9,6 +9,8 @@ import { detectCoachCommand, isSilentAudio } from "./sourceCommands";
 import "./source-coach.css";
 import { useState, useRef, useEffect } from "react";
 import { api, Brand } from "./shared";
+import { useI18n } from "./i18n/I18nProvider";
+import { LanguagePicker } from "./i18n/LanguagePicker";
 import {
   Mic,
   Plus,
@@ -100,6 +102,7 @@ export function StudioStats() {
   );
 }
 export default function Studio() {
+  const { lang: uiLang, setLang: setUiLang, t } = useI18n();
   const [plan, start] = useState(
     () =>
       (location.search.includes("lesson") &&
@@ -116,7 +119,7 @@ export default function Studio() {
     [activeSource, setActiveSource] = useState<SourcePacket | null>(null),
     [sourceOpen, setSourceOpen] = useState(false),
     [videoSeek, setVideoSeek] = useState(0);
-  const [lang, language] = useState("en-IN"),
+  const [lang, language] = useState(() => (languages[uiLang] ? uiLang : "en-IN")),
     [answer, write] = useState(""),
     [attempts, set] = useState([]),
     [hints, teach] = useState([]),
@@ -163,6 +166,9 @@ export default function Studio() {
     custom ||
     scenario[Math.min(n, 1)] + (goal ? " • " + goal.slice(0, 800) : "");
   const locked = !!busy || mic || playing;
+  useEffect(() => {
+    if (languages[uiLang]) language(uiLang);
+  }, [uiLang]);
   useEffect(() => {
     const srcId = new URLSearchParams(location.search).get("source") || plan.sourceId;
     if (srcId) {
@@ -256,10 +262,29 @@ export default function Studio() {
         body.previousAttempt = latest;
         body.dialogue = hints;
         if (activeSource?.chunks?.length) {
+          let selectedChunks = activeSource.chunks.slice(0, 8);
+          if (activeSource.chunks.length > 8) {
+            try {
+              const queryText = String(body.answer || body.question || skill || "").slice(0, 400);
+              if (queryText.trim().length >= 2) {
+                const ret = await api("sources/retrieve", {
+                  sourceId: activeSource.id,
+                  chunks: activeSource.chunks.slice(0, 64),
+                  query: queryText,
+                }, "");
+                if (Array.isArray(ret?.hits) && ret.hits.length > 0) {
+                  const refs = new Set(ret.hits.map((h: any) => h.ref));
+                  const topHits = activeSource.chunks.filter((c) => refs.has(c.ref));
+                  const pad = activeSource.chunks.filter((c) => !refs.has(c.ref)).slice(0, Math.max(0, 8 - topHits.length));
+                  selectedChunks = [...topHits, ...pad].slice(0, 8);
+                }
+              }
+            } catch {}
+          }
           body.sourcePacket = {
             kind: activeSource.kind,
             title: activeSource.title,
-            chunks: activeSource.chunks.slice(0, 8),
+            chunks: selectedChunks,
           };
         }
         if (JSON.stringify(body).length > 31000)
@@ -703,6 +728,7 @@ export default function Studio() {
             disabled={locked || live}
             onChange={(e) => {
               language(e.target.value);
+              setUiLang(e.target.value);
               mode(false);
             }}
           >
@@ -766,9 +792,10 @@ export default function Studio() {
     <div className="dark coachApp" data-role="tutor">
       <header>
         <Brand />
+        <LanguagePicker compact />
         <b className="tutorBadge">Sarvam Tutor</b><div className="coachNav">
 
-          <a href="/learner">My learning</a>
+          <a href="/learner">{t("studio.backDash")}</a>
         </div>
       </header>
       {!skill ? (

@@ -1,10 +1,10 @@
 # Sarvam PanelCoach
 
-**Practise a panel interview in your language. Learn to answer the follow-up that caught you out.**
+**Bring any interview, PDF, or YouTube lecture — a multilingual voice coach finds what you missed and proves you learned it.**
 
 Sarvam Year-End Hackathon 2026 · Resolution 04 · Learn a New Skill
 
-[**Watch the 60s story (EN)**](frontend/public/coach-story.mp4) · [**Hindi (HI)**](frontend/public/coach-story-hi.mp4) · [**Meet the sample panel**](https://sarvam-panelcoach.pages.dev/tour) · [Start a practice interview](https://sarvam-panelcoach.pages.dev/practice) · [Explore the admin workspace](https://sarvam-panelcoach.pages.dev/admin)
+[**Try the Live App**](https://sarvam-panelcoach.pages.dev) · [**Meet the sample panel**](https://sarvam-panelcoach.pages.dev/tour) · [**Watch 60s story (EN)**](https://sarvam-panelcoach.pages.dev/tour#film) · [**Hindi (HI)**](frontend/public/coach-story-hi.mp4) · [Start a practice interview](https://sarvam-panelcoach.pages.dev/practice) · [Admin workspace](https://sarvam-panelcoach.pages.dev/admin)
 
 ![PanelCoach interactive tour](frontend/public/coach-poster.jpg)
 
@@ -20,11 +20,12 @@ The interactive tour (`/tour`) follows a clean 3-zone flow (**Watch** 60s EN/HI 
 
 ## Follow one learner through the unified hub
 
-Google sign-in and guest mode (`name + email` in this browser) both open the **same coaching dashboard** (`/learner`) with three 1-click ways into one grounded voice + chat tutor:
+Google sign-in and guest mode (`name + email` in this browser) both open the **same coaching dashboard** (`/learner`) with a **global 11-language UI picker** (`EN` default → native-script modal switching menus, buttons, and default voice/study language) and three 1-click ways into one grounded voice + chat tutor:
 
 - **Panel Interview (`/practice`):** Three AI interviewers run a live panel with `Prism 70/30` specialist handoff (`N+2` chair rule) and hand your weakest turn (`Q#`) straight to coaching.
-- **Document Coach (`/docs/new`):** Upload a PDF/scan/image (Sarvam Document AI, up to 12 pages), paste notes, or dictate via `dictate-v1` — indexed into page citations (`p.#`) with packed `Int8` `embeddinggemma-2` cross-lingual search.
-- **Video Coach (`/video/new`):** Paste a public YouTube link (public captions first, optional `GEMINI_API_KEY` Lite audio fallback, instant `.srt`/`.vtt`/transcript/audio fallback) — indexed into clickable `MM:SS` timestamped passages.
+- **Document Coach (`/docs/new`):** Upload a PDF/scan/image (Sarvam Document AI, up to 12 pages), paste notes, or dictate via `dictate-v1` — indexed into page citations (`p.#`) with batched `Int8` `embeddinggemma-2` hybrid search (`POST /api/sources/retrieve`, up to 64 chunks).
+- **Video Coach (`/video/new`):** Paste a public YouTube link (public captions first, live `GEMINI_API_KEY` Tier 2 Lite audio fallback via HMAC-protected HF ZeroGPU Gradio API, instant `.srt`/`.vtt`/transcript/audio fallback) — indexed into clickable `MM:SS` timestamped passages.
+- **Sticky Auto-Language Voice Tutor (`/learn`):** Speak in any of the 11 voice languages; the tutor detects your language, hot-swaps Bulbul TTS + instructions with an `asyncio.Lock()`, and stays in that language until you switch.
 
 1. **Configure a panel.** College placement teams, startups and IT teams can define a role, add a job description, choose interviewers and weight a rubric. [See the editor](docs/admin-panels.jpg).
 2. **Run the interview.** In adaptive mode, a supervisor reviews an earlier answer as the lead continues. With a Prism result, the system combines 70% supervisor score and 30% Prism probability. The chair checks the 0.80 threshold, hand request, timing and quotas before assigning a follow-up two turns later. Without Prism, the supervisor score stands alone. Guided mode lets a visitor experience a planned handoff. [See a handoff](docs/specialist.jpg).
@@ -47,7 +48,7 @@ Following [Sarvam’s Evaluating Indian Language ASR guide](https://www.sarvam.a
 | **Document AI (`doc-ai/v1`, JD + Resume PDFs)** | **`100%` recall** | JD `3,922 ms` (`497` chars) · Resume `3,764 ms` (`371` chars). |
 | **Resolution 04 Paired Teach-Back KPI** *(5 scripted pairs)* | **`5 / 5` (`100%`)** | Verbatim non-overlapping passage grading moves pairs from `0–33%` → `100%`. |
 | **Dictate (`dictate-v1`), Token Factory (`gemma4`, `embeddinggemma-2`) & Guardrails** | **All `200 OK` / `3/3`** | `dictate-v1` (`484 ms`), `embeddinggemma-2` (`125 ms`, `768`-d JD match), `gemma4` audit (`688 ms`) persisted in [`latest.json`](evals/results/latest.json); PII/injection/TTS guardrails `3/3`. |
-| **Automated Regression Suite** (`worker/*.test.mjs` + Python) | **`42 / 42` + `11 / 11` suites** | Covers D1 CRUD, reviewer sandbox routing (`admin/samples`), `tutor_agent` live cost telemetry + sticky 11-language auto-switch (`tutor_lang.py`), Document/Video chunking & `Int8` hybrid retrieval, YouTube ingest validation, non-overlapping repeated-phrase grading, `dictate-v1` `402`/`429` rethrow & `500` fallback, and MCP JSON-RPC 2.0. |
+| **Automated Regression Suite** (`worker/*.test.mjs` + `tests/config.test.mjs` + Python) | **`43 / 43` Worker + `4 / 4` config + `11 / 11` Python** | All 13 JS + 11 Python test files wired in GitHub Actions: D1 CRUD, reviewer sandbox (`admin/samples`), `tutor_agent` cost telemetry, sticky 11-language auto-switch (`tutor_lang.py`), Document/Video chunking & `Int8` hybrid retrieval, Gradio SSE parser, YouTube ingest validation, non-overlapping repeated-phrase grading, `dictate-v1` fallback, and MCP JSON-RPC 2.0. |
 
 > **Cohort Evaluation Export:** After completing a paired drill in **Skill Studio** (`/learn`), click **`Export pilot JSON`** to download an anonymized entry matching [`evals/pilot_template.json`](evals/pilot_template.json) for consent-based learner studies — see [`evals/README.md`](evals/README.md).
 

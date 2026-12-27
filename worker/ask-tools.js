@@ -8,6 +8,21 @@ export const help = [
     "Choose a role and check the panel. Enter the required details, review consent and start self practice. A guest can practise. Sign in for saved progress.",
   ],
   [
+    "Document Coach",
+    "/docs/new",
+    "Upload a PDF/scan (up to 8 MB / 12 pages, parsed via Sarvam Document AI), paste notes, or speak a note with Dictate v1. Every reply cites exact pages (p.#) and supports teach-back grading.",
+  ],
+  [
+    "Video Coach",
+    "/video/new",
+    "Paste a public YouTube lecture (captions with Gemini Lite audio fallback), upload an SRT/VTT transcript, or transcribe a short audio clip with Saaras v4. Click timestamps to jump straight to that moment.",
+  ],
+  [
+    "Global UI language",
+    "/",
+    "Click the language pill in the top bar on any main screen to switch menus, buttons, and default voice/study language across all 11 Sarvam voice languages (English default).",
+  ],
+  [
     "Coach tour",
     "/tour",
     "Watch the English or Hindi walkthrough without login, try the exercise, then open Backstage for language samples and diagrams. The exercise checks wording, not technical correctness.",

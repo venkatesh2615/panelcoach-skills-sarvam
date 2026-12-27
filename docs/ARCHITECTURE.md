@@ -36,7 +36,7 @@ flowchart TD
 | **`bulbul:v4-flash` output** | Pre-TTS scrubbing of config/secret names, stray markdown/code fences, spoken length capping, empty-response recovery. | [guardrails.py](../agent-python/guardrails.py) |
 | **Teach-back grading** | Requires exact captured STT match + learner permission; server verifies non-overlapping verbatim evidence spans (overlapping/unmatched spans score `0`). | [tutor.js](../worker/tutor.js), [tutor_agent.py](../agent-python/tutor_agent.py) |
 | **Document & avatar uploads** | Magic-byte `%PDF-` + 8 MB cap, no blind retry on ambiguous `doc-ai/v1/job/parse` failures, 12,000-char JD+PDF cap, strict avatar allowlist (`<=120 KB`). | [index.js](../worker/index.js), [sarvam.js](../worker/sarvam.js) |
-| **Edge API & RBAC** | Atomic D1 `20 req/min/IP` rotating HMAC burst cap (`Retry-After`), `40/min` rolling per-room LLM cap, Google OIDC (`PKCE`, state, nonce, hashed 7-day sessions), owner/reviewer redaction (including `guardrail`, `verification`, `jd_grounding`, `dictate` stage metrics). | [burst.js](../worker/burst.js), [reviewer.js](../worker/reviewer.js), [learners.js](../worker/learners.js) |
+| **Edge API & RBAC** | Atomic D1 `20 req/min/IP` rotating HMAC burst cap (`Retry-After`) covering `paidPost`, `admin/interviews`, and `sources/*`, `40/min` rolling per-room LLM cap, short-lived HMAC-SHA256 tokens (`ts:hex`, 2-min TTL) for HF ZeroGPU `/gradio_api/call/ingest_video`, Google OIDC (`PKCE`, state, nonce, hashed 7-day sessions), owner/reviewer redaction (including `guardrail`, `verification`, `jd_grounding`, `dictate`, `language_switch`). | [burst.js](../worker/burst.js), [sources.js](../worker/sources.js), [reviewer.js](../worker/reviewer.js), [learners.js](../worker/learners.js) |
 
 ## Cost Telemetry & Pricing Snapshots
 
@@ -54,7 +54,7 @@ Estimates exclude GST, credits, and standalone voice previews. Skill Studio requ
 
 ## Reviewer Sandbox Isolation
 
-The `SUPER_ADMIN_EMAIL` account owns production D1 tables and controls `Open / Close reviewer access`. When reviewer access is open, unauthenticated guests can browse redacted interview lists/timelines (read-only, zero PII), and signed-in non-owner reviewers are strictly routed into per-reviewer sandbox storage (`reviewer_items` via `worker/reviewer.js`) for `POST`/`GET` on personas, panels, and sample interviews (`admin/samples`). `admin/personas/delete` and paid `admin/parse` return `403` for non-owners. Redacted review timelines expose metrics/cost events only (`document_parse`, `guardrail`, `verification`, `jd_grounding`, `dictate`, `llm`, `tutor_connected`, `tutor_ended`) and omit candidate PII, free text, PDFs, and recordings.
+The `SUPER_ADMIN_EMAIL` account owns production D1 tables and controls `Open / Close reviewer access`. When reviewer access is open, unauthenticated guests can browse redacted interview lists/timelines (read-only, zero PII), and signed-in non-owner reviewers are strictly routed into per-reviewer sandbox storage (`reviewer_items` via `worker/reviewer.js`) for `POST`/`GET` on personas, panels, and sample interviews (`admin/samples`). `admin/personas/delete` and paid `admin/parse` return `403` for non-owners. Redacted review timelines expose metrics/cost events only (`document_parse`, `guardrail`, `verification`, `jd_grounding`, `dictate`, `llm`, `tutor_connected`, `tutor_ended`, `language_switch`) and omit candidate PII, free text, PDFs, and recordings.
 
 ## Local Setup
 
@@ -76,6 +76,7 @@ npx wrangler d1 execute sarvam-interview-db --local --file schema.sql
 npx wrangler d1 execute sarvam-interview-db --local --file learners.sql
 npx wrangler d1 execute sarvam-interview-db --local --file reviewers.sql
 npx wrangler d1 execute sarvam-interview-db --local --file tutor-rooms.sql
+npx wrangler d1 execute sarvam-interview-db --local --file sources.sql
 npx wrangler dev --port 8787
 ```
 
@@ -99,7 +100,7 @@ npm run build --prefix frontend
 node --test worker/schema.test.mjs worker/learners.test.mjs worker/invites.test.mjs \
   worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs \
   worker/sarvam.test.mjs worker/burst.test.mjs worker/languages.test.mjs \
-  worker/admin-crud.test.mjs worker/mcp.test.mjs worker/ask.test.mjs tests/config.test.mjs
+  worker/admin-crud.test.mjs worker/mcp.test.mjs worker/ask.test.mjs worker/sources.test.mjs tests/config.test.mjs
 python agent-python/test_answers.py
 python agent-python/test_chair.py
 python tests/test_context.py
@@ -109,6 +110,8 @@ python tests/test_provider.py
 python tests/test_guardrails.py
 python tests/test_token_factory.py
 python tests/test_kpi_metrics.py
+python tests/test_tutor_lang.py
+python tests/test_video_ingest.py
 python evals/run_sarvam_evals.py
 ```
 
@@ -127,8 +130,8 @@ python scripts/dub_demo_video.py \
 
 ## Cloud Deployment
 
-1. Set D1 database ID, `SITE`, `FROM`, and `HF_PYTHON_BACKEND_URL` in `worker/wrangler.toml`, apply all 4 `.sql` schemas with `--remote`, configure secrets via `wrangler secret put`, and run `wrangler deploy`.
-2. Deploy `agent-python/` to your Hugging Face Gradio Space root (preserving `packages.txt`, `requirements.txt`, and `app.py`).
+1. Set D1 database ID, `SITE`, `FROM`, and `HF_PYTHON_BACKEND_URL` in `worker/wrangler.toml`, apply all 5 `.sql` schemas (`schema.sql`, `learners.sql`, `reviewers.sql`, `tutor-rooms.sql`, `sources.sql`) with `--remote`, configure secrets via `wrangler secret put`, and run `wrangler deploy`.
+2. Deploy `agent-python/` to your Hugging Face Gradio Space root (preserving `packages.txt`, `requirements.txt`, `app.py`, `video_ingest.py`, and `tutor_lang.py`), and set optional `GEMINI_API_KEY` in Space Secrets for Tier 2 YouTube Lite audio fallback via `/gradio_api/call/ingest_video`.
 3. Run `npm run build && wrangler pages deploy dist --project-name sarvam-panelcoach --branch main` inside `frontend/`.
 4. Verify `/api/agent-health` returns `200`.
 

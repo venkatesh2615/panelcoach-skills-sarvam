@@ -5,7 +5,7 @@ import { price } from "./cost.js";
 const json = (x) => Response.json(x);
 const hidden = "Private candidate information";
 const stages = new Set(
-  "planner supervisor primary intervention handback recognition synthesis evaluator review screen prism resource_search translation delivered recommendation document_parse clarification guardrail verification jd_grounding dictate llm tutor_connected tutor_ended".split(
+  "planner supervisor primary intervention handback recognition synthesis evaluator review screen prism resource_search translation delivered recommendation document_parse clarification guardrail verification jd_grounding dictate llm tutor_connected tutor_ended language_switch".split(
     " ",
   ),
 );
