@@ -187,12 +187,16 @@ export default function Admin() {
     }
     setWorkspace(s.role + "." + s.id);
     identify(s);
-    set((d: any) => ({ ...d, sandbox: false }));
+    set((d: any) => ({ ...d, sandbox: s.role === "reviewer" }));
     popup.current?.close();
     pending.current?.resolve();
     pending.current = null;
     signIn.current?.close();
-    notify("Signed in to shared admin workspace");
+    notify(
+      s.role === "reviewer"
+        ? "Signed in to your isolated reviewer sandbox"
+        : "Signed in to admin workspace",
+    );
   }
 
   useEffect(() => {
@@ -220,7 +224,7 @@ export default function Admin() {
         set({
           ...profiles,
           recording: workspace.role === "owner" && h.recording,
-          sandbox: false,
+          sandbox: workspace.role === "reviewer",
         });
       })
       .catch((e) => error(e.message));
@@ -260,7 +264,7 @@ export default function Admin() {
       session.enabled ? "Close reviewer access?" : "Open reviewer access?",
       session.enabled
         ? "Signed-in Google users outside Super Admin will lose access to masked records and logs."
-        : "Allow signed-in Google users to view masked records, costs, and update shared configurations.",
+        : "Allow signed-in Google users to view masked records, costs, and test edits inside their own isolated sandbox.",
       session.enabled ? "Close access" : "Open access",
       async () => {
         wait(true);
@@ -1138,7 +1142,7 @@ function Library({
           </div>
 
           <div className="admInspectorFoot">
-            {!isNew && !BUILT_IN_IDS.has(p.id) ? (
+            {!isNew && !BUILT_IN_IDS.has(p.id) && !data.sandbox ? (
               <button
                 type="button"
                 className="admDangerBtn"

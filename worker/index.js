@@ -218,7 +218,7 @@ async function handle(req, e, ctx) {
       return json({enabled})
     }
     if(!owner){
-      check(["admin/personas","admin/panels","admin/interviews","admin/voice-preview","admin/learners","admin/studio"].includes(path) || /^admin\/interviews\/[^/]+\/review$/.test(path));
+      check(["admin/personas","admin/panels","admin/interviews","admin/samples","admin/voice-preview","admin/learners","admin/studio"].includes(path) || /^admin\/interviews\/[^/]+\/review$/.test(path));
       if(path==="admin/learners"&&req.method==="GET"){
         const rows=await (await learners(req,e,sql,check,path,verify)).json()
         return json(rows.map(({interviews,cost,drills,completed,gain,last_login,active},i)=>({id:i,name:"Learner "+(i+1),email:"Private",interviews,cost,drills,completed,gain,last_login,active})))

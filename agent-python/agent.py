@@ -337,7 +337,10 @@ async def run_panel(ctx, endpoint, headers, trace):
                 try:
                     simpler = await asyncio.wait_for(ask("clarify", focus_turn=n, active_persona=person,
                         current_question=spoken, draft=draft.text), timeout=8)
-                    spoken = simpler["question"]
+                    safe_c = sanitize_spoken_output(simpler["question"], max_chars=900)
+                    if safe_c["flags"]:
+                        trace.emit("guardrail", turn=n, scope="clarify_output", flags=safe_c["flags"])
+                    spoken = safe_c["text"]
                     turns[-1].setdefault("clarifications", []).append(spoken)
                 except Exception:
                     trace.emit("clarification_fallback", turn=n, status="error")
@@ -370,8 +373,8 @@ async def run_panel(ctx, endpoint, headers, trace):
     elapsed = time.monotonic() - started
     trace.emit("evaluating", turns=len(turns))
     await send('STATUS_UPDATE', phase='Evaluating')
-    trace.emit("recognition", model="saaras:v4", seconds=round(audio_seconds or elapsed, 3),
-               source="LiveKit" if audio_seconds else "Session duration")
+    trace.emit("recognition", model="saaras:v4", seconds=round(audio_seconds, 3),
+               source="LiveKit" if audio_seconds else "Metrics unavailable")
     for item in prompts.values():
         trace.emit("synthesis", **item)
     # Once the learner finishes, only answer reviews contribute to the scorecard.

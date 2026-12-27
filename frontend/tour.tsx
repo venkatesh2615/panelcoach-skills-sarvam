@@ -538,7 +538,7 @@ export function JudgeTour() {
                       <div><strong>5 / 5 · 0 reg.</strong><small>Scripted teach-back pairs</small></div>
                     </div>
                     <p style={{ fontSize: 13 }}>
-                      Raw judge anomalies (`te_sql_dedup`, `gu_cache_ttl`, `hi_k8s_probe`, `od_backup_check`)
+                      Raw judge anomalies (<code>te_sql_dedup</code>, <code>gu_cache_ttl</code>, <code>hi_k8s_probe</code>, <code>od_backup_check</code>)
                       are transparently disclosed in <code>evals/README.md</code>.
                     </p>
                   </div>

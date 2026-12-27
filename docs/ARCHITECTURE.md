@@ -54,7 +54,7 @@ Estimates exclude GST, credits, and standalone voice previews. Skill Studio requ
 
 ## Reviewer Sandbox Isolation
 
-The `SUPER_ADMIN_EMAIL` account owns production D1 tables and controls `Open / Close reviewer access`. When reviewer access is open, signed-in non-owner reviewers are strictly routed into per-reviewer sandbox storage (`reviewer_items` via `worker/reviewer.js`) for `POST`/`GET` on personas, panels, and sample interviews; `admin/personas/delete` and paid `admin/parse` return `403` for non-owners. Redacted review timelines expose metrics/cost events only (`document_parse`, `guardrail`, `verification`, `jd_grounding`, `dictate`) and omit candidate PII, free text, PDFs, and recordings.
+The `SUPER_ADMIN_EMAIL` account owns production D1 tables and controls `Open / Close reviewer access`. When reviewer access is open, unauthenticated guests can browse redacted interview lists/timelines (read-only, zero PII), and signed-in non-owner reviewers are strictly routed into per-reviewer sandbox storage (`reviewer_items` via `worker/reviewer.js`) for `POST`/`GET` on personas, panels, and sample interviews (`admin/samples`). `admin/personas/delete` and paid `admin/parse` return `403` for non-owners. Redacted review timelines expose metrics/cost events only (`document_parse`, `guardrail`, `verification`, `jd_grounding`, `dictate`) and omit candidate PII, free text, PDFs, and recordings.
 
 ## Local Setup
 
@@ -108,6 +108,7 @@ python tests/test_resources.py
 python tests/test_provider.py
 python tests/test_guardrails.py
 python tests/test_token_factory.py
+python tests/test_kpi_metrics.py
 python evals/run_sarvam_evals.py
 ```
 

@@ -14,16 +14,19 @@ export function grade(result, answer) {
   const used = [];
   const evidence = result.evidence.map((value) => {
     const q = typeof value === "string" ? value.trim() : "";
-    const start = answer.indexOf(q),
-      end = start + q.length;
-    if (
-      q.length < 2 ||
-      start < 0 ||
-      used.some(([a, b]) => start < b && end > a)
-    )
-      return null;
-    used.push([start, end]);
-    return q;
+    if (q.length < 2) return null;
+    let pos = 0;
+    while (pos <= answer.length - q.length) {
+      const start = answer.indexOf(q, pos);
+      if (start < 0) break;
+      const end = start + q.length;
+      if (!used.some(([a, b]) => start < b && end > a)) {
+        used.push([start, end]);
+        return q;
+      }
+      pos = start + 1;
+    }
+    return null;
   });
   return {
     evidence,
@@ -46,9 +49,10 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
       key,
       day,
     ).first();
+  const contentLen = req.headers.get("content-length");
   check(
     req.method === "POST" &&
-      Number(req.headers.get("content-length")) <= 2000000,
+      (contentLen === null || Number(contentLen) <= 2000000),
     "Use a short answer",
     400,
   );
@@ -94,7 +98,11 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
           rawTranscript: (res.transcript || "").trim(),
           model: res.model || "dictate-v1",
         };
-      } catch {
+      } catch (err) {
+        const msg = String(err?.message || "");
+        if (err?.status === 402 || err?.status === 429 || /\b(402|429)\b/.test(msg)) {
+          throw err;
+        }
         const fb = new FormData();
         fb.set("file", file);
         fb.set("model", "saaras:v4");
