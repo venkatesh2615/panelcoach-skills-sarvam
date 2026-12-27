@@ -1,0 +1,28 @@
+{
+  "dataset": "synthetic_calibration_fixtures",
+  "n": 12,
+  "threshold": 0.8,
+  "disclaimer": "Synthetic fixtures verifying decision-gate mechanics; replace with logged live interviews for empirical ablation.",
+  "results": [
+    {
+      "policy": "105B only",
+      "tp": 3,
+      "fp": 2,
+      "tn": 4,
+      "fn": 3,
+      "precision": 0.6,
+      "recall": 0.5,
+      "f1": 0.5455
+    },
+    {
+      "policy": "70% 105B + 30% Prism",
+      "tp": 6,
+      "fp": 0,
+      "tn": 6,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  ]
+}
