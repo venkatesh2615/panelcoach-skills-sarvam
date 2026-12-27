@@ -993,8 +993,15 @@ export default function Studio() {
                           Boolean(attempts[1].evidence?.[1]),
                           Boolean(attempts[1].evidence?.[2]),
                         ]}
+                        beforeCriteria={[
+                          Boolean(attempts[0].evidence?.[0]),
+                          Boolean(attempts[0].evidence?.[1]),
+                          Boolean(attempts[0].evidence?.[2]),
+                        ]}
                         languages={languages[lang] || lang}
+                        languageCode={lang}
                         nextChallenge="Unseen production edge case"
+                        showPilotExport
                       />
                     )}
                     <button

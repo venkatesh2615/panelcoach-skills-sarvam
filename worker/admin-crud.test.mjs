@@ -220,5 +220,32 @@ test("full admin CRUD against real D1 schema (personas, avatars, panels, JD+PDF,
   assert.equal((await closeAccess.json()).enabled, false);
   assert.equal(db.prepare("SELECT reviewers FROM admin_settings WHERE id=1").get().reviewers, 0);
 
+  // 6. REVIEWER sandbox dispatch for GET /api/admin/samples
+  await call("admin/access", { enabled: true });
+  const revId = "reviewer-1";
+  const revToken = "rev-session-token";
+  const revDigest = Buffer.from(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(revToken)),
+  ).toString("base64url");
+  db.prepare(
+    "INSERT INTO learners(id,subject,name,email,joined,last_login) VALUES(?,?,?,?,1,1)",
+  ).run(revId, "sub-rev", "Reviewer One", "rev@example.org");
+  db.prepare("INSERT INTO learner_sessions VALUES(?,?,?)").run(
+    revDigest,
+    revId,
+    Date.now() + 60000,
+  );
+  const revSamplesRes = await worker.fetch(
+    new Request(env.SITE + "/api/admin/samples", {
+      method: "GET",
+      headers: { Cookie: "__Host-learner=" + revToken },
+    }),
+    env,
+    {},
+  );
+  assert.equal(revSamplesRes.status, 200, "reviewer GET /api/admin/samples must route to reviewer sandbox");
+  const revSamples = await revSamplesRes.json();
+  assert.ok(Array.isArray(revSamples) && revSamples.some((s) => s.id === "sample"));
+
   db.close();
 });

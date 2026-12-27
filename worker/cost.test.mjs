@@ -98,3 +98,70 @@ test("only the agent writes events, retries are idempotent and only admin sees t
   assert.equal(review.trace[0].inr, 0.00175);
   db.close();
 });
+
+test("tutor-agent events accept safe-integer timestamps, price tutor_agent LLM keys, and reject invalid timestamps", async () => {
+  const db = new DatabaseSync(":memory:");
+  for (const f of ["schema.sql", "learners.sql", "reviewers.sql", "tutor-rooms.sql"]) {
+    db.exec(readFileSync(new URL(f, import.meta.url), "utf8"));
+  }
+  const roomId = "tutor-12345678-1234-1234-1234-1234567890ab";
+  const now = Date.now();
+  db.prepare("INSERT INTO tutor_rooms(id,owner,expires,config) VALUES(?,NULL,?,?)").run(
+    roomId,
+    now + 600000,
+    JSON.stringify({ interview: null, skill: "Database Failover", lang: "en-IN" }),
+  );
+  const env = {
+    AGENT_KEY: crypto.randomUUID(),
+    JWT_SECRET: crypto.randomUUID(),
+    SITE: "https://example.test",
+    DB: {
+      prepare: (q) => ({
+        bind: (...args) => ({
+          run: () => db.prepare(q).run(...args),
+          first: () => db.prepare(q).get(...args),
+          all: () => ({ results: db.prepare(q).all(...args) }),
+        }),
+      }),
+      batch: (stmts) => stmts.map((s) => s.run()),
+    },
+  };
+  const postEvents = (events) =>
+    worker.fetch(
+      new Request(`${env.SITE}/api/tutor-agent/${roomId}/events`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + env.AGENT_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ events }),
+      }),
+      env,
+      {},
+    );
+
+  // Reject float, string, missing, and unsafe integer timestamps
+  for (const badAt of [123.45, "123456", undefined, Number.MAX_SAFE_INTEGER + 10]) {
+    const res = await postEvents([
+      { id: "bad-" + String(badAt), stage: "llm", model: "sarvam-105b", input: 100, output: 20, cached: 0, at: badAt },
+    ]);
+    assert.equal(res.status, 400, `Expected 400 for bad timestamp ${String(badAt)}`);
+  }
+
+  // Accept exact tutor_agent.py payload keys (input/cached/output) + voice STT/TTS events
+  const okRes = await postEvents([
+    { id: "t-llm-1", stage: "llm", model: "sarvam-105b", input: 1000, cached: 200, output: 20, at: now },
+    { id: "t-stt-1", stage: "stt", model: "saaras:v4", seconds: 60, at: now + 1 },
+    { id: "t-tts-1", stage: "tts", model: "bulbul:v4-flash", characters: 500, at: now + 2 },
+  ]);
+  assert.equal(okRes.status, 200);
+
+  const rows = db.prepare("SELECT id, details, inr FROM agent_events ORDER BY at ASC").all();
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].inr, 0.00855);
+  assert.equal(JSON.parse(rows[0].details).source, "tutor_room");
+  assert.equal(JSON.parse(rows[0].details).tutorRoom, roomId);
+  assert.equal(rows[1].inr, 0.49);
+  assert.equal(rows[2].inr, 1);
+  db.close();
+});

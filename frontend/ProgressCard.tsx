@@ -5,9 +5,47 @@ type CardProps = {
   before: number;
   after: number;
   criteria: [boolean, boolean, boolean];
+  beforeCriteria?: [boolean, boolean, boolean];
   languages: string;
+  languageCode?: string;
   nextChallenge: string;
+  showPilotExport?: boolean;
 };
+
+export function buildPilotEntry(p: CardProps) {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const anon = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const regression = p.beforeCriteria
+    ? p.beforeCriteria.some((wasMet, i) => wasMet && !p.criteria[i])
+    : p.after < p.before;
+  return {
+    participant_id: `anon-${anon}`,
+    consent_recorded: false,
+    language: p.languageCode || p.languages,
+    skill: p.skill.slice(0, 80),
+    first_attempt_score: p.before,
+    teach_back_score: p.after,
+    unseen_transfer_score: null,
+    net_improvement: p.after - p.before,
+    regression,
+    human_reviewer_agrees: null,
+    notes: "",
+  };
+}
+
+export function downloadPilotEntry(p: CardProps) {
+  const entry = buildPilotEntry(p);
+  const blob = new Blob([JSON.stringify(entry, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.download = `panelcoach-pilot-${entry.participant_id}.json`;
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 
 export function downloadProgressCard(p: CardProps) {
   const canvas = document.createElement("canvas");
@@ -85,8 +123,19 @@ export function downloadProgressCard(p: CardProps) {
 
 export function ProgressCardButton(props: CardProps) {
   return (
-    <button type="button" onClick={() => downloadProgressCard(props)}>
-      <Download size={15} /> Download Skill Card (PNG)
-    </button>
+    <>
+      <button type="button" onClick={() => downloadProgressCard(props)}>
+        <Download size={15} /> Download Skill Card (PNG)
+      </button>
+      {props.showPilotExport && (
+        <button
+          type="button"
+          onClick={() => downloadPilotEntry(props)}
+          title="Download an anonymized, zero-PII JSON row matching evals/pilot_template.json"
+        >
+          <Download size={15} /> Export pilot JSON
+        </button>
+      )}
+    </>
   );
 }

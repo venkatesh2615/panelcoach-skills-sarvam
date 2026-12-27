@@ -22,3 +22,11 @@ Outputs:
 - [`evals/results/report.html`](results/report.html) — standalone HTML dashboard report.
 
 > **Honesty & judge-noise note:** `dataset.json` is a synthetic pilot (`11` voice/intent cases, `22` translation targets, `2` PDFs, `5` paired drills, `3` guardrail checks) for reproducible engineering verification—not a population-scale accuracy or real-user KPI claim. Known raw judge anomalies observed in `latest.json` (kept unedited for transparency): on `te_sql_dedup`, `sarvam-105b` incorrectly described Telugu-script output as Latin script; on `gu_cache_ttl`, `llm_wer` scored `1.0` and `entity_score` `0.25` despite Gujarati script preserving `60`, Redis, cache, and TTL; and `hi_k8s_probe` (`0.8636`) / `od_backup_check` (`0.8421`) scored high `llm_wer` even though their rationales confirmed key entities were preserved. Human review of raw rationales remains essential.
+
+## Collecting Real Learner Pilot Sessions ([`pilot_template.json`](pilot_template.json))
+
+No fabricated or synthetic human rows are stored in `pilot_template.json` (`"sessions": []`). To collect real, consent-based learner evidence across `>= 3` languages and `>= 5` skills:
+
+1. Complete a paired drill (`First attempt → Retry`) in **Skill Studio** (`/learn`).
+2. Click **`Export pilot JSON`** next to **Download Skill Card (PNG)**. The exported file contains zero PII (random `anon-<8-hex>` ID, scores, `net_improvement`, `regression` flag, language code, and skill name) with `consent_recorded: false` and `human_reviewer_agrees: null` until explicitly reviewed.
+3. Only after obtaining explicit participant consent and independent human review, set `consent_recorded: true` (and optional `unseen_transfer_score` / `human_reviewer_agrees`) and append the entry to `evals/pilot_template.json`.
