@@ -337,20 +337,20 @@ export function Learner() {
             </section>
             <nav>
               {[
-                "Overview",
-                "Sources",
-                "Skills",
-                "Interviews",
-                "Resources",
-                "Settings",
-              ].map((t) => (
+                ["Overview", t("dash.tabOverview")],
+                ["Sources", t("dash.tabSources")],
+                ["Skills", t("dash.tabProgress")],
+                ["Interviews", t("dash.tabInterviews")],
+                ["Resources", "Resources"],
+                ["Settings", t("dash.tabSettings")],
+              ].map(([tabKey, tabLabel]) => (
                 <button
-                  key={t}
-                  aria-pressed={tab === t}
-                  onClick={() => select(t)}
+                  key={tabKey}
+                  aria-pressed={tab === tabKey}
+                  onClick={() => select(tabKey)}
                 >
-                  {t}
-                  {t === "Sources" && sources.length > 0 ? ` (${sources.length})` : ""}
+                  {tabLabel}
+                  {tabKey === "Sources" && sources.length > 0 ? ` (${sources.length})` : ""}
                 </button>
               ))}
             </nav>
