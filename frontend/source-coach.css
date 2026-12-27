@@ -410,9 +410,19 @@
 .studioSourcePersistent .chunkRow:hover {
   border-color: #4ce1bd;
 }
+.ideaListCompact {
+  align-content: start !important;
+  grid-auto-rows: max-content !important;
+  gap: 8px !important;
+}
 .ideaRow {
-  align-items: center !important;
+  align-items: flex-start !important;
+  padding: 10px 12px !important;
   cursor: pointer;
+}
+.ideaRow p {
+  margin: 0 !important;
+  line-height: 1.4 !important;
 }
 .ideaRow.highlighted {
   border-color: #2dd4bf !important;
