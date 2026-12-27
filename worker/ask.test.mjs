@@ -233,3 +233,76 @@ test("failed provider calls leave only operational metrics and can be retried", 
   db.exec("UPDATE limits SET count=150 WHERE day<100000");
   assert.equal((await call({ fresh: false })).status, 429);
 });
+
+import { retrieve, comparison, learnerRequest } from "./ask-tools.js";
+import { quotaLimit } from "./burst.js";
+test("page guides survive FAQ reordering and remain usable by guests", async (t) => {
+  const { call } = await setup(t);
+  for (const [surface, url] of Object.entries({
+    document: "/docs/new",
+    video: "/video/new",
+    guide: "/learner",
+    tour: "/tour",
+    audit: "/admin/reviews",
+    personas: "/admin/personas",
+  })) {
+    assert.equal(retrieve("?", surface)[0].url, url);
+    const r = await call({ surface, thread: crypto.randomUUID() }, false);
+    assert.equal(r.status, 200, surface);
+  }
+  assert.equal((await call({ surface: "learner" }, false)).status, 401);
+});
+test("normal quotas are default, higher quotas require opt-in", () => {
+  assert.equal(quotaLimit({}, 30), 30);
+  assert.equal(quotaLimit({ TEST_HIGH_QUOTAS: "1" }, 30), 1500);
+});
+test("a resource request selects language and topic independently of saved gaps", () => {
+  const r = learnerRequest(
+    "Find a Tamil course about database replication",
+    "security",
+  );
+  assert.equal(r.language, "ta-IN");
+  assert.equal(r.topic, "database");
+  assert.equal(r.plan, false);
+  const p = comparison({
+    current: {
+      days: 7,
+      estimatedINR: 32,
+      metered: 2,
+      completed: 3,
+      missing: 1,
+    },
+    previous: {
+      days: 7,
+      estimatedINR: 0,
+      metered: 0,
+      completed: 2,
+      missing: 2,
+    },
+  });
+  assert.match(p, /Last 7 days/);
+  assert.match(p, /no metered cost/);
+  assert.match(p, /3 completed/);
+});
+test("remembering a course request does not repeat an external search", async (t) => {
+  const { call } = await setup(t);
+  fetch.mock.mockImplementationOnce(async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              answer: "Database replication",
+              search: { topic: "database", language: "ta-IN" },
+            }),
+          },
+        },
+      ],
+    }),
+  );
+  const response = await (
+    await call({ question: "What topic did I ask about? Answer in Tamil." })
+  ).json();
+  assert.equal(response.answer, "Database replication");
+  assert.equal(response.activity.includes("Search links"), false);
+});

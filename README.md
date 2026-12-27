@@ -1,6 +1,6 @@
 # Sarvam PanelCoach
 
-**Bring any interview, PDF, or YouTube lecture — a multilingual voice coach finds what you missed and proves you learned it.**
+**Start with an interview, a document or a lecture. Practise with one multilingual coach, then explain what you learned in your own words.**
 
 Sarvam Year-End Hackathon 2026 · Resolution 04 · Learn a New Skill
 
@@ -99,10 +99,13 @@ Built as a full `100dvh` master-detail platform across Cloudflare Pages, Workers
 
 ## Ask AI across the interview and learning journey
 
-Open **Ask AI** in the page controls. Each screen starts with three suggested questions. Ask in your preferred language, follow up, or reply to a particular answer. **New chat** starts with empty conversational memory. **History** reopens or deletes a thread on this screen. On wide displays chat docks beside the workspace. Smaller screens give it a full-screen view that closes back to the same form. The live assessment has no Ask AI control. Skill Studio keeps its existing tutor.
+Open **Ask AI** in the page controls. Each screen starts with three suggested questions. Ask in your preferred language, follow up, or reply to a particular answer. **New chat** starts with empty conversational memory. **History** reopens or deletes a thread on this screen. On laptops and desktops a right-side dialog dims the current page and keeps its layout intact. On phones it fills the screen. Close it to return to the same form. Long conversations scroll inside the dialog. See the [three-mode coaching plan](docs/unified-coach-review.md). The live assessment has no Ask AI control. Skill Studio keeps its existing tutor.
 
 | Where | Try asking | Tools and limits |
 | --- | --- | --- |
+| Guest dashboard | Which coach should I start with? | Product guidance without account data |
+| Document setup | How do page references work? | File consent, paste and dictation guidance |
+| Video setup | What if captions are missing? | Transcript and audio alternatives |
 | Home | Can I practise in Tamil? | Product guide, supported languages and published panels |
 | Coach tour | Explain the specialist handoff | Tour guide and next steps |
 | Practice | Suggest a panel for a junior developer | Select an available role for review |
@@ -125,7 +128,7 @@ The [chat component](frontend/AskAI.tsx) calls `POST /api/ask`. A [shared Worker
 - **Data.** Questions, recent exchanges and selected page data go to Sarvam. Avoid secrets and unnecessary personal details. Optional Tavily or Serper search receives a predefined topic and language. Search results are restricted to approved HTTPS destinations. No arbitrary model-provided URL is fetched.
 - **Memory.** [D1 schema](worker/learners.sql) stores scoped titles and expiry in `ask_threads`, questions, replies, excerpts and ratings in `ask_turns`, one current plan per learner in `ask_plans`, and invitation deduplication records in `ask_invites`. Threads are scoped by identity, role, screen and applicable interview. Guests use a random tab session ID. History lists the latest 40 threads. Each holds up to 40 exchanges. Only the last six exchanges with bounded text, plus an explicitly referenced reply, return to the model with freshly read context.
 - **Retention.** Signed-in chats expire after 30 days of inactivity. Guest, lobby and candidate report chats expire after 24 hours. History requests clean up expired threads in batches of 100. Deleting a thread removes its turns. Saved plans, invitation records and operational metrics are independent.
-- **Cost and feedback.** Open the gauge on a reply or chat for token counts, reported cache reads, elapsed time and estimated INR. Search fees are excluded and partial estimates flagged. `ask_runs` records run ID, time, surface, tool activity, model, usage when available, duration, status and cost without message text. Match a reply's trace ID to a run. Rate answers with thumbs up or a reason for thumbs down. *(Note: daily rate and quota limits across Voice Tutor, Coach, Ask, Document, and YouTube imports are temporarily elevated **50×** for hackathon & panel evaluation testing and will be tightened per-plan before general production.)*
+- **Cost and feedback.** Open the gauge on a reply or chat for token counts, reported cache reads, elapsed time and estimated INR. Search fees are excluded and partial estimates flagged. `ask_runs` records run ID, time, surface, tool activity, model, usage when available, duration, status and cost without message text. Match a reply's trace ID to a run. Rate answers with thumbs up or a reason for thumbs down. Ask AI defaults to 30 sends per guest network bucket or 150 per signed-in account daily. The Worker setting `TEST_HIGH_QUOTAS=1` enables 50× limits for isolated load testing across Ask AI, tutoring, source imports and other metered routes. Leave it unset for public traffic.
 
 ### Local setup and checks
 

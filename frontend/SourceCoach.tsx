@@ -12,13 +12,14 @@ import {
   Upload,
 } from "lucide-react";
 import { api, Brand } from "./shared";
+import AskAI from "./AskAI";
 import { useI18n } from "./i18n/I18nProvider";
 import { LanguagePicker } from "./i18n/LanguagePicker";
 import { voices } from "../worker/catalog.js";
 import { studyLanguages } from "../worker/languages.js";
 import { extractYouTubeId } from "../worker/sourceChunks.js";
 import { languageLabel } from "./languageLabels";
-import { saveGuestSource, type SourcePacket } from "./sourceStore";
+import { readGuestSources, saveGuestSource, type SourcePacket } from "./sourceStore";
 import { isSilentAudio } from "./sourceCommands";
 import { SAMPLE_DOC_SOURCES, SAMPLE_VIDEO_SOURCES } from "./sampleSources";
 import "./source-coach.css";
@@ -41,7 +42,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState("");
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
@@ -147,6 +148,12 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
     setError("");
     setErrorCode("");
     try {
+      if (!signedIn) {
+        const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+        const hash = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,"0")).join("");
+        const old = readGuestSources().find(s=>s.kind==="document" && s.sha256===hash);
+        if (old) { finishPacket({...old,reused:true}); return; }
+      }
       const fd = new FormData();
       fd.set("file", file);
       fd.set("lang", lang);
@@ -354,6 +361,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
         <a className="button" href="/learner">
           <ArrowLeft size={15} /> {t("source.backDashboard")}
         </a>
+        <AskAI surface={mode}/>
       </header>
       <main className="sourceCoachMain">
         <div className="sourceCoachCard">
@@ -453,7 +461,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                       type="file"
                       accept=".pdf,image/png,image/jpeg"
                       hidden
-                      disabled={!!busy}
+                      disabled={!consent || !!busy}
                       onChange={(e) => handleDocUpload(e.target.files?.[0] || null)}
                     />
                   </label>

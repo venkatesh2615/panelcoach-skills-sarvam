@@ -4,10 +4,10 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  --edge: #2d4352;
-  --soft: #182734;
-  --mint: #56e4c1;
-  color: #eaf4fc;
+  --edge: #e3e4ec;
+  --soft: #fafafe;
+  --mint: #5046cd;
+  color: #212330;
 }
 .coachApp header,
 .coachNav,
@@ -83,7 +83,7 @@
   gap: 10px;
   font-size: 12px;
   white-space: nowrap;
-  color: #a3b6c9;
+  color: #697187;
 }
 .journeySteps b + b::before {
   content: "›";
@@ -94,7 +94,7 @@
   color: var(--mint);
 }
 .journeySteps [aria-current] {
-  background: #16433f;
+  background: #eeedff;
   padding: 3px 8px;
   border-radius: 9px;
 }
@@ -129,7 +129,7 @@
 .sideProgress {
   border-radius: 18px;
   border: 1px solid var(--edge);
-  background: #111e2a;
+  background: #fff;
   min-height: 0;
   overflow: hidden;
 }
@@ -169,7 +169,7 @@
   color: var(--mint);
 }
 .modeButtons {
-  background: #0e1922;
+  background: #eeeef5;
   border-radius: 12px;
   padding: 3px;
   gap: 0;
@@ -178,15 +178,15 @@
   min-height: 30px;
   background: transparent;
   border: none;
-  color: #b6cadd;
+  color: #55586d;
 }
 .modeButtons button:disabled {
   opacity: 1;
   cursor: default;
 }
 .modeButtons [aria-pressed="true"] {
-  background: #22504e;
-  color: #74ffdc;
+  background: #fff;
+  color: #463cbb;
 }
 .thread,
 .sideProgress,
@@ -194,13 +194,13 @@
 .coachDialog {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #365163 transparent;
+  scrollbar-color: #c7c9d7 transparent;
 }
 .thread {
   flex: 1;
   min-height: 0;
-  padding: 14px 3%;
-  font-size: clamp(14px, 1.2vw, 17px);
+  padding: 14px max(4%, (100% - 760px) / 2);
+  font-size: clamp(15px, 1.2vw, 17px);
 }
 .message {
   white-space: pre-wrap;
@@ -210,13 +210,13 @@
   margin: 9px 0;
   padding: 12px 17px;
   border-radius: 4px 18px 18px;
-  background: #15373b;
-  border: 1px solid #205054;
+  background: transparent;
+  border: 1px solid transparent;
 }
 .message.mine {
   margin-left: auto;
-  background: #28394d;
-  border-color: #334862;
+  background: #eeedff;
+  border-color: transparent;
   border-radius: 18px 4px 18px 18px;
 }
 .message p {
@@ -236,7 +236,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
-  color: #a8c0cf;
+  color: #5c6076;
   font-size: 12px;
 }
 .speakerMeta small {
@@ -250,8 +250,8 @@
   place-items: center;
   flex: none;
   border-radius: 50%;
-  background: #20b894;
-  color: #06241f;
+  background: #5146cb;
+  color: #fff;
   font-weight: 700;
   letter-spacing: .02em;
 }
@@ -266,7 +266,7 @@
 .chatPane .composer {
   flex: none;
   padding: 0 clamp(10px, 2vw, 26px) 8px;
-  background: linear-gradient(transparent, #0e1b26);
+  background: #fff;
 }
 .suggestions {
   display: flex;
@@ -279,7 +279,7 @@
 .coachApp .voiceDock button {
   background: transparent;
   border: 0;
-  color: #a9cec9;
+  color: #535670;
   padding: 5px 9px;
   font-size: 12px;
   border-radius: 20px;
@@ -287,8 +287,8 @@
 }
 .coachApp .suggestions button:hover,
 .coachApp .voiceDock button:hover {
-  background: #1d3942;
-  color: #72f9dc;
+  background: #f2f2fb;
+  color: #463cbb;
 }
 .suggestions svg {
   width: 15px;
@@ -298,17 +298,17 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  background: linear-gradient(115deg, #213443, #1b2d3d);
-  border: 1px solid #415767;
+  background: #fff;
+  border: 1px solid #d2d3df;
   border-radius: 30px;
   padding: 7px 9px;
   box-shadow:
-    0 8px 22px #050d1566,
+    0 8px 22px #23245012,
     inset 0 1px 0 #ffffff08;
 }
 .chatPane .inputLine:focus-within {
-  border-color: #54cbb4;
-  box-shadow: 0 0 0 3px #54cbb41a;
+  border-color: #6458e0;
+  box-shadow: 0 0 0 3px #6458e01a;
 }
 .coachApp .inputLine textarea {
   flex: 1;
@@ -335,7 +335,7 @@
   padding: 0;
 }
 .coachApp .inputLine .circle:hover {
-  background: #405867;
+  background: #e3e3f7;
 }
 .coachApp .inputLine .circle svg {
   width: 20px;
@@ -347,7 +347,7 @@
 }
 .coachApp .inputLine .sendQuestion,
 .coachApp .inputLine .exitVoice {
-  background: #355365;
+  background: #272839;
   color: white;
 }
 .coachApp .inputLine button.primary {
@@ -359,7 +359,7 @@
 .privacy label,
 .privacy button {
   font-size: 11px;
-  color: #aac0ce;
+  color: #62677b;
 }
 .privacy {
   padding: 3px 10px 0;
@@ -382,7 +382,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #bfdddc;
+  color: #515677;
   font-size: 12px;
   text-align: center;
 }
@@ -463,7 +463,7 @@
 }
 .tracker p {
   margin: 0;
-  color: #c3d4e2;
+  color: #474d64;
   overflow-wrap: anywhere;
 }
 .tracker hr {
@@ -481,7 +481,7 @@
   align-content: center;
   height: 100%;
   border-radius: 50%;
-  background: #111e2a;
+  background: #fff;
   text-align: center;
 }
 .dial strong {
@@ -512,7 +512,7 @@
   border: 1px solid var(--edge);
   border-radius: 18px;
   color: inherit;
-  background: #12212d;
+  background: #fff;
   max-height: 86dvh;
   padding: 0 18px 18px;
 }
@@ -574,7 +574,7 @@
 .gapOptions small {
   font-weight: 400;
   letter-spacing: 0;
-  color: #abc2d3;
+  color: #656980;
 }
 .sqlLab textarea {
   height: 150px;
@@ -673,7 +673,7 @@
     display: none;
   }
   .coachBody.coachBody {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
   .coachApp .chatTop,
   .composer,
@@ -763,7 +763,7 @@
     max-height: clamp(70px, 19dvh, 126px);
   }
   .thread {
-    padding: 8px 2%;
+    padding-block: 8px;
   }
   .message {
     padding: 8px 12px;
@@ -778,13 +778,183 @@
 .liveControls button[aria-pressed="true"] { background:#5a252c; border-color:#d96b76; color:#ffd9dd }
 .coachApp .liveOrb { background:radial-gradient(circle at 32% 25%,#9cffe7,#128675); border:0; color:#062d2a; width:44px; height:44px; border-radius:50%; transform:scale(var(--volume,1)) }
 .thread pre { white-space:pre-wrap; overflow-wrap:anywhere }
-.learningResult { margin:14px 0; padding:18px; border:1px solid #3a8778; border-radius:18px; background:#123330; color:#e6fff8 }
-.learningResult small { color:#66e8c8; font-weight:700; letter-spacing:.08em }
+.learningResult { margin:14px 0; padding:18px; border:1px solid #d6d5ff; border-radius:18px; background:#f6f6ff; color:#202333 }
+.learningResult small { color:#5046cd; font-weight:700; letter-spacing:.08em }
 .learningResult h2 { margin:8px 0; font-size:clamp(24px,3vw,36px) }
-.learningResult p { margin:8px 0 14px; color:#c7e4de }
+.learningResult p { margin:8px 0 14px; color:#414762 }
 .learningCompare { display:grid; gap:8px; margin-bottom:14px }
-.learningCompare>div { display:grid; grid-template-columns:minmax(130px,1fr) auto auto; align-items:center; gap:12px; padding:9px 0; border-top:1px solid #31534e }
-.learningCompare span { color:#bfcbc8; font-size:.86rem }
-.learningCompare .newEvidence { color:#69f2c9; font-weight:700 }
+.learningCompare>div { display:grid; grid-template-columns:minmax(130px,1fr) auto auto; align-items:center; gap:12px; padding:9px 0; border-top:1px solid #deddf1 }
+.learningCompare span { color:#515572; font-size:.86rem }
+.learningCompare .newEvidence { color:#463cbb; font-weight:700 }
 @media(max-width:620px){.learningCompare>div{grid-template-columns:1fr 1fr}.learningCompare b{grid-column:1/-1}}
 @media (max-width:480px){.tutorBadge{font-size:.72rem}.chatTop{gap:4px}.chatTop .modeButtons button{padding-inline:6px}}
+
+/* Tutor workspace */
+.dark.coachApp {
+  --panel: #fff;
+  --border: var(--edge);
+  --sub: #62667c;
+  --green: var(--mint);
+  --wash: #efefff;
+  --bg: #f6f6fa;
+  background: var(--bg);
+  color-scheme: light;
+}
+.coachApp header {
+  background: white;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.coachApp .brand { color: #232434 }
+.coachApp .brand small { color: var(--sub) }
+.coachApp .langPill svg { color: currentColor !important }
+.coachApp .brand i { background: var(--mint); box-shadow: none }
+.coachApp .langPill.compact,
+.coachApp .coachModeBadge,
+.coachApp button.citePill,
+.coachApp .chunkRef,
+.coachApp .quizScorePill {
+  color: #453cbc;
+  background: var(--wash);
+  border-color: #dcdafa;
+}
+.coachApp button.citePill { padding: 1px 7px; min-height: 0; font-size: 12px }
+.coachApp .coachNav { margin-left: auto }
+.coachApp .coachNav a { color: var(--mint); font-weight: 600 }
+.coachApp button:hover { border-color: #bbb7fb }
+.coachApp :focus-visible { outline-color: var(--mint) }
+.coachApp input[type=checkbox] { accent-color: var(--mint) }
+.dark.coachApp button.primary { color: white; background: var(--mint) }
+.coachApp .coachBody { padding-block: clamp(6px, 1.6dvh, 18px); grid-template-columns: minmax(0, 1fr) }
+.coachApp .coachGrid { grid-template-rows: minmax(0, 1fr) }
+.coachApp .chatPane { min-width: 0; container-type: inline-size }
+.coachApp .chatTop { padding: 9px 16px }
+.coachApp .topicTitle { letter-spacing: -.025em }
+.coachApp .modeButtons [aria-pressed=true] { box-shadow: 0 1px 4px #2020441a }
+.coachApp .modeChipsRow {
+  flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 10px 16px 4px;
+  scrollbar-width: thin;
+}
+.coachApp .modeChipsRow button {
+  background: #fff !important;
+  border-color: #dcdde9 !important;
+  color: #434665 !important;
+  padding-block: 6px !important;
+}
+.coachApp .modeChipsRow button:hover { background: var(--wash) !important }
+.coachApp .thread { line-height: 1.65; scrollbar-width: thin }
+.coachApp .message.tutor { max-width: 100%; width: 100%; margin: 18px 0; padding: 0; border: none }
+.coachApp .message.mine { border-radius: 18px; max-width: 85% }
+.coachApp .composer { width: min(100%, 812px); margin-inline: auto; padding-bottom: max(10px, env(safe-area-inset-bottom)) }
+.coachApp .privacy label { margin-bottom: 0 }
+.coachApp .voiceDock { max-height: 14dvh; overflow-y: auto; flex-direction: row; flex-wrap: wrap }
+.coachApp .voiceDock .stopSound { position: static; transform: none }
+.coachApp .voiceDock .orb, .coachApp .liveOrb {
+  background: radial-gradient(circle at 30% 22%, #e1ddff, #746cf4 48%, #4135aa);
+  box-shadow: 0 0 16px #5146cb22;
+  width: 32px;
+}
+.coachApp .liveControls { gap: 8px; padding: 8px; flex: none; max-height: 32dvh; overflow: auto }
+.coachApp .dial { filter: hue-rotate(83deg) }
+.coachApp .dial > div { filter: hue-rotate(-83deg) }
+.coachApp .criterion span { color: var(--sub) !important }
+.coachApp .tracker { grid-template-columns: minmax(0, 1fr) }
+
+/* Source material scrolls separately from the conversation. */
+.coachApp .coachLeftSource { margin: 0; background: white; border-color: var(--edge); overflow-y: auto }
+.coachApp .coachLeftSource .sourceVideoPreview { flex: none; max-height: none; overflow: visible; margin-bottom: 28px }
+.coachApp .coachLeftSource .sourceChunkPreview { min-height: 82px }
+.coachApp .chunkRow, .coachApp .evidenceBubble { border-color: var(--edge); background: var(--soft) }
+.coachApp .chunkRow p, .coachApp .evidenceA, .coachApp .evidenceQ { color: #404357 }
+.coachApp .coachLeftHead small, .coachApp .evidenceHead, .coachApp .ytExternalLink { color: var(--mint) }
+.coachApp .ideaRow:hover, .coachApp .ideaRow.highlighted, .coachApp .ideaQuote {
+  background: var(--wash) !important;
+  border-color: #aca6f9 !important;
+  color: #383659;
+}
+
+/* Interactive cards share the transcript's reading width. */
+.coachApp .aguiCard {
+  grid-template-columns: minmax(0, 1fr);
+  background: white;
+  border-color: #dedfec;
+  box-shadow: 0 4px 16px #292a5510;
+  margin: 16px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.coachApp :is(.quizPrompt,.quizSummaryTitle,.diagramHeaderClean h3) { color: #232538 }
+.coachApp :is(.quizSummaryNote,.quizPager,.quizAnsweredMeta,.diagramCaptionClean) { color: var(--sub) }
+.coachApp :is(.quizInlineCode,.quizKicker) { color: var(--mint); max-width: 100% }
+.coachApp .aguiCard :is(.quizPager button,.quizIconBtn,.quizGhostBtn,.quizNextBtn) { color: #484c68 !important }
+.coachApp :is(.quizGhostBtn,.quizNextBtn) { border-color: var(--edge) !important }
+.coachApp .aguiCard .quizNextBtn.ready { background: var(--mint) !important; color: white !important }
+.coachApp .quizRadioRow { color: #303346 !important; border-color: var(--edge) !important }
+.coachApp .quizRadioRow:disabled { opacity: 1 }
+.coachApp .quizRadioRow.dimmed { opacity: .72 }
+.coachApp .quizRadioRow:hover:not(:disabled) { background: var(--wash) !important; border-color: #bdb9f9 !important }
+.coachApp .quizHintBox { color: #85510a }
+.coachApp :is(.quizRadioRow.correct,.correct .radioCircle,.quizExplain.ok,.quizDotBtn.ok) { color: #08654e !important }
+.coachApp :is(.quizRadioRow.wrong,.wrong .radioCircle,.quizExplain.err,.quizDotBtn.err) { color: #a02039 !important }
+.coachApp .stepDot:not(.ok,.err) { background: #d5d6e2 }
+.coachApp .stepDot.current:not(.ok,.err) { background: var(--mint) }
+.coachApp .quizStepDots { flex-wrap: wrap }
+.coachApp .mermaidViewport { padding-top: 54px; background: #202332 }
+.coachApp .mermaidModalCard { overflow: auto; max-height: 92dvh; grid-template-columns: minmax(0,1fr) }
+
+@container (max-width: 720px) {
+  .chatPane .journeySteps b:not([aria-current]) { display: none }
+  .chatPane .journeySteps b::before { content: none }
+  .chatPane .privacy small { display: none }
+}
+@container (max-width: 510px) {
+  .coachApp .chatTop { padding: 5px 8px; flex-wrap: wrap }
+  .chatPane .topicTitle { flex-basis: 100% }
+  .chatPane .quizTopBar { flex-direction: column; gap: 4px }
+  .chatPane .quizMetaTools { align-self: end }
+  .chatPane .aguiCard { padding: 12px; gap: 10px }
+}
+@media (max-width: 980px) {
+  .coachApp .coachGrid.hasSource {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: min(30dvh, 260px) minmax(0, 1fr);
+    gap: 6px !important;
+    overflow: hidden;
+  }
+}
+@media (max-width: 690px) {
+  .coachApp .coachBody { width: 100%; padding: 0 }
+  .coachApp .chatPane { border: none; border-radius: 0 }
+  .coachApp .coachModeBadge { display: none }
+  .coachApp .coachNav { min-width: 0; gap: 4px }
+  .coachApp .coachNav a { white-space: normal; line-height: 1.1; overflow-wrap: anywhere }
+  .coachApp .modeChipsRow { padding: 5px 8px }
+  .coachApp .composer { padding-inline: 8px }
+}
+@media (max-height: 560px) {
+  .coachApp .coachBody { padding: 0 }
+  .coachApp .chatTop, .coachApp .modeChipsRow { padding-block: 2px }
+  .coachApp .composer { max-height: 42dvh; overflow-y: auto; padding-block: 2px }
+  .coachApp .coachGrid.hasSource {
+    grid-template-columns: 33% minmax(0,1fr) !important;
+    grid-template-rows: minmax(0,1fr);
+  }
+}
+@media print {
+  .coachApp .modeChipsRow { display: none }
+  .coachApp .chatPane { container-type: normal }
+}
+
+.coachApp .message.tutor .citePill.verified {color:#4037ae;background:#efedff;border:1px solid #d7d1fa;vertical-align:baseline;}
+.coachApp .aguiCard {scroll-margin-top:8px;}
+@media (max-width: 690px) {
+  .coachApp .modeChipsRow {flex-wrap:wrap; gap:4px; max-height:78px; overflow:auto;}
+  .coachApp .mermaidCanvasClean svg, .coachApp .mermaidModalBody svg {max-height:none;}
+  .coachApp .mermaidCanvasClean, .coachApp .mermaidModalBody {align-items:start;}
+  .coachApp .modeChipsRow button {font-size:11px;padding:5px 7px;min-height:30px;}
+  .coachApp .chatPane .privacy {flex-wrap:wrap;gap:3px;}
+  .coachApp .chatPane .privacy small {display:block;flex:1 0 100%;text-align:center;color:#61647b;font-size:10px;}
+}

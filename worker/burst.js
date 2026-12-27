@@ -19,3 +19,8 @@ export async function chargeBurst(sql, identity, now, limit) {
     status:429, headers:{"Retry-After":String(60 - Math.floor(now / 1000) % 60)}
   });
 }
+
+// Explicit opt-in for isolated load tests. Public requests cannot change quotas.
+export function quotaLimit(env, normal) {
+  return env.TEST_HIGH_QUOTAS === "1" ? normal * 50 : normal;
+}

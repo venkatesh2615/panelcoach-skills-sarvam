@@ -1,3 +1,4 @@
+import {quotaLimit} from "./burst.js";
 // Document Coach & Video Coach API handler (works for both signed-in D1 users and Guests).
 import { parsePages, sarvam } from "./sarvam.js";
 import { voices } from "./catalog.js";
@@ -323,8 +324,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/retrieve" && req.method === "POST") {
     const limitKey = owner ? `ret-src:${owner}` : `ret-src-ip:${ipHash}`;
-    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
-    check((await bump(limitKey)).count <= (owner ? 3000 : 1250), "Daily search limit reached", 429);
+    check((await bump(limitKey)).count <= (quotaLimit(e, owner ? 60 : 25)), "Daily search limit reached", 429);
     const b = await safeJson(req, check);
     const query = String(b.query || "").trim();
     check(query.length >= 2 && query.length <= 600, "Enter a question to search", 400);
@@ -346,8 +346,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/document" && req.method === "POST") {
     const limitKey = owner ? `doc-src:${owner}` : `doc-src-ip:${ipHash}`;
     const used = (await bump(limitKey)).count;
-    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
-    check(used <= (owner ? 750 : 200), "Daily document coach limit reached. Try pasting notes instead.", 429);
+    check(used <= (quotaLimit(e, owner ? 15 : 4)), "Daily document coach limit reached. Try pasting notes instead.", 429);
 
     const form = await req.formData();
     const file = form.get("file");
@@ -432,8 +431,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/note" && req.method === "POST") {
     const limitKey = owner ? `note-src:${owner}` : `note-src-ip:${ipHash}`;
-    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
-    check((await bump(limitKey)).count <= (owner ? 1500 : 500), "Daily note limit reached", 429);
+    check((await bump(limitKey)).count <= (quotaLimit(e, owner ? 30 : 10)), "Daily note limit reached", 429);
     const b = await safeJson(req, check);
     const title = String(b.title || "Study Note").trim().slice(0, 100) || "Study Note";
     const text = String(b.text || "").trim().slice(0, MAX_SOURCE_CHARS);
@@ -461,8 +459,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/transcript" && req.method === "POST") {
     const limitKey = owner ? `vid-src:${owner}` : `vid-src-ip:${ipHash}`;
-    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
-    check((await bump(limitKey)).count <= (owner ? 1500 : 500), "Daily transcript limit reached", 429);
+    check((await bump(limitKey)).count <= (quotaLimit(e, owner ? 30 : 10)), "Daily transcript limit reached", 429);
     const b = await safeJson(req, check);
     const raw = String(b.text || "").trim().slice(0, MAX_SOURCE_CHARS);
     check(raw.length >= 20, "Paste a transcript or upload an .srt/.vtt file (20+ characters).", 400);
@@ -491,8 +488,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/video" && req.method === "POST") {
     const limitKey = owner ? `yt-src:${owner}` : `yt-src-ip:${ipHash}`;
     const existingCount = (await sql("SELECT count FROM limits WHERE ip=? AND day=?", limitKey, day).first())?.count || 0;
-    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
-    if (existingCount >= (owner ? 10000 : 2500)) {
+    if (existingCount >= (quotaLimit(e, owner ? 200 : 50))) {
       return json({
         code: "RATE_LIMITED",
         reason: "Daily YouTube import limit reached on this browser/IP. Paste the transcript or upload an .srt/.vtt file to continue right away.",

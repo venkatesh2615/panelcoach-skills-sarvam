@@ -21,6 +21,13 @@ export function MermaidDiagram({
   const [failed, setFailed] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [portrait, setPortrait] = useState(() => window.matchMedia("(max-width: 690px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 690px)");
+    const update = () => setPortrait(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -37,12 +44,12 @@ export function MermaidDiagram({
           fontFamily: "Inter, system-ui, sans-serif",
           themeVariables: {
             background: "transparent",
-            primaryColor: "#143044",
+            primaryColor: "#302e5e",
             primaryTextColor: "#eef6fc",
-            primaryBorderColor: "#38bdf8",
-            secondaryColor: "#123430",
+            primaryBorderColor: "#a6aeff",
+            secondaryColor: "#272c4b",
             secondaryTextColor: "#d9fbf3",
-            secondaryBorderColor: "#2dd4bf",
+            secondaryBorderColor: "#b6a4ef",
             tertiaryColor: "#1a293a",
             tertiaryTextColor: "#e2eef8",
             tertiaryBorderColor: "#64748b",
@@ -51,16 +58,17 @@ export function MermaidDiagram({
           },
           flowchart: {
             curve: "basis",
-            padding: 14,
-            nodeSpacing: 34,
-            rankSpacing: 44,
+            padding: portrait ? 6 : 14,
+            nodeSpacing: portrait ? 14 : 34,
+            rankSpacing: portrait ? 20 : 44,
           },
         });
         const clean = diagram.mermaid
           .replace(/^```(?:mermaid)?/i, "")
           .replace(/```$/i, "")
           .trim();
-        const { svg: rendered } = await mermaid.render(`pc_mmd_${uid}_${Date.now()}`, clean);
+        const layout = portrait ? clean.replace(/^(flowchart|graph)\s+LR\b/i, "$1 TD") : clean;
+        const { svg: rendered } = await mermaid.render(`pc_mmd_${uid}_${Date.now()}`, layout);
         if (active) setSvg(rendered);
       } catch {
         if (active) setFailed(true);
@@ -69,7 +77,7 @@ export function MermaidDiagram({
     return () => {
       active = false;
     };
-  }, [diagram.mermaid, uid]);
+  }, [diagram.mermaid, uid, portrait]);
 
   useEffect(() => {
     if (!expanded) return;

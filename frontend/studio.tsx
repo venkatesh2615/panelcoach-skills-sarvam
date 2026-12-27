@@ -185,10 +185,10 @@ export default function Studio() {
         setActiveSource(local);
         setSourceOpen(false);
         start((prev: any) =>
-          prev?.skill && (!prev?.sourceId || prev.sourceId === local.id)
+          prev?.skill && prev.sourceId === local.id
             ? prev
             : {
-                ...prev,
+                day:-1,
                 skill: local.title,
                 goal: `Explain key ideas from ${local.title} using exact citations (${local.kind === "video" ? "timestamps" : "pages"}).`,
                 sourceId: local.id,
@@ -202,10 +202,10 @@ export default function Studio() {
               setActiveSource(row);
               setSourceOpen(false);
               start((prev: any) =>
-                prev?.skill && (!prev?.sourceId || prev.sourceId === row.id)
+                prev?.skill && prev.sourceId === row.id
                   ? prev
                   : {
-                      ...prev,
+                      day:-1,
                       skill: row.title,
                       goal: `Explain key ideas from ${row.title} using exact citations (${row.kind === "video" ? "timestamps" : "pages"}).`,
                       sourceId: row.id,
@@ -214,7 +214,7 @@ export default function Studio() {
               );
             }
           })
-          .catch(() => {});
+          .catch(() => warn("Could not load this source. Reopen it from your dashboard."));
       }
     }
     api("learner/me", undefined, "")
@@ -267,6 +267,15 @@ export default function Studio() {
       });
   }, []);
   function reset(item) {
+    setVoiceLog([]);
+    setAguiCards([]);
+    setSourceFilter("");
+    setHighlightedQuote(null);
+    if (activeSource && item.sourceId !== activeSource.id) {
+      setSourceOpen(false);
+      setActiveSource(null);
+      window.history.replaceState(null, "", "/learn");
+    }
     setLive(false);
     mode(false);
     ask("");
@@ -571,13 +580,35 @@ export default function Studio() {
   }, [answer, skill]);
   const first = useRef(null);
   useEffect(() => {
+    const sourceId = new URLSearchParams(location.search).get("source") || plan.sourceId;
+    if (sourceId && activeSource?.id !== sourceId) return;
     if (account === undefined || !skill || n || first.current === plan) return;
     first.current = plan;
     coach();
-  }, [account, plan]);
+  }, [account, plan, activeSource]);
   useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [custom, n, hints, busy, voice, mic, playing]);
+  useEffect(() => {
+    if (!aguiCards.length) return;
+    const log = thread.current;
+    if (!log) return;
+    const cards = log.querySelectorAll(".aguiCard");
+    const current = cards[cards.length - 1];
+    if (!current) return;
+    // Keep the active tool in view during rendering and rotation, until the reader scrolls.
+    const reveal = () => { log.scrollTop += current.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(log);
+    observer.observe(current);
+    const release = () => observer.disconnect();
+    const events = ["wheel", "touchstart", "keydown", "pointerdown"];
+    events.forEach(event => log.addEventListener(event, release, {passive:true}));
+    return () => {
+      release();
+      events.forEach(event => log.removeEventListener(event, release));
+    };
+  }, [aguiCards.length]);
   const canSpeak = lang in languages;
   const sql = /\bsql\b|postgres|sqlite|mysql/i.test(skill);
   const ready = !!custom && !locked;
@@ -634,7 +665,7 @@ export default function Studio() {
       { action: "hint", skill, lang, question, answer: message },
       "Tutor is thinking…",
       async (r) => {
-        teach([...hints, { ask: message, lesson: r.lesson, step: n }]);
+        teach([...hints, { ask: message, lesson: r.lesson, unverifiedSource: r.unverifiedSource, step: n }]);
         if (clear) write("");
         if (voice && token === turn.current) await say(r.lesson, token, true);
       },
@@ -822,12 +853,24 @@ export default function Studio() {
       </button>
     </div>
   );
+  function withCitations(text: string) {
+    if (!activeSource || !text) return text;
+    return text.split(/(\[(?:p\.\d+|\d{1,2}:\d{2}(?::\d{2})?)\])/gi).map((part,i) => {
+      if(i % 2 === 0) return part;
+      const ref = part.slice(1,-1);
+      const hit = activeSource.chunks.find(ch=>ch.ref.toLowerCase()===ref.toLowerCase());
+      return hit ? <button type="button" key={i} className="citePill verified" onClick={()=>jumpToCite(hit.ref)} title="Open source passage">{hit.ref}</button> : part;
+    });
+  }
   function jumpToCite(ref: string) {
     if (!activeSource) return;
     setSourceOpen(true);
     const hit = activeSource.chunks.find((c) => c.ref.toLowerCase() === ref.toLowerCase());
-    if (hit && typeof hit.startSec === "number") setVideoSeek(hit.startSec);
-    else setSourceFilter(ref);
+    if (!hit) return;
+    setSourceFilter("");
+    setHighlightedQuote({ref:hit.ref, quote:hit.text.slice(0,420)});
+    if (typeof hit.startSec === "number") setVideoSeek(hit.startSec);
+    requestAnimationFrame(()=>document.querySelector(".ideaRow.highlighted")?.scrollIntoView({block:"nearest"}));
   }
   function runQuiz(topicText = skill) {
     if (locked) return;
@@ -928,7 +971,7 @@ export default function Studio() {
           {activeSource && (
             <button type="button" onClick={() => setSourceOpen((v) => !v)}>
               {sourceOpen
-                ? "Hide ideas"
+                ? (coachKind === "video" ? "Hide chapters" : "Hide ideas")
                 : `${coachKind === "video" ? "Chapters" : "Ideas"} (${activeSource.chunks.length})`}
             </button>
           )}
@@ -1118,7 +1161,7 @@ export default function Studio() {
                     <div key={i}>
                       {(a || (!done && custom)) && (
                         <div className="message tutor">
-                          {a?.question || question}
+                          {withCitations(a?.question || question)}
                         </div>
                       )}
                       {hints
@@ -1127,27 +1170,8 @@ export default function Studio() {
                           <div key={j}>
                             <div className="message mine">{m.ask}</div>
                             <div className="message tutor">
-                              {activeSource ? m.lesson.split(/(\[(?:p\.\d+|\d{1,2}:\d{2}(?::\d{2})?)\])/gi).map((part: string, pi: number) => {
-                                const refMatch = part.match(/^\[(p\.\d+|\d{1,2}:\d{2}(?::\d{2})?)\]$/i);
-                                if (!refMatch) return part;
-                                const ref = refMatch[1];
-                                const hit = activeSource.chunks.find((c) => c.ref.toLowerCase() === ref.toLowerCase());
-                                return (
-                                  <button
-                                    key={pi}
-                                    type="button"
-                                    className={"citePill" + (hit ? " verified" : "")}
-                                    onClick={() => {
-                                      setSourceOpen(true);
-                                      if (hit && typeof hit.startSec === "number") setVideoSeek(hit.startSec);
-                                      else setSourceFilter(ref);
-                                    }}
-                                    title={hit ? "Verified passage in source — click to jump" : "Citation"}
-                                  >
-                                    {hit ? "✓ " : ""}{ref}
-                                  </button>
-                                );
-                              }) : m.lesson}
+                              {withCitations(m.lesson)}
+                              {m.unverifiedSource && <small role="status">Some references could not be matched. Check the original source.</small>}
                             </div>
                           </div>
                         ))}
@@ -1178,7 +1202,9 @@ export default function Studio() {
                               {i ? "Reassessment" : "First attempt"} · {a.score}
                               %
                             </b>
-                            <p>{a.lesson}</p>
+                            <p>{withCitations(a.lesson)}</p>
+                            {a.unverifiedSource && <small>Some references could not be verified.</small>}
+                            {a.uncertain?.some(Boolean) && <small>Some criteria need a second look. Check the evidence below.</small>}
                             <details>
                               <summary>Evidence and example</summary>
                               {criteria.map((c, j) => (

@@ -6,6 +6,7 @@ export function makeD1() {
   db.exec("PRAGMA foreign_keys = ON");
   for (const file of [
     "schema.sql",
+    "sources.sql",
     "learners.sql",
     "reviewers.sql",
     "tutor-rooms.sql",

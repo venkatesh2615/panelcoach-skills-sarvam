@@ -15,9 +15,25 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { base } from "./shared";
+import { useI18n } from "./i18n/I18nProvider";
 import "./ask.css";
 
 const prompts = {
+  document: [
+    "How can I study my notes?",
+    "How do page references work?",
+    "What happens to a guest document?",
+  ],
+  video: [
+    "How can I learn from a lecture?",
+    "What if captions are missing?",
+    "How do I revisit a timestamp?",
+  ],
+  guide: [
+    "Which coach should I start with?",
+    "How can I study a document?",
+    "How can I practise with a video?",
+  ],
   home: [
     "How does PanelCoach work?",
     "Can I practise in Tamil?",
@@ -80,6 +96,23 @@ const prompts = {
   ],
 };
 export type Surface = keyof typeof prompts;
+const hints: Record<Surface, string> = {
+  home: "Ask about the three coaching modes…",
+  guide: "Ask how to get started…",
+  document: "Ask about notes, PDFs or page references…",
+  video: "Ask about lectures, captions or timestamps…",
+  tour: "Ask about the walkthrough…",
+  practice: "Ask about roles or interview panels…",
+  learner: "Ask about skills, resources or practice…",
+  lobby: "Ask about joining or device setup…",
+  report: "Ask about an answer or skill gap…",
+  review: "Ask about this interview…",
+  invite: "Describe the interview you want to draft…",
+  panels: "Ask about roles or scoring weights…",
+  personas: "Describe an interviewer…",
+  audit: "Ask about audits, costs or sessions…",
+  cohort: "Ask about progress or practice trends…",
+};
 type Turn = {
   id: string;
   at: number;
@@ -195,6 +228,8 @@ function Usage({ turns, all = false }: { turns: Turn[]; all?: boolean }) {
   );
 }
 function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
+  const { lang } = useI18n();
+  const dialog = useRef<HTMLDialogElement>(null);
   const [plan, savePlan] = useState<any>(null);
   const [open, setOpen] = useState(false),
     [history, list] = useState<Summary[] | null>(null),
@@ -212,6 +247,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
     feed = useRef<HTMLDivElement>(null),
     controller = useRef<AbortController>(null);
   const close = () => {
+    dialog.current?.close();
     setOpen(false);
     launch.current?.focus();
   };
@@ -224,7 +260,9 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
   }, [open]);
   useEffect(() => {
     if (!open) return;
-    input.current?.focus({ preventScroll: true });
+    dialog.current?.showModal();
+    if (!window.matchMedia("(pointer:coarse)").matches)
+      input.current?.focus({ preventScroll: true });
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
@@ -232,7 +270,8 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
     return () => window.removeEventListener("keydown", escape);
   }, [open]);
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+    if (feed.current)
+      feed.current.scrollTop = history ? 0 : feed.current.scrollHeight;
   }, [turns.length, question, open, thread, history]);
   async function request(op: string, extra = {}) {
     let device = sessionStorage.getItem("pc.ask.device");
@@ -257,6 +296,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
         surface,
         record,
         owner,
+        lang,
         selected: probe.selected,
         ...extra,
       }),
@@ -370,11 +410,23 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
       </button>
       {open &&
         createPortal(
-          <div className="pcAsk" role="dialog" aria-label="Ask AI">
+          <dialog
+            className="pcAsk"
+            aria-label="Ask AI"
+            ref={dialog}
+            onCancel={close}
+            onClick={(e) => {
+              if (
+                e.target === e.currentTarget &&
+                e.clientX < e.currentTarget.getBoundingClientRect().left
+              )
+                close();
+            }}
+          >
             <div className="aiBar">
               <Sparkles />
               <b>Ask AI</b>
-              <small>{surface}</small>
+              <small>{surface === "guide" ? "Guest" : surface}</small>
               <button
                 title="New chat"
                 aria-label="New chat"
@@ -419,7 +471,13 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                           })
                         }
                       >
-                        {h.title} · {new Date(h.updated).toLocaleDateString()}
+                        {h.title} ·{" "}
+                        {new Date(h.updated).toLocaleString([], {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </button>
                       <button
                         aria-label="Delete conversation"
@@ -698,7 +756,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                 </>
               )}
             </div>
-            <div className="aiBottom">
+            <div className="aiBottom" hidden={!!history && !message}>
               <small role="status">{message}</small>
               {!history && (
                 <>
@@ -714,7 +772,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                     disabled={pending}
                     rows={1}
                     value={text}
-                    placeholder="Ask a question…"
+                    placeholder={hints[surface]}
                     aria-label="Ask a question"
                     onChange={(e) => type(e.target.value)}
                     onKeyDown={(e) => {
@@ -761,7 +819,10 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                 </>
               )}
             </div>
-          </div>,
+            <small className="aiCaution">
+              AI can make mistakes. Check important details.
+            </small>
+          </dialog>,
           document.body,
         )}
     </>

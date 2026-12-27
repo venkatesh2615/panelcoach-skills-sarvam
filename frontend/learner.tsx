@@ -283,7 +283,7 @@ export function Learner() {
             {t("common.signOut")}
           </button>
         )}
-        {p && !isGuest && <AskAI surface="learner" owner={p.id}/>}
+        {p && <AskAI surface={isGuest?"guide":"learner"} owner={isGuest?undefined:p.id}/>}
       </header>
       <main>
         {notice && <p role="status">{notice}</p>}

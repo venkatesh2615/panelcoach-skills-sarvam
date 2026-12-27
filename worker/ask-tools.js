@@ -3,6 +3,11 @@ import { studyLanguages } from "./languages.js";
 
 export const help = [
   [
+    "Choose a coach",
+    "/learner",
+    "Start with a panel interview to identify a gap, bring your own notes to Document Coach, or study a lecture with Video Coach. Practise in the tutor, explain in your own words, then try again. Guests use local browser storage for learning materials. Signed-in learners can save progress.",
+  ],
+  [
     "Start practice",
     "/practice",
     "Choose a role and check the panel. Enter the required details, review consent and start self practice. A guest can practise. Sign in for saved progress.",
@@ -10,12 +15,12 @@ export const help = [
   [
     "Document Coach",
     "/docs/new",
-    "Upload a PDF/scan (up to 8 MB / 12 pages, parsed via Sarvam Document AI), paste notes, or speak a note with Dictate v1. Every reply cites exact pages (p.#) and supports teach-back grading.",
+    "Upload a PDF/scan (up to 8 MB / 12 pages, parsed via Sarvam Document AI), paste notes, or speak a note with Dictate v1. Look for page references (p.#) when using a source. Check the excerpt before relying on it. Grant permission before uploading files. Use the tutor for teach-back practice.",
   ],
   [
     "Video Coach",
     "/video/new",
-    "Paste a public YouTube lecture (captions with Gemini Lite audio fallback), upload an SRT/VTT transcript, or transcribe a short audio clip with Saaras v4. Click timestamps to jump straight to that moment.",
+    "Try a public YouTube lecture. If captions or transcription are unavailable, upload an SRT/VTT transcript, or transcribe a short audio clip with Saaras v4. Click timestamps to jump straight to that moment.",
   ],
   [
     "Global UI language",
@@ -75,26 +80,29 @@ export const help = [
 export function retrieve(question, surface) {
   const terms = new Set(question.toLowerCase().match(/[\p{L}\p{N}]+/gu));
   const preferred = {
-    home: 0,
-    tour: 1,
-    practice: 0,
-    lobby: 6,
-    report: 7,
-    review: 7,
-    learner: 9,
-    personas: 4,
-    panels: 5,
-    invite: 3,
-    audit: 8,
-    cohort: 9,
+    home: "Choose a coach",
+    guide: "Choose a coach",
+    document: "Document Coach",
+    video: "Video Coach",
+    tour: "Coach tour",
+    practice: "Start practice",
+    lobby: "Device check and recording",
+    report: "Feedback and practice",
+    review: "Feedback and practice",
+    learner: "Learner progress",
+    personas: "Persona library",
+    panels: "Panel scoring",
+    invite: "Interview setup",
+    audit: "Review costs",
+    cohort: "Learner progress",
   };
   return help
-    .map(([label, url, text], i) => ({
+    .map(([label, url, text]) => ({
       label,
       url,
       text,
       score:
-        (i === preferred[surface] ? 2 : 0) +
+        (label === preferred[surface] ? 4 : 0) +
         [...terms].filter(
           (w) => w.length > 2 && (label + " " + text).toLowerCase().includes(w),
         ).length,
