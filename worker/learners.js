@@ -276,7 +276,7 @@ export async function learners(req, e, sql, check, path, verify) {
       row &&
         nonce &&
         row.nonce === nonce &&
-        row.email.toLowerCase() === profile.email.toLowerCase(),
+        (row.email || "").toLowerCase() === profile.email.toLowerCase(),
       "Sign in with the interview email",
       403,
     );

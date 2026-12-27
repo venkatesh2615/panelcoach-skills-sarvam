@@ -41,7 +41,7 @@ Following [Sarvam’s Evaluating Indian Language ASR guide](https://www.sarvam.a
 | **Document AI (`doc-ai/v1`, JD + Resume PDFs)** | **`100%` recall** | JD `3,922 ms` (`497` chars) · Resume `3,764 ms` (`371` chars). |
 | **Resolution 04 Paired Teach-Back KPI** *(5 scripted pairs)* | **`5 / 5` (`100%`)** | Verbatim non-overlapping passage grading moves pairs from `0–33%` → `100%`. |
 | **Dictate (`dictate-v1`), Token Factory (`gemma4`, `embeddinggemma-2`) & Guardrails** | **All `200 OK` / `3/3`** | `dictate-v1` (`484 ms`), `embeddinggemma-2` (`125 ms`, `768`-d JD match), `gemma4` audit (`688 ms`) persisted in [`latest.json`](evals/results/latest.json); PII/injection/TTS guardrails `3/3`. |
-| **Automated Regression Suite** (`worker/*.test.mjs` + Python) | **`37 / 37` + `9 / 9` PASS** | Covers D1 CRUD, reviewer sandbox routing (`admin/samples`), `tutor_agent` live cost telemetry (`input`/`cached`/`output` INR + strict safe-integer `at` validation), non-overlapping repeated-phrase grading, `dictate-v1` `402`/`429` rethrow & `500` fallback, and MCP JSON-RPC 2.0. |
+| **Automated Regression Suite** (`worker/*.test.mjs` + Python) | **`37 / 37` + `9 / 9` suites** | Covers D1 CRUD, reviewer sandbox routing (`admin/samples`), `tutor_agent` live cost telemetry (`input`/`cached`/`output` INR + strict safe-integer `at` validation), non-overlapping repeated-phrase grading, `dictate-v1` `402`/`429` rethrow & `500` fallback, and MCP JSON-RPC 2.0. |
 
 > **Cohort Evaluation Export:** After completing a paired drill in **Skill Studio** (`/learn`), click **`Export pilot JSON`** to download an anonymized entry matching [`evals/pilot_template.json`](evals/pilot_template.json) for consent-based learner studies — see [`evals/README.md`](evals/README.md).
 

@@ -419,12 +419,14 @@ export default function Studio() {
           const rec = new MediaRecorder(stream);
           recorder.current = rec;
           rec.ondataavailable = (e) => {
+            if (!e.data || e.data.size === 0) return;
             const form = new FormData();
-            const type = e.data.type.split(";")[0];
+            const type = (e.data.type || "audio/webm").split(";")[0];
+            const ext = type.split("/")[1] || "webm";
             form.set(
               "file",
               new Blob([e.data], { type }),
-              "answer." + type.split("/")[1],
+              "answer." + ext,
             );
             if (cleanDictate) {
               form.set("mode", "dictate");
@@ -675,8 +677,8 @@ export default function Studio() {
       {criteria.map((c, i) => (
         <div className="criterion" key={c}>
           <b>{c}</b>
-          <span style={{ color: latest?.evidence[i] ? "#56eac5" : "#c0cede" }}>
-            {!latest || !latest.evidence.length
+          <span style={{ color: latest?.evidence?.[i] ? "#56eac5" : "#c0cede" }}>
+            {!latest || !latest.evidence?.length
               ? "Pending"
               : latest.evidence[i]
                 ? "Shown"

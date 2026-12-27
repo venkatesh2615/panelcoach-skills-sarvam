@@ -15,8 +15,7 @@ CREATE INDEX IF NOT EXISTS ask_recent ON ask_threads(principal,scope,updated);
 CREATE INDEX IF NOT EXISTS ask_expiry ON ask_threads(expires);
 CREATE TABLE IF NOT EXISTS ask_turns(
  id TEXT PRIMARY KEY, thread TEXT NOT NULL REFERENCES ask_threads(id) ON DELETE CASCADE,
- at INTEGER NOT NULL, question TEXT NOT NULL, response TEXT, feedback TEXT,
- UNIQUE(thread,at)
+ at INTEGER NOT NULL, question TEXT NOT NULL, response TEXT, feedback TEXT
 );
 CREATE INDEX IF NOT EXISTS ask_history ON ask_turns(thread,at);
 CREATE TABLE IF NOT EXISTS ask_runs(

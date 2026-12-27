@@ -99,8 +99,7 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
           model: res.model || "dictate-v1",
         };
       } catch (err) {
-        const msg = String(err?.message || "");
-        if (err?.status === 402 || err?.status === 429 || /\b(402|429)\b/.test(msg)) {
+        if (err?.status === 402 || err?.status === 429) {
           throw err;
         }
         const fb = new FormData();

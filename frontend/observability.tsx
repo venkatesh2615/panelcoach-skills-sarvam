@@ -28,7 +28,7 @@ const label = (s: string) =>
 function units(e: any) {
   if (e.probability != null)
     return (
-      e.input +
+      (e.input ?? 0) +
       " tokens · " +
       Math.round(e.probability * 100) +
       "% gap probability"
@@ -36,7 +36,7 @@ function units(e: any) {
   if (e.stage === "resource_search")
     return e.source + " · " + (e.action || e.error);
   if (e.input != null)
-    return e.input + " in · " + e.cached + " cached · " + e.output + " out";
+    return e.input + " in · " + (e.cached ?? 0) + " cached · " + (e.output ?? 0) + " out";
   if (e.seconds != null) return e.seconds + " s audio";
   if (e.characters != null) return e.characters + " characters";
   if (e.pages != null) return e.pages + " pages";

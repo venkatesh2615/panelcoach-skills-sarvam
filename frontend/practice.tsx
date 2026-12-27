@@ -84,7 +84,7 @@ export function Practice() {
   const [email, setEmail] = useState("");
   const [account,identify]=useState(null)
   useEffect(()=>{api("learner/me",undefined,"").then(p=>{const user=p||JSON.parse(sessionStorage.getItem("pc.guest")||"null");if(user){identify(p);setName(user.name);setEmail(user.email)}}).catch(()=>{})},[])
-  useEffect(()=>{if(account&&list.length&&!id)choose(list.find(r=>r.title===JSON.parse(account.preferences).role)?.id||"")},[account,list])
+  useEffect(()=>{if(!account||!list.length||id)return;let prefRole="";try{prefRole=JSON.parse(account.preferences||"{}").role||"";}catch{}choose(list.find(r=>r.title===prefRole)?.id||"")},[account,list])
   const [profile, setProfile] = useState("");
   const [consent, agree] = useState(false);
   const [pdfValid, setPdfValid] = useState(false);

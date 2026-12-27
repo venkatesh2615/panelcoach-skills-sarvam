@@ -66,7 +66,7 @@ export default {
       "Access-Control-Allow-Origin": isMcp ? "*" : e.SITE,
       "Access-Control-Allow-Headers": isMcp
         ? "Authorization, Content-Type, Accept, Mcp-Session-Id"
-        : "Authorization, Content-Type",
+        : "Authorization, Content-Type, X-Workspace",
       "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
@@ -334,7 +334,7 @@ async function handle(req, e, ctx) {
     const result=await tutor(new Request(req.url,{method:"POST",body:JSON.stringify(body)}),e,sql,check,today,async()=>c.evidence,{agent:true});
     await sql("UPDATE tutor_rooms SET result=? WHERE id=?",JSON.stringify(result),id).run();
     if(row.owner) {
-      const entry={id,skill:c.skill,goal:c.goal,interview:c.interview,date:new Date(now).toISOString(),scores:[result.score],lesson:result.lesson,days:[],links:[]};
+      const entry={id,skill:c.skill,goal:c.goal,interview:c.interview,date:new Date(now).toISOString(),scores:[result.score],lesson:result.lesson,next:result.example,days:[],links:[]};
       await sql("INSERT OR REPLACE INTO learner_activity VALUES(?,?,?,?)",row.owner,id,now,JSON.stringify(entry)).run();
     }
     return json(result);

@@ -134,7 +134,7 @@ export async function handleMcp(req, env) {
             "Causal reasoning (why it works and what trade-off it addresses)",
             "Verification (how you measure or prove success)",
           ],
-          scoringRule: "Non-overlapping verbatim spans only; 33 points per distinct evidenced criterion.",
+          scoringRule: "Non-overlapping verbatim spans only; scores map to 0, 33, 67, or 100 for 0–3 distinct evidenced criteria.",
           role: role ? { id: role.id, title: role.title, rubric: role.rubric, anchors: role.anchors || anchors } : null,
           defaultAnchors: anchors,
         };

@@ -14,4 +14,4 @@ The device test used synthesized English speech. Physical iOS/Android hardware a
 - [Regional test outputs](language-results.md) include one live translation for every regional study target and synthesized audio byte counts for all eleven spoken options.
 - [Tablet lobby](tablet-lobby.jpg) used an 820 × 1180 emulated viewport and a synthetic invitation. After simulated display capture ended, the camera, microphone, network and consent checks still allowed joining.
 - Live voice tutoring accepted an interruption, displayed a learner transcript, spoke a follow-up and returned to chat.
-- All 25 Worker and configuration tests and two Python provider tests passed. The deployed token, document parsing and voice preview endpoints returned 405 for GET. The owner and reviewer access checks used synthetic identities.
+- *(Earlier snapshot)* All 25 Worker and configuration tests and two Python provider tests passed at the time of this check; the current suite is tracked in `README.md`. The deployed token, document parsing and voice preview endpoints returned 405 for GET. The owner and reviewer access checks used synthetic identities.

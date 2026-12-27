@@ -596,7 +596,7 @@ window.setFrame = function(t) {
       </div>`;
   } else if (beat === 5) {
     lState.className = "learnerState ok"; lState.textContent = "Unseen Transfer Check";
-    ans.innerHTML = `<span class="hlGreen">Fence old primary</span>, <span class="hlGreen">check paid ticket IDs</span>, <span class="hlGreen">run canary query</span>.`;
+    ans.innerHTML = `<span class="hlGreen">Fence old primary</span>, <span class="hlGreen">because stale lag drops writes</span>, <span class="hlGreen">run canary query</span>.`;
     winTitle.textContent = "Teach-Back · Railway Ticket Challenge";
     winBadge.className = "pill ok"; winBadge.textContent = "Live /api/mcp";
     body.innerHTML = `
@@ -604,7 +604,7 @@ window.setFrame = function(t) {
         <div style="font-size:12px;color:#6ee7b7;font-weight:700;">NON-OVERLAPPING VERBATIM EVIDENCE</div>
         <div style="display:grid;gap:10px;margin-top:12px;font-size:16px;">
           <div>✅ <b>Concrete action</b> — <span class="hlGreen">“Fence the old primary”</span></div>
-          <div>✅ <b>Why it works</b> — <span class="hlGreen">“check every paid ticket ID”</span></div>
+          <div>✅ <b>Why it works</b> — <span class="hlGreen">“because stale lag drops writes”</span></div>
           <div>✅ <b>How to verify</b> — <span class="hlGreen">“run a canary query”</span></div>
         </div>
       </div>
@@ -635,13 +635,13 @@ window.setFrame = function(t) {
       </div>`;
   } else {
     lState.className = "learnerState ok"; lState.textContent = "Your turn!";
-    ans.innerHTML = `Open <b>sarvam-panelcoach.pages.dev</b> — no login or mic required to try.`;
+    ans.innerHTML = `Open <b>sarvam-panelcoach.pages.dev/tour</b> — no login or mic required to try.`;
     winTitle.textContent = "Sarvam PanelCoach · Resolution 04";
     winBadge.className = "pill teal"; winBadge.textContent = "Live Now";
     body.innerHTML = `
       ${panelRow("home")}
       <div class="panelBox" style="text-align:center;border-color:#2dd4bf;background:#0e2729;">
-        <div style="font-size:26px;font-weight:800;color:#ffffff;">sarvam-panelcoach.pages.dev</div>
+        <div style="font-size:26px;font-weight:800;color:#ffffff;">sarvam-panelcoach.pages.dev/tour</div>
         <div style="font-size:15px;color:#99f6e4;margin:8px 0 12px;">The interview that teaches you what you couldn’t answer.</div>
         <div class="pillRow" style="justify-content:center;">
           <span class="pill ok">9 Live Sarvam APIs</span>
