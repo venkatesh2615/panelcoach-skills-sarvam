@@ -10,6 +10,8 @@ import {
   quoteInChunks,
 } from "./sourceChunks.js";
 
+import { parseGradioComplete } from "./sources.js";
+
 test("extractYouTubeId validates all standard YouTube URL shapes and rejects non-YouTube URLs", () => {
   assert.equal(extractYouTubeId("https://www.youtube.com/watch?v=jNQXAC9IVRw"), "jNQXAC9IVRw");
   assert.equal(extractYouTubeId("https://youtu.be/jNQXAC9IVRw?t=5"), "jNQXAC9IVRw");
@@ -67,4 +69,15 @@ test("chunkText splits oversized paragraphs safely under maxChunk", () => {
   assert.ok(out.length >= 6);
   assert.equal(out[0].ref, "p.1");
   assert.ok(out.every((c) => c.text.length <= 300));
+});
+
+test("parseGradioComplete extracts JSON payload from Gradio SSE complete event", () => {
+  const sse = `event: heartbeat\ndata: null\n\nevent: complete\ndata: ["{\\"ok\\":true,\\"title\\":\\"Demo\\",\\"chunks\\":[{\\"ref\\":\\"00:01\\",\\"startSec\\":1,\\"text\\":\\"Hello\\"}]}"]\n\n`;
+  const parsed = parseGradioComplete(sse);
+  assert.equal(parsed?.ok, true);
+  assert.equal(parsed?.title, "Demo");
+  assert.equal(parsed?.chunks?.[0]?.ref, "00:01");
+
+  const errSse = `event: error\ndata: "boom"\n\n`;
+  assert.equal(parseGradioComplete(errSse), null);
 });

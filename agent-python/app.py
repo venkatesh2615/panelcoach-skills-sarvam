@@ -1,4 +1,5 @@
 import hmac
+import json
 import os
 import sys
 import subprocess
@@ -87,6 +88,17 @@ def diagnose(audio):
     return f'{advice}. RMS {level.item():.1f} dBFS | Speech-band energy {speech.item():.0%} | Clipped {clipped.item():.2%}'
 
 
+async def ingest_video_api(url: str, auth_key: str) -> str:
+    expected = os.environ.get('AGENT_KEY', '')
+    if not expected or not hmac.compare_digest(auth_key or '', expected):
+        return json.dumps({'ok': False, 'code': 'UNAUTHORIZED', 'reason': 'Unauthorized'})
+    try:
+        result = await ingest_youtube(str(url or ''))
+        return json.dumps(result)
+    except Exception:
+        return json.dumps({'ok': False, 'code': 'VIDEO_NEEDS_TRANSCRIPT', 'reason': 'Video extraction failed. Paste the transcript or upload an .srt/.vtt file.'})
+
+
 if __name__ == '__main__':
     threading.Thread(target=supervise, daemon=True).start()
     dashboard = gr.Interface(
@@ -94,6 +106,8 @@ if __name__ == '__main__':
     diagnostic = gr.Interface(fn=diagnose, inputs=gr.Audio(type='numpy'),
                               outputs='text', title='Optional microphone diagnostic',
                               description='Submit up to 12 seconds of test speech for GPU analysis. Never upload an interview or sensitive information.')
-    ui = gr.TabbedInterface([dashboard, diagnostic], ['Agent status', 'Audio check'])
+    with gr.Blocks(title='Sarvam PanelCoach') as ui:
+        gr.TabbedInterface([dashboard, diagnostic], ['Agent status', 'Audio check'])
+        gr.api(ingest_video_api, api_name='ingest_video')
     # The ZeroGPU proxy owns port 7860. Gradio selects the internal listener.
     ui.launch(app_kwargs={'middleware': [Middleware(Readiness)]})

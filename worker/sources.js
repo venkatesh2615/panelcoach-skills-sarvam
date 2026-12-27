@@ -98,6 +98,69 @@ async function saveForOwner(sql, owner, packet, vectorsB64) {
   return packet;
 }
 
+export function parseGradioComplete(sseText) {
+  const lines = String(sseText || "").split(/\r?\n/);
+  let inComplete = false;
+  for (const line of lines) {
+    if (line.startsWith("event:")) {
+      inComplete = line.slice(6).trim() === "complete";
+      continue;
+    }
+    if (inComplete && line.startsWith("data:")) {
+      const payload = JSON.parse(line.slice(5).trim());
+      if (Array.isArray(payload) && typeof payload[0] === "string") {
+        return JSON.parse(payload[0]);
+      }
+      if (Array.isArray(payload) && payload[0] && typeof payload[0] === "object") {
+        return payload[0];
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+async function fetchVideoIngest(backend, agentKey, ytUrl, videoId) {
+  // HF ZeroGPU serves the Gradio SPA shell / 405 on custom HTTP routes,
+  // so call the Gradio API endpoint first (same pattern as agentOnline).
+  const gradioBase = `${backend}/gradio_api/call/ingest_video`;
+  try {
+    const start = await fetch(gradioBase, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: [ytUrl, agentKey || ""] }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (start.ok) {
+      const { event_id } = await start.json();
+      if (event_id) {
+        const evt = await fetch(`${gradioBase}/${encodeURIComponent(event_id)}`, {
+          signal: AbortSignal.timeout(90000),
+        });
+        if (evt.ok) {
+          const parsed = parseGradioComplete(await evt.text());
+          if (parsed && typeof parsed === "object") {
+            return { ok: Boolean(parsed.ok), data: parsed };
+          }
+        }
+      }
+    }
+  } catch {
+    // Fall through to direct /ingest-video for non-Gradio local backends.
+  }
+  const res = await fetch(`${backend}/ingest-video`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${agentKey}`,
+    },
+    body: JSON.stringify({ url: ytUrl, videoId }),
+    signal: AbortSignal.timeout(95000),
+  });
+  const data = await res.json().catch(() => null);
+  return { ok: res.ok && Boolean(data?.ok), data };
+}
+
 export async function handleSources(req, e, sql, check, path, day, owner, ipHash) {
   const bump = (key) =>
     sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count", key, day).first();
@@ -310,22 +373,22 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
     let ingest;
     try {
-      const res = await fetch(`${backend}/ingest-video`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${e.AGENT_KEY}`,
-        },
-        body: JSON.stringify({ url: `https://www.youtube.com/watch?v=${videoId}`, videoId }),
-        signal: AbortSignal.timeout(95000),
-      });
-      ingest = await res.json().catch(() => null);
-      if (!res.ok) {
+      const outcome = await fetchVideoIngest(
+        backend,
+        e.AGENT_KEY,
+        `https://www.youtube.com/watch?v=${videoId}`,
+        videoId,
+      );
+      ingest = outcome.data;
+      if (!outcome.ok) {
         return json({
-          code: ingest?.code || "VIDEO_NEEDS_TRANSCRIPT",
+          code: ingest?.code === "UNAUTHORIZED" ? "VIDEO_NEEDS_TRANSCRIPT" : ingest?.code || "VIDEO_NEEDS_TRANSCRIPT",
           videoId,
           title: ingest?.title,
-          reason: ingest?.reason || "YouTube blocked automatic captions from the server. Paste the transcript or upload an .srt/.vtt file.",
+          reason:
+            ingest?.code === "UNAUTHORIZED"
+              ? "Video extractor authentication failed. Paste the transcript or upload an .srt/.vtt file."
+              : ingest?.reason || "YouTube blocked automatic captions from the server. Paste the transcript or upload an .srt/.vtt file.",
         }, 422);
       }
     } catch {
