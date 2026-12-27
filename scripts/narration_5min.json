@@ -1,0 +1,104 @@
+{
+  "name": "5min",
+  "speaker": "kalpit_en_edtech",
+  "language": "en-IN",
+  "segments": [
+    {
+      "index": 1,
+      "chapter": "01 · VISION & HOME",
+      "headline": "Sarvam PanelCoach · Resolution 04: Learn a New Skill",
+      "image": "docs/home-tour-cta.jpg",
+      "duration": 16.9,
+      "narration": "Welcome to Sarvam PanelCoach for Resolution 04: Learn a New Skill. We combine ten active Sarvam AI integrations plus an optional Samvaad phone-viva adapter to turn live interview gaps into verified learning progress in your language."
+    },
+    {
+      "index": 2,
+      "chapter": "02 · BULBUL V4 FLASH · ADMIN STUDIO",
+      "headline": "30+ Seeded Personas Across 11 Voice Languages",
+      "image": "docs/admin-personas.jpg",
+      "duration": 16.9,
+      "narration": "In our zero-scroll Admin Persona Studio, organizers configure thirty-plus interviewers across eleven spoken languages with native-script pickers, skill chips, four strictness levels, and live Bulbul v4 Flash voice previews."
+    },
+    {
+      "index": 3,
+      "chapter": "03 · AVATAR STUDIO & GOVERNANCE",
+      "headline": "Canvas Crop, Zoom, Fill/Fit & Strict Allowlist",
+      "image": "docs/admin-avatar-editor.jpg",
+      "duration": 16.66,
+      "narration": "Each persona uses our client-side Canvas Avatar Editor with drag-and-drop upload, pan, zoom, rotate, fill or fit framing, studio portraits, and gradient monograms — validated server-side in our Cloudflare Worker."
+    },
+    {
+      "index": 4,
+      "chapter": "04 · DOCUMENT AI · PANELS",
+      "headline": "JD Brief Text + Optional Sarvam Document AI PDF",
+      "image": "docs/admin-panels.jpg",
+      "duration": 16.98,
+      "narration": "In Practice Panels, admins manage twenty-two built-in roles plus custom panels. Job descriptions accept brief text, an optional PDF parsed by Sarvam Document AI doc-ai slash v1, or both, with auto-balanced rubric weights."
+    },
+    {
+      "index": 5,
+      "chapter": "05 · PRE-FLIGHT LOBBY",
+      "headline": "Camera, Mic, Latency & Optional Screen Share",
+      "image": "docs/devices.jpg",
+      "duration": 12.42,
+      "narration": "Candidates enter a private lobby to check camera, microphone, network round-trip latency, and consent. Screen sharing stays optional so interviews work smoothly on laptops, tablets, and mobile phones."
+    },
+    {
+      "index": 6,
+      "chapter": "06 · SARVAM 105B + PRISM HANDOFF",
+      "headline": "Saaras v4 STT · Raised Hand Approved at Q2",
+      "image": "docs/hand.jpg",
+      "duration": 17.06,
+      "narration": "During the live LiveKit interview, Saaras v4 streams transcripts with keyterm boosting while waiting for explicit submit. After Q1, Sarvam 105B and Sarvam Prism run in parallel — approving a specialist hand-raise right during Q2."
+    },
+    {
+      "index": 7,
+      "chapter": "07 · LIVE INTERVENTION · BULBUL SWAP",
+      "headline": "Specialist Takes Q3 · Voice & Language Hot-Swap",
+      "image": "docs/specialist.jpg",
+      "duration": 15.7,
+      "narration": "At turn Q3, our deterministic chair hands the floor to the specialist, swapping Bulbul v4 Flash speaker and language inside the same LiveKit room. Real-time guardrails redact PII and block prompt injections without breaking flow."
+    },
+    {
+      "index": 8,
+      "chapter": "08 · DICTATE V1 & TOKEN FACTORY",
+      "headline": "dictate-v1 · gemma4 Audit · embeddinggemma-2",
+      "image": "docs/video_frames/tour_3.png",
+      "duration": 21.94,
+      "narration": "Spoken answers in Skill Studio use Sarvam Dictate v1 with automatic Saaras v4 fallback to strip fillers while preserving technical terms. Token Factory Gemma 4 audits the weakest scored turn and EmbeddingGemma-2 cites the closest JD clauses."
+    },
+    {
+      "index": 9,
+      "chapter": "09 · TRANSLATE V1 & PDF ROADMAP",
+      "headline": "22 Scheduled Languages · 12 Noto Script Families",
+      "image": "docs/roadmap.jpg",
+      "duration": 16.9,
+      "narration": "After evaluation, learners get verified YouTube and Coursera resources, a seven-day deliberate practice plan, Sarvam Translate study notes across twenty-two Indian languages, and a PDF roadmap with twelve Noto scripts plus Gemma 4 provenance."
+    },
+    {
+      "index": 10,
+      "chapter": "10 · LIVE VOICE TUTOR",
+      "headline": "Interruptible Coaching · Worked Cards & SQL Lab",
+      "image": "docs/voice-studio.jpg",
+      "duration": 18.66,
+      "narration": "Clicking Learn with AI tutor launches a LiveKit voice-to-voice tutor powered by Saaras v4, Sarvam 105B, and Bulbul v4 Flash. Learners interrupt with doubts, inspect visual concept cards, and practise in an isolated SQL lab."
+    },
+    {
+      "index": 11,
+      "chapter": "11 · RESOLUTION 04 KPI PROOF",
+      "headline": "Before 33% → After 100% Non-Overlapping Spans",
+      "image": "docs/learning-progress.jpg",
+      "duration": 20.18,
+      "narration": "Our Resolution 04 KPI compares attempt one and teach-back across concrete action, why it works, and how to verify. Server code in worker slash tutor dot js checks character offsets and exposes the exact verifier on Cowork MCP at slash api slash mcp."
+    },
+    {
+      "index": 12,
+      "chapter": "12 · TELEMETRY, EVALS & GUARDRAILS",
+      "headline": "Per-Event INR Costs · 11+22 Live Evals · CI",
+      "image": "docs/observability.jpg",
+      "duration": 22.04,
+      "narration": "Finally, Reviews and Audits records thirty end-to-end sessions with redacted reviewer access and per-event INR cost telemetry across every Sarvam model. Reproducible evals verify all eleven voice languages, twenty-two translations, Document AI, Dictate, Token Factory, and guardrails. Thank you for watching."
+    }
+  ],
+  "total_seconds": 212.34
+}

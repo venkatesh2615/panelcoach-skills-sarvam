@@ -19,6 +19,17 @@ import {
 } from "lucide-react";
 import { api, path, Brand, Face, Preview, Wave, download } from "./shared";
 import { record } from "./record";
+import {
+  VoiceOrb,
+  MilestoneStepper,
+  PaceBadge,
+  CoachingNudge,
+  AgentTraceHud,
+  AgentTraceDrawer,
+  computePace,
+  type OrbState,
+  type TraceEntry,
+} from "./VoiceHud";
 const stop = (s) => s?.getTracks().forEach((t) => t.stop());
 const alive = (s: MediaStream) =>
   !!s?.getAudioTracks().length && !!s.getVideoTracks().length && s.getTracks().every((t) => t.readyState === "live" && t.enabled && !t.muted);
@@ -310,8 +321,25 @@ function Studio({
     [paused, pause] = useState(false),
     [micMuted, setMicMuted] = useState(false),
     [seconds, tick] = useState(0),
-    [speaking, talk] = useState(false);
+    [speaking, talk] = useState(false),
+    [traceOpen, setTraceOpen] = useState(false),
+    [traceLog, setTraceLog] = useState<TraceEntry[]>([]),
+    [nudge, setNudge] = useState<{ text: string; tone?: "teal" | "amber" } | null>(null);
   const micMutedRef = useRef(false);
+  const turnStartRef = useRef<number | null>(null);
+  const nudgeTimerRef = useRef<number | null>(null);
+  const silenceNudgedTurn = useRef<number>(0);
+  const pushTrace = (label: string, detail?: string, tone: TraceEntry["tone"] = "teal") => {
+    const now = new Date();
+    const at = `${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+    setTraceLog((prev) => [...prev.slice(-24), { id: `${Date.now()}-${Math.random()}`, at, label, detail, tone }]);
+  };
+  const showNudge = (text: string, tone: "teal" | "amber" = "teal") => {
+    if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
+    setNudge({ text, tone });
+    nudgeTimerRef.current = window.setTimeout(() => setNudge(null), 9000);
+  };
+  useEffect(() => () => { if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current); }, []);
   function toggleMute() {
     if (finishing) return;
     const next = !micMutedRef.current;
@@ -376,6 +404,17 @@ function Studio({
     const timer = setInterval(() => {
       const n = Math.round((Date.now() - started) / 1000);
       tick(n);
+      if (
+        s.turn &&
+        !s.ending &&
+        turnStartRef.current &&
+        !micMutedRef.current &&
+        silenceNudgedTurn.current !== s.turn &&
+        Date.now() - turnStartRef.current >= 25000
+      ) {
+        silenceNudgedTurn.current = s.turn;
+        showNudge("Take your time — lead with a concrete action, then why it works and how you would verify it.", "teal");
+      }
       if (tracks.some((t) => t.readyState === "ended")) lost();
       if (n === 75 && !s.started)
         status(
@@ -388,15 +427,34 @@ function Studio({
     room.on(RoomEvent.DataReceived, (bytes, participant, _, channel) => {
       if (channel !== topic || !participant) return;
       const m = JSON.parse(new TextDecoder().decode(bytes));
-      if (m.type === "HAND_APPROVED") raise(m);
+      if (m.type === "AGENT_TRACE") {
+        pushTrace(m.label || "Agent", m.detail, m.tone || "teal");
+      }
+      if (m.type === "COACHING_NUDGE" && m.text) {
+        showNudge(m.text, m.tone === "amber" ? "amber" : "teal");
+      }
+      if (m.type === "HAND_APPROVED") {
+        raise(m);
+        pushTrace(
+          `Hand approved · ${m.name}`,
+          `Q${m.due}${m.combined_score != null ? ` · ${Number(m.combined_score).toFixed(2)}/${Number(m.threshold ?? 0.8).toFixed(2)}` : ""}`,
+          "amber",
+        );
+      }
       if (m.type === "PANEL_ACTIVE_SPEAKER") {
         connect(true);
         s.started = true;
         s.turn = m.turn;
+        turnStartRef.current = Date.now();
         transcript("");
         setSettled(false);
         setPending("");
         speaker(m);
+        pushTrace(
+          m.is_intervention ? `Specialist · ${m.name}` : `Lead · ${m.name}`,
+          `Q${m.turn} live`,
+          m.is_intervention ? "amber" : "teal",
+        );
         status(
           m.is_intervention ? "Raised hand · Intervening" : "Primary speaker",
         );
@@ -404,9 +462,11 @@ function Studio({
       if (m.type === "TRANSCRIPT_UPDATE" && m.turn === s.turn) {
         transcript(m.text);
         setSettled(m.is_final);
+        if (m.text?.trim()) silenceNudgedTurn.current = s.turn;
       }
       if (m.type === "COMMAND_PENDING" && m.turn === s.turn) {
         setPending(m.action);
+        pushTrace("Command", `${m.action} on Q${m.turn}`, "slate");
         status(
           {
             SUBMIT: "Checking answer…",
@@ -421,13 +481,20 @@ function Studio({
         setPending("");
         status(m.message);
       }
-      if (m.type === "SUPERVISOR_NOTICE") status(m.message);
+      if (m.type === "SUPERVISOR_NOTICE") {
+        pushTrace("Supervisor", m.message, "amber");
+        status(m.message);
+      }
       if (m.type === "STATUS_UPDATE") {
         connect(true);
+        pushTrace("Phase", m.phase, "emerald");
         status(m.phase);
         if (m.phase === "Evaluating") close();
       }
-      if (m.type === "REPORT_READY") close();
+      if (m.type === "REPORT_READY") {
+        pushTrace("Report ready", "PDF & learning roadmap delivered", "emerald");
+        close();
+      }
     });
     (async () => {
       try {
@@ -451,8 +518,19 @@ function Studio({
       room.removeAllListeners();
     };
   }, []);
+  const totalQuota = info.panel.reduce((n, p) => n + p.quota, 0);
+  const pace = computePace(text, turnStartRef.current);
+  const orbState: OrbState =
+    finishing || pending
+      ? "thinking"
+      : speaking
+        ? "speaking"
+        : connected && !micMuted && !paused
+          ? "listening"
+          : "idle";
+  const roleTone = active.is_intervention ? "specialist" : "lead";
   return (
-    <main className="studio">
+    <main className="studio" data-role={roleTone}>
       <div className="spread controls">
         <span className="badge">
           LIVE · {Math.floor(seconds / 60)}:
@@ -460,8 +538,7 @@ function Studio({
         </span>
         <b>{notice}</b>
         <span>
-          Question {active.turn || "–"} /{" "}
-          {info.panel.reduce((n, p) => n + p.quota, 0)} + closing
+          Question {active.turn || "–"} / {totalQuota} + closing
         </span>
         <button
           className="danger"
@@ -481,6 +558,35 @@ function Studio({
           End interview
         </button>
       </div>
+      <MilestoneStepper
+        currentTurn={active.turn || 0}
+        totalQuota={totalQuota}
+        isIntervention={Boolean(active.is_intervention)}
+        connected={connected}
+        right={
+          <>
+            <PaceBadge {...pace} />
+            <AgentTraceHud
+              entries={traceLog}
+              open={traceOpen}
+              onToggle={() => setTraceOpen((v) => !v)}
+            />
+          </>
+        }
+      />
+      {traceOpen && (
+        <AgentTraceDrawer
+          entries={traceLog}
+          onClose={() => setTraceOpen(false)}
+        />
+      )}
+      {nudge && (
+        <CoachingNudge
+          text={nudge.text}
+          tone={nudge.tone}
+          onDismiss={() => setNudge(null)}
+        />
+      )}
       {finishing && (
         <div className="cover">
           <Preparing />
@@ -489,9 +595,39 @@ function Studio({
       {active.is_intervention && (
         <div className="coach row">
           <Hand />
-          AI Tutor Intervention: Reframing your answer for deeper technical
+          Specialist Intervention: Reframing your answer for deeper technical
           clarity…
         </div>
+      )}
+      {hand && active.turn === hand.due - 1 && (
+        <section
+          role="status"
+          style={{
+            marginBottom: 10,
+            padding: "12px 16px",
+            borderRadius: 12,
+            border: "1px solid #14b8a6",
+            background: "rgba(13, 148, 136, 0.14)",
+          }}
+        >
+          <div className="spread" style={{ gap: 10, flexWrap: "wrap" }}>
+            <b>
+              <Hand size={14} style={{ display: "inline", marginRight: 6 }} />
+              {hand.name} approved for Q{hand.due} ({hand.interview_mode === "guided" ? "Guided Demo" : "Adaptive · Live Gate"})
+            </b>
+            {hand.combined_score != null && (
+              <small>
+                Supervisor {Number(hand.supervisor_score ?? 0).toFixed(2)} ·{" "}
+                {hand.prism_probability != null
+                  ? `Prism ${Number(hand.prism_probability).toFixed(2)} · `
+                  : ""}
+                Combined {Number(hand.combined_score).toFixed(3)} · Threshold{" "}
+                {Number(hand.threshold ?? 0.8).toFixed(2)}
+              </small>
+            )}
+          </div>
+          {hand.reason && <p style={{ margin: "6px 0 0", fontSize: 13 }}>{hand.reason}</p>}
+        </section>
       )}
       <div className="row answer-controls">
         <button
@@ -565,7 +701,32 @@ function Studio({
       </div>
       <div className="console">
         <section>
-          <h4>Saaras v4 · Live transcript</h4>
+          <div className="spread" style={{ gap: 12, marginBottom: 8, flexWrap: "wrap" }}>
+            <h4 style={{ margin: 0 }}>Saaras v4 · Live transcript</h4>
+            <VoiceOrb
+              state={orbState}
+              tone={roleTone}
+              size="sm"
+              label={
+                orbState === "thinking"
+                  ? "Thinking…"
+                  : orbState === "speaking"
+                    ? active.is_intervention
+                      ? "Specialist speaking"
+                      : "Interviewer speaking"
+                    : orbState === "listening"
+                      ? "Listening to you"
+                      : "Standby"
+              }
+              sublabel={
+                active.is_intervention
+                  ? "Adaptive deep dive"
+                  : connected
+                    ? "Bulbul v4 + Saaras v4"
+                    : "Connecting"
+              }
+            />
+          </div>
           <p ref={transcriptBox}>
             {text ||
               "Speak to answer. Say “Repeat the question” or “Please clarify” for help."}

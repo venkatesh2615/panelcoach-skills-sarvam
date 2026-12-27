@@ -1,7 +1,10 @@
 class Chair:
-    def __init__(self, panel, demo=False):
+    THRESHOLD = 0.8
+
+    def __init__(self, panel, demo=False, mode=None):
         self.panel = panel
-        self.demo = demo
+        self.mode = mode if mode in ("adaptive", "guided") else ("guided" if demo else "adaptive")
+        self.demo = self.mode == "guided"
         self.used = {p['id']: 0 for p in panel}
         self.hands = dict(self.used)
         self.last_hand = False
@@ -21,10 +24,11 @@ class Chair:
         target = next((p for p in possible if p["id"] == decision.get("target")), None)
         if self.demo:
             target = target or min(possible, key=lambda p:self.hands[p["id"]])
-        elif not target or not decision.get("raise_hand") or decision["criticality"] < .8:
+        elif not target or not decision.get("raise_hand") or decision["criticality"] < self.THRESHOLD:
             return None
         item = dict(decision, target=target["id"], source_turn=source,
-                    topic=decision.get("topic") or ("Coach on a concrete example involving " + target.get("skills",target["id"])), demo_probe=self.demo)
+                    topic=decision.get("topic") or ("Coach on a concrete example involving " + target.get("skills",target["id"])),
+                    demo_probe=self.demo, interview_mode=self.mode, threshold=self.THRESHOLD)
         self.pending.append((current+1, item))
         return target
 
@@ -64,9 +68,11 @@ def reserve_question(person, history, intervention=None):
     source = intervention["source_turn"] if intervention else None
     skills = [s.strip() for s in person["skills"].split(",") if s.strip()] or [person["role"]]
     focus = skills[len(history) % len(skills)]
-    lead = {"en-IN": f"Thinking back to answer {source}, ", "hi-IN": f"उत्तर {source} के आधार पर, ",
-            "ta-IN": f"பதில் {source} அடிப்படையில், "}[person["lang"]] if source else ""
-    options = {
+    lang = person.get("lang", "en-IN")
+    lead_map = {"en-IN": f"Thinking back to answer {source}, ", "hi-IN": f"उत्तर {source} के आधार पर, ",
+                "ta-IN": f"பதில் {source} அடிப்படையில், "}
+    lead = lead_map.get(lang, lead_map["en-IN"]) if source else ""
+    options_map = {
         "en-IN": ["how would you measure success", "which assumption would you test first",
                   "what would make you change your approach", "which alternative would you reject",
                   "how would you explain the trade-off to a teammate", "which risk would you address first",
@@ -78,13 +84,14 @@ def reserve_question(person, history, intervention=None):
                   "எப்போது அணுகுமுறையை மாற்றுவீர்கள்", "எந்த மாற்றைத் தவிர்ப்பீர்கள்",
                   "குழுவிற்கு எப்படி விளக்குவீர்கள்", "முதல் ஆபத்து என்ன",
                   "தோல்வியிலிருந்து எப்படி மீள்வீர்கள்", "என்ன ஆதாரம் வழங்குவீர்கள்"]
-    }[person["lang"]]
+    }
+    options = options_map.get(lang, options_map["en-IN"])
     previous = " ".join(q.casefold() for t in history for q in
                         [t["question"], *t.get("clarifications", [])])
     # Never count a new hand-off prefix as evidence of a new question.
     for skill in dict.fromkeys([focus, *skills, person["role"]]):
         for probe in sorted(options, key=lambda s: previous.count(s.casefold())):
-            q = f"in {skill}, {probe}?" if person["lang"]=="en-IN" else f"{skill} — {probe}?"
+            q = f"in {skill}, {probe}?" if lang not in ("hi-IN", "ta-IN") else f"{skill} — {probe}?"
             if q.casefold() not in previous:
                 text = lead + q
                 return text[0].upper()+text[1:]

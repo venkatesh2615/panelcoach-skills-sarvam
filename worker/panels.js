@@ -297,28 +297,51 @@ export async function panels(db) {
   const overrides = new Map(
     results.map((row) => [row.id, JSON.parse(row.settings)]),
   );
-  return defaults.map((item) => {
+  const builtInIds = new Set(defaults.map((d) => d.id));
+  const merged = defaults.map((item) => {
     const saved = overrides.get(item.id);
     if (!saved) return item;
     // Upgrade an unchanged original description while preserving admin edits.
     const original = roles.find(([id]) => id === item.id)[2];
     return saved.jd === original ? { ...saved, jd: item.jd } : saved;
   });
+  for (const [id, saved] of overrides.entries()) {
+    if (!builtInIds.has(id) && saved && typeof saved === "object") {
+      merged.push(saved);
+    }
+  }
+  return merged;
 }
 
 export function configure(input) {
-  const item = defaults.find((p) => p.id === input?.id);
-  if (!item || typeof input.enabled !== "boolean") return null;
+  const existing = defaults.find((p) => p.id === input?.id);
+  const isCustomId =
+    !existing &&
+    typeof input?.id === "string" &&
+    /^[a-z0-9][a-z0-9-]{1,48}$/.test(input.id);
+  if ((!existing && !isCustomId) || typeof input.enabled !== "boolean")
+    return null;
+  const base = existing || {
+    id: input.id,
+    anchors,
+    panel: sample.slice(0, 3).map((p) => ({ ...p })),
+    rubric: [
+      ["Technical depth", 35],
+      ["System design", 30],
+      ["Problem solving", 20],
+      ["Communication clarity", 15],
+    ],
+  };
   const clean = (text, max) =>
     typeof text === "string" && text.length <= max ? text.trim() : "";
-  const jd = clean(input.jd, 5000);
+  const jd = clean(input.jd, 12000);
   const title = clean(input.title, 100);
-  const panel = item.panel.map((p, i) => ({
+  const panel = base.panel.map((p, i) => ({
     ...p,
     role: clean(input.panel?.[i]?.role, 90),
     skills: clean(input.panel?.[i]?.skills, 240),
   }));
-  const rubric = item.rubric.map((_, i) => [
+  const rubric = base.rubric.map((_, i) => [
     clean(input.rubric?.[i]?.[0], 90),
     input.rubric?.[i]?.[1],
   ]);
@@ -330,5 +353,14 @@ export function configure(input) {
     rubric.reduce((sum, [, w]) => sum + w, 0) !== 100
   )
     return null;
-  return { ...item, enabled: input.enabled, title, jd, panel, rubric };
+  const jdDocName = clean(input.jdDocName, 140);
+  return {
+    ...base,
+    enabled: input.enabled,
+    title,
+    jd,
+    ...(jdDocName ? { jdDocName } : {}),
+    panel,
+    rubric,
+  };
 }

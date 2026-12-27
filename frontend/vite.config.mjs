@@ -1,6 +1,17 @@
 import { defineConfig } from "vite";
 export default defineConfig({
   server: { proxy: { "/api": "http://localhost:8787" } },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom"],
+          "livekit-vendor": ["livekit-client", "@livekit/components-react"],
+          "icons-vendor": ["lucide-react"],
+        },
+      },
+    },
+  },
   plugins: [{
     name: "panelcoach-browser-routes",
     configureServer(server) {

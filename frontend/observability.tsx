@@ -20,6 +20,10 @@ const label = (s: string) =>
     planner: "Interview plan",
     delivered: "Report saved",
     recommendation: "Supervisor decision",
+    guardrail: "Guardrail check",
+    verification: "Gemma 4 audit",
+    jd_grounding: "JD semantic match",
+    dictate: "Dictate cleanup",
   })[s] || s[0].toUpperCase() + s.slice(1);
 function units(e: any) {
   if (e.probability != null)

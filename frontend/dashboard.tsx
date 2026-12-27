@@ -1,4 +1,4 @@
-import {StudioStats} from "./studio"
+import { StudioStats } from "./studio";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -7,9 +7,14 @@ import {
   IndianRupee,
   ArrowRight,
   Plus,
+  Download,
+  BarChart3,
+  Table2,
+  Search,
 } from "lucide-react";
 import { api } from "./shared";
 import { money } from "./observability";
+
 type Entry = {
   id: string;
   scheduled: number;
@@ -22,12 +27,14 @@ type Entry = {
   score: number | null;
   demo?: boolean;
 };
+
 export const sessionType = (x: Entry) =>
   x.demo
     ? "Self"
     : x.demo == null && x.name === "Guest learner"
       ? "Legacy demo"
       : "Assigned";
+
 export async function historyRows() {
   const rows: Entry[] = [];
   let route = "admin/interviews";
@@ -45,23 +52,26 @@ export async function historyRows() {
     route = next;
   }
 }
+
 function localDay(ms: number) {
   const d = new Date(ms);
   return new Date(ms - d.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 10);
 }
-const status = (x: Entry) =>
+
+const statusOf = (x: Entry) =>
   x.status === "Live" && x.started && Date.now() - x.started > 10800000
     ? "Incomplete"
     : x.status === "Scheduled" && Date.now() - x.scheduled > 900000
       ? "Expired"
       : x.status;
-function Bars({ title, items, base, color }) {
+
+function Bars({ title, items, base, color }: any) {
   return (
     <section>
-      <h3>{title}</h3>
-      {items.map(([label, n]) => (
+      <h3 style={{ margin: "0 0 8px" }}>{title}</h3>
+      {items.map(([label, n]: any) => (
         <div className="graph" key={label}>
           <span>{label}</span>
           <i>
@@ -78,21 +88,37 @@ function Bars({ title, items, base, color }) {
     </section>
   );
 }
+
 const defaults = { q: "", type: "", status: "", from: "", to: "", page: 0 };
-export function Dashboard({ data }: { data: Entry[] }) {
+
+function csvEscape(v: any) {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function Dashboard({
+  data,
+  onNavigate,
+}: {
+  data: Entry[];
+  onNavigate?: (to: string) => void;
+}) {
   const [f, set] = useState({ ...defaults, ...history.state?.review });
-  function update(change) {
+  const [view, setView] = useState<"records" | "analytics">("records");
+
+  function update(change: any) {
     const next = { ...f, page: 0, ...change };
     history.replaceState({ ...history.state, review: next }, "");
     set(next);
   }
   function field(k: string) {
-    return { value: f[k], onChange: (e) => update({ [k]: e.target.value }) };
+    return { value: f[k], onChange: (e: any) => update({ [k]: e.target.value }) };
   }
+
   const rows = data.filter(
     (x) =>
       (!f.type || sessionType(x) === f.type) &&
-      (!f.status || status(x) === f.status) &&
+      (!f.status || statusOf(x) === f.status) &&
       (!f.from || localDay(x.scheduled) >= f.from) &&
       (!f.to || localDay(x.scheduled) <= f.to) &&
       [x.name, x.email, x.title]
@@ -100,6 +126,7 @@ export function Dashboard({ data }: { data: Entry[] }) {
         .toLowerCase()
         .includes(f.q.trim().toLowerCase()),
   );
+
   const scores = rows.flatMap((x) => (x.score == null ? [] : [x.score]));
   const priced = rows.filter((x) => x.inr != null);
   const counts = (fn: (x: Entry) => string) => {
@@ -109,6 +136,7 @@ export function Dashboard({ data }: { data: Entry[] }) {
   };
   const n = rows.length,
     done = rows.filter((x) => x.status === "Completed").length;
+
   const cards = [
     [
       CalendarDays,
@@ -120,7 +148,7 @@ export function Dashboard({ data }: { data: Entry[] }) {
       CheckCircle2,
       "Completed",
       done,
-      n ? Math.round((done * 100) / n) + "% of interviews" : "No sessions",
+      n ? Math.round((done * 100) / n) + "% completion" : "No sessions",
     ],
     [
       Target,
@@ -128,186 +156,278 @@ export function Dashboard({ data }: { data: Entry[] }) {
       scores.length
         ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)
         : "—",
-      scores.length + " rated · out of 100",
+      scores.length + " rated · /100",
     ],
     [
       IndianRupee,
-      "Estimated cost",
+      "Est. cost",
       priced.length
-        ? "₹" + priced.reduce((a, x) => a + x.inr, 0).toFixed(2)
+        ? "₹" + priced.reduce((a, x) => a + (x.inr || 0), 0).toFixed(2)
         : "—",
-      priced.length + " with usage · pre-tax",
+      priced.length + " metered · pre-tax",
     ],
   ] as const;
-  const pages = Math.max(1, Math.ceil(n / 10)),
+
+  const pages = Math.max(1, Math.ceil(n / 12)),
     page = Math.min(f.page, pages - 1);
+
+  function exportCsv() {
+    const head = ["Candidate", "Email", "Role", "Type", "Scheduled", "Status", "Score", "EstINR"];
+    const body = rows.map((x) => [
+      x.name,
+      x.email || "",
+      x.title,
+      sessionType(x),
+      new Date(x.scheduled).toISOString(),
+      statusOf(x),
+      x.score ?? "",
+      x.inr ?? "",
+    ]);
+    const csv = [head, ...body].map((r) => r.map(csvEscape).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "panelcoach-interviews.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
   return (
     <main className="reviews">
-      <div className="spread">
-        <h1>Reviews & audits</h1>
-        <a className="button create" href="/admin/interviews/new">
-          <Plus />
-          New interview
-        </a>
-      </div>
-      <StudioStats/>
-      <div className="filters">
-        <label>
-          Find an interview
-          <input
-            type="search"
-            placeholder="Name, email or role"
-            {...field("q")}
-          />
-        </label>
-        <label>
-          From
-          <input type="date" max={f.to} {...field("from")} />
-        </label>
-        <label>
-          Through
-          <input type="date" min={f.from} {...field("to")} />
-        </label>
-        <label>
-          Type
-          <select {...field("type")}>
+      <div className="admPaneHeader">
+        <div className="admTitleRow">
+          <div>
+            <h1>Reviews & audits</h1>
+            <p>
+              Inspect interview evidence, rubric scores, recordings, and live Sarvam model telemetry.
+            </p>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <div className="admSegTabs">
+              <button
+                type="button"
+                aria-pressed={view === "records"}
+                onClick={() => setView("records")}
+              >
+                <Table2 size={13} /> Records ({n})
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === "analytics"}
+                onClick={() => setView("analytics")}
+              >
+                <BarChart3 size={13} /> Analytics
+              </button>
+            </div>
+            <button type="button" className="admBtn" onClick={exportCsv} disabled={!n}>
+              <Download size={14} /> CSV
+            </button>
+            <a
+              className="button primary admBtn"
+              href="/admin/interviews/new"
+              onClick={(e) => {
+                if (!onNavigate) return;
+                e.preventDefault();
+                onNavigate("/admin/interviews/new");
+              }}
+            >
+              <Plus size={14} /> New interview
+            </a>
+          </div>
+        </div>
+
+        <div className="admKpiStrip">
+          {cards.map(([Icon, k, v, h]) => (
+            <div className="admKpiCard" key={k}>
+              <div className="row">
+                <Icon />
+                {k}
+              </div>
+              <strong>{v}</strong>
+              <small>{h}</small>
+            </div>
+          ))}
+        </div>
+
+        <div className="admCompactFilters">
+          <div className="admSearchBox" style={{ minWidth: 0 }}>
+            <Search />
+            <input
+              type="search"
+              placeholder="Name, email or role…"
+              {...field("q")}
+            />
+          </div>
+          <input type="date" aria-label="From date" max={f.to} {...field("from")} />
+          <input type="date" aria-label="Through date" min={f.from} {...field("to")} />
+          <select aria-label="Type" {...field("type")}>
             <option value="">All types</option>
             {["Self", "Assigned", "Legacy demo"].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
-        </label>
-        <label>
-          Status
-          <select {...field("status")}>
+          <select aria-label="Status" {...field("status")}>
             <option value="">All statuses</option>
-            {["Completed", "Live", "Scheduled", "Incomplete", "Expired"].map(
-              (x) => (
-                <option key={x}>{x}</option>
-              ),
-            )}
+            {["Completed", "Live", "Scheduled", "Incomplete", "Expired"].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
           </select>
-        </label>
-        <button onClick={() => update(defaults)}>Reset</button>
-      </div>
-      <small>
-        Dates include the full scheduled day in{" "}
-        {Intl.DateTimeFormat().resolvedOptions().timeZone}.
-      </small>
-      <div className="stats">
-        {cards.map(([Icon, k, v, h]) => (
-          <section key={k}>
-            <div className="row">
-              <Icon />
-              {k}
-            </div>
-            <strong>{v}</strong>
-            <small>{h}</small>
-          </section>
-        ))}
-      </div>
-      {n > 0 && (
-        <div className="charts">
-          <Bars
-            title="Top roles"
-            items={counts((x) => x.title).slice(0, 4)}
-            base={n}
-            color="#645bc7"
-          />
-          <Bars
-            title="Interview status"
-            items={counts(status)}
-            base={n}
-            color="#129883"
-          />
+          <button
+            type="button"
+            className="admBtn"
+            onClick={() => update(defaults)}
+          >
+            Reset
+          </button>
         </div>
-      )}
-      <section className="ledger">
-        <h3 aria-live="polite">Interview records · {n}</h3>
-        {!n ? (
-          <p>
-            {f.to && f.from > f.to
-              ? "Choose an end date on or after the start date."
-              : "No interviews match these filters."}
-          </p>
+      </div>
+
+      <div className="admScrollBody" style={{ display: "flex", flexDirection: "column" }}>
+        {view === "analytics" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <StudioStats />
+            {n > 0 ? (
+              <div className="charts">
+                <Bars
+                  title="Top roles"
+                  items={counts((x) => x.title).slice(0, 6)}
+                  base={n}
+                  color="#4f46e5"
+                />
+                <Bars
+                  title="Interview status"
+                  items={counts(statusOf)}
+                  base={n}
+                  color="#0d9488"
+                />
+              </div>
+            ) : (
+              <div className="admEmpty">No interviews match these filters.</div>
+            )}
+          </div>
         ) : (
-          <>
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Candidate",
-                    "Role",
-                    "Scheduled",
-                    "Status",
-                    "Score",
-                    "Est. cost",
-                    "",
-                  ].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(page * 10, page * 10 + 10).map((x) => (
-                  <tr key={x.id}>
-                    <td>
-                      <a href={"/admin/interviews/" + x.id + "/review"}>
-                        {x.name}
-                      </a>
-                      <small>{x.email}</small>
-                    </td>
-                    <td>
-                      {x.title}
-                      <small>{sessionType(x)}</small>
-                    </td>
-                    <td>
-                      {new Date(x.scheduled).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
+          <div className="admLedgerCard">
+            {!n ? (
+              <div style={{ padding: 36, textAlign: "center" }}>
+                <p>
+                  {f.to && f.from > f.to
+                    ? "Choose an end date on or after the start date."
+                    : "No interviews match these filters."}
+                </p>
+                <button onClick={() => update(defaults)}>Reset filters</button>
+              </div>
+            ) : (
+              <>
+                <div className="admTableWrap">
+                  <table className="admTable">
+                    <thead>
+                      <tr>
+                        <th>Candidate</th>
+                        <th>Role</th>
+                        <th>Scheduled</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Est. cost</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.slice(page * 12, page * 12 + 12).map((x) => {
+                        const st = statusOf(x);
+                        const href = "/admin/interviews/" + x.id + "/review";
+                        return (
+                          <tr key={x.id}>
+                            <td>
+                              <a
+                                className="rowLink"
+                                href={href}
+                                onClick={(e) => {
+                                  if (!onNavigate) return;
+                                  e.preventDefault();
+                                  onNavigate(href);
+                                }}
+                              >
+                                {x.name}
+                              </a>
+                              <small>{x.email || "—"}</small>
+                            </td>
+                            <td>
+                              {x.title}
+                              <small>{sessionType(x)}</small>
+                            </td>
+                            <td>
+                              {new Date(x.scheduled).toLocaleDateString(undefined, {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                              <small>
+                                {new Date(x.scheduled).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </small>
+                            </td>
+                            <td>
+                              <span
+                                className={
+                                  "admPill " +
+                                  (st === "Completed"
+                                    ? "teal"
+                                    : st === "Live"
+                                      ? "indigo"
+                                      : st === "Expired" || st === "Incomplete"
+                                        ? "amber"
+                                        : "")
+                                }
+                              >
+                                {st}
+                              </span>
+                            </td>
+                            <td style={{ fontVariantNumeric: "tabular-nums" }}>
+                              {x.score == null ? "—" : x.score + "/100"}
+                            </td>
+                            <td style={{ fontVariantNumeric: "tabular-nums" }}>
+                              {x.inr == null ? "—" : money(x.inr)}
+                            </td>
+                            <td>
+                              <ArrowRight size={14} color="#64748b" />
+                            </td>
+                          </tr>
+                        );
                       })}
-                      <small>
-                        {new Date(x.scheduled).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </small>
-                    </td>
-                    <td>
-                      <span className={"badge " + status(x)}>{status(x)}</span>
-                    </td>
-                    <td data-label="Score">
-                      {x.score == null ? "—" : x.score + "/100"}
-                    </td>
-                    <td data-label="Est. cost">
-                      {x.inr == null ? "—" : money(x.inr)}
-                    </td>
-                    <td>
-                      <ArrowRight size={16} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="spread">
-              <button
-                disabled={!page}
-                onClick={() => update({ page: page - 1 })}
-              >
-                Previous
-              </button>
-              Page {page + 1} of {pages}
-              <button
-                disabled={page + 1 >= pages}
-                onClick={() => update({ page: page + 1 })}
-              >
-                Next
-              </button>
-            </div>
-          </>
+                    </tbody>
+                  </table>
+                </div>
+                <div className="admTableFooter">
+                  <span>
+                    Showing {page * 12 + 1}–{Math.min(n, page * 12 + 12)} of {n} ·{" "}
+                    {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                  </span>
+                  <div className="row" style={{ gap: 6 }}>
+                    <button
+                      className="admChipBtn"
+                      disabled={!page}
+                      onClick={() => update({ page: page - 1 })}
+                    >
+                      Previous
+                    </button>
+                    <span>
+                      Page {page + 1} / {pages}
+                    </span>
+                    <button
+                      className="admChipBtn"
+                      disabled={page + 1 >= pages}
+                      onClick={() => update({ page: page + 1 })}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         )}
-      </section>
+      </div>
     </main>
   );
 }

@@ -28,8 +28,27 @@ class Roadmap(FPDF):
             self.add_font(self.family, fname=regular[0])
             self.add_font(self.family, style="B", fname=bold[0] if bold else regular[0])
             fallback = []
-            for script in ("Tamil", "Devanagari","Telugu","Malayalam","Kannada"):
-                fonts = list(root.rglob("NotoSans" + script + "-Regular.ttf"))
+            # Cover all 22 scheduled Indian languages' script families (plus Arabic/Naskh for Urdu, Kashmiri, Sindhi).
+            script_fonts = [
+                ("Tamil", ["NotoSansTamil-Regular.ttf"]),
+                ("Devanagari", ["NotoSansDevanagari-Regular.ttf"]),
+                ("Telugu", ["NotoSansTelugu-Regular.ttf"]),
+                ("Malayalam", ["NotoSansMalayalam-Regular.ttf"]),
+                ("Kannada", ["NotoSansKannada-Regular.ttf"]),
+                ("Bengali", ["NotoSansBengali-Regular.ttf"]),
+                ("Gujarati", ["NotoSansGujarati-Regular.ttf"]),
+                ("Gurmukhi", ["NotoSansGurmukhi-Regular.ttf"]),
+                ("Oriya", ["NotoSansOriya-Regular.ttf"]),
+                ("MeeteiMayek", ["NotoSansMeeteiMayek-Regular.ttf"]),
+                ("OlChiki", ["NotoSansOlChiki-Regular.ttf"]),
+                ("Arabic", ["NotoNaskhArabic-Regular.ttf", "NotoSansArabic-Regular.ttf"]),
+            ]
+            for script, filenames in script_fonts:
+                fonts = []
+                for fname in filenames:
+                    fonts = list(root.rglob(fname))
+                    if fonts:
+                        break
                 if fonts:
                     self.add_font(script, fname=fonts[0])
                     fallback.append(script)
@@ -180,6 +199,16 @@ def render(title, name, report, previews=None):
     p.text_block("Scoring anchors", 12, True, INK)
     for i, anchor in enumerate(report["anchors"],1):
         p.text_block(f"{i}    {anchor}", 9, gap=1)
+    opinion = report.get("secondOpinion")
+    citations = (report.get("jdCitations") or {}).get("matches") or []
+    if opinion or citations:
+        lines = []
+        if opinion:
+            verdict = "agrees" if opinion.get("agrees") else "flagged for review"
+            lines.append(f"Gemma 4 audit (Q{opinion.get('turn')}): {verdict} ({round(float(opinion.get('confidence', 0))*100)}%) — {opinion.get('note','')}")
+        for m in citations[:3]:
+            lines.append(f"JD match [{round(float(m.get('similarity', 0))*100)}%]: {m.get('clause','')}")
+        p.card("PROVENANCE   /   TOKEN FACTORY", "Second-Opinion Audit & JD Clause Citations", "\n".join(lines))
     p.add_page()
     if references:
         p.set_link(jump, page=p.page_no(), y=0)
@@ -207,8 +236,9 @@ def render(title, name, report, previews=None):
         p.card(f"PRIORITY   {i:02d}"+evidence, item["skill"], body, (230, 248, 241))
     p.add_page()
     p.heading("04    /    PRACTICE", "7-Day Deliberate Practice Plan")
+    tdrills = report.get("translatedDrills") or []
     for i, task in enumerate(report["drills"],1):
-        local = report.get("translatedDrills",[""]*7)[i-1]
+        local = tdrills[i-1] if i-1 < len(tdrills) else ""
         p.card(f"DAY   {i:02d}", "", task+("\n"+local if local else ""), (230, 248, 241) if i==7 else PAPER)
     if report["turns"]:
         p.add_page()

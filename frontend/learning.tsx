@@ -107,6 +107,29 @@ export function Breakdown({ r }) {
           weight assessed
         </p>
       )}
+      {(r.secondOpinion || r.jdCitations?.matches?.length > 0) && (
+        <details style={{ marginBottom: 14 }}>
+          <summary>
+            Evidence grounding &amp; second-opinion audit
+            {r.secondOpinion ? ` · Gemma 4 ${r.secondOpinion.agrees ? "agrees" : "flagged review"} (${Math.round((r.secondOpinion.confidence || 0) * 100)}%)` : ""}
+          </summary>
+          {r.secondOpinion && (
+            <p>
+              <b>Gemma 4 audit (Q{r.secondOpinion.turn}):</b> {r.secondOpinion.note}
+            </p>
+          )}
+          {r.jdCitations?.matches?.length > 0 && (
+            <div>
+              <small>Closest job-description clauses (embeddinggemma-2 · Q{r.jdCitations.turn})</small>
+              {r.jdCitations.matches.map((m, idx) => (
+                <p key={idx}>
+                  <b>[{Math.round((m.similarity || 0) * 100)}% match]</b> {m.clause}
+                </p>
+              ))}
+            </div>
+          )}
+        </details>
+      )}
       <References r={r} />
       {r.skills.map(([label, value], i) => (
         <div key={i} className="measure">

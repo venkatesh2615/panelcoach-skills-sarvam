@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Room, RoomEvent, Track } from "livekit-client";
-import { AudioLines, Mic, MicOff, PhoneOff } from "lucide-react";
+import { AudioLines, GitBranch, Mic, MicOff, PhoneOff } from "lucide-react";
 import { api } from "./shared";
+import { VoiceOrb, type OrbState } from "./VoiceHud";
+import { TeachingDiagrams } from "./TeachingDiagrams";
 
 export function LiveTutor({ config, onClose, onAssessment }) {
   const [status, setStatus] = useState("Connecting…");
   const [muted, setMuted] = useState(false);
+  const [speakerState, setSpeakerState] = useState<OrbState>("idle");
+  const [showBoard, setShowBoard] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
   const roomRef = useRef<Room | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  const level = useRef<HTMLButtonElement>(null);
   const learnerName = config.name?.trim() || "You";
   const learnerInitials = learnerName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   async function toggleMute() {
@@ -93,14 +96,14 @@ export function LiveTutor({ config, onClose, onAssessment }) {
     room.on(RoomEvent.ActiveSpeakersChanged, speakers => {
       const speaker = speakers[0];
       setStatus(speaker ? speaker.isLocal ? "Listening to you" : "Tutor speaking" : "Listening");
-      level.current?.style.setProperty("--volume", String(1 + (speaker?.audioLevel || 0) * .35));
+      setSpeakerState(speaker ? (speaker.isLocal ? "listening" : "speaking") : "listening");
     });
     room.on(RoomEvent.DataReceived, (bytes, from, _, topic) => {
       if (!from?.isAgent || topic!=="tutor") return;
       const m = JSON.parse(new TextDecoder().decode(bytes));
       if (m.type === "transcript") setMessages(old => mergeTranscript(old, m, "agent"));
-      if (m.type === "ready") { clearTimeout(timeout); setStatus("Listening"); }
-      if (m.type === "ended") fail("Session complete");
+      if (m.type === "ready") { clearTimeout(timeout); setStatus("Listening"); setSpeakerState("listening"); }
+      if (m.type === "ended") { setSpeakerState("idle"); fail("Session complete"); }
       if (["card","assessment","resources"].includes(m.type)) {
         setMessages(old=>[...old,{...m,id:crypto.randomUUID(),who:"Tutor"}]);
         if(m.type==="assessment") onAssessment(m);
@@ -120,7 +123,18 @@ export function LiveTutor({ config, onClose, onAssessment }) {
   useEffect(() => {
     end.current?.scrollIntoView({block:"nearest"});
   }, [messages]);
-  return <><div className="thread liveThread" role="log" aria-label="Live coaching conversation">
+  const orbState: OrbState = status.startsWith("Connecting") || status.startsWith("Waiting")
+    ? "thinking"
+    : status === "Call ended" || status === "Session complete" || muted
+      ? "idle"
+      : speakerState;
+  const initialDiagram = /sql|order|dedup/i.test(config.skill || "")
+    ? "sql"
+    : /api|idempot|pay|retry/i.test(config.skill || "")
+      ? "idempotency"
+      : "failover";
+  return <div className="liveTutorShell" data-role="tutor" style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }}>
+    <div className="thread liveThread" role="log" aria-label="Live coaching conversation">
     {messages.map(m=><div key={m.id} className={"message "+(m.who==="You"?"mine user":"tutor")}>
       <div className="speakerMeta">
         <span className="speakerAvatar" aria-hidden>{m.who === "You" ? learnerInitials : <AudioLines size={15} />}</span>
@@ -129,11 +143,28 @@ export function LiveTutor({ config, onClose, onAssessment }) {
       <div>{m.text || m.title || m.lesson}</div>{m.points?.map((p,i)=><p key={i}>{p}</p>)}{m.code && <pre>{m.code}</pre>}
       {m.links?.map(l=><p key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
       {m.type==="assessment" && <strong>{m.score}% · Teach-back</strong>}</div>)}<div ref={end}/></div>
-    <div className="liveControls"><button ref={level} className="liveOrb" onClick={onClose} aria-label="End live voice session"><AudioLines/></button>
-    <span role="status">{muted ? "Mic muted" : status}</span>
-    <button type="button" aria-pressed={muted} disabled={status.startsWith("Connecting") || status === "Call ended" || status === "Session complete"} onClick={toggleMute}>
-      {muted ? <MicOff size={16}/> : <Mic size={16}/>}{muted ? "Unmute" : "Mute"}
-    </button>
-    <button onClick={onClose}><PhoneOff size={16}/> End voice</button></div></>;
+    {showBoard && (
+      <div className="liveDiagramDrawer">
+        <TeachingDiagrams initial={initialDiagram} compact />
+      </div>
+    )}
+    <div className="liveControls">
+      <VoiceOrb
+        state={orbState}
+        tone="tutor"
+        size="sm"
+        onClick={onClose}
+        ariaLabel="End live voice session"
+      />
+      <span role="status">{muted ? "Mic muted" : status}</span>
+      <button type="button" aria-pressed={showBoard} onClick={() => setShowBoard((v) => !v)}>
+        <GitBranch size={15}/>{showBoard ? "Hide diagram" : "Draw it"}
+      </button>
+      <button type="button" aria-pressed={muted} disabled={status.startsWith("Connecting") || status === "Call ended" || status === "Session complete"} onClick={toggleMute}>
+        {muted ? <MicOff size={16}/> : <Mic size={16}/>}{muted ? "Unmute" : "Mute"}
+      </button>
+      <button onClick={onClose}><PhoneOff size={16}/> End voice</button>
+    </div>
+  </div>;
 }
 

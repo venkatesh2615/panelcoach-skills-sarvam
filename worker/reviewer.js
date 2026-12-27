@@ -5,7 +5,7 @@ import { price } from "./cost.js";
 const json = (x) => Response.json(x);
 const hidden = "Private candidate information";
 const stages = new Set(
-  "planner supervisor primary intervention handback recognition synthesis evaluator review screen prism resource_search translation delivered recommendation document_parse clarification".split(
+  "planner supervisor primary intervention handback recognition synthesis evaluator review screen prism resource_search translation delivered recommendation document_parse clarification guardrail verification jd_grounding dictate".split(
     " ",
   ),
 );
@@ -25,6 +25,9 @@ function metrics(event, i) {
       "sarvam-prism",
       "sarvam-translate:v1",
       "Document AI",
+      "gemma4",
+      "embeddinggemma-2",
+      "dictate-v1",
     ].includes(event.model)
   ) {
     row.model = event.model;

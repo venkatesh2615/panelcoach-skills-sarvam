@@ -8,9 +8,9 @@ def help_request(text):
     # Match standalone requests only. Technical answers can contain "repeat".
     phrase = re.sub(r"^(?:(?:sorry|please|pls|hey|um|uh|can you|could you|would you) )+", "", phrase)
     phrase = re.sub(r"(?: (?:please|pls|again|once more|one more time))+$", "", phrase)
-    if re.fullmatch(r"(?:repeat|say|ask|read)(?: (?:that|it|question|the question|your question|the last question|this question))?|i (?:didnt|did not|couldnt) (?:hear|catch) (?:it|that|question|the question)", phrase):
+    if re.fullmatch(r"(?:repeat|say|ask|read)(?: (?:that|it|question|the question|your question|the last question|this question))?|i (?:didnt|did not|couldnt) (?:hear|catch) (?:it|that|question|the question)|phir se bolo|dobara bolo|marupadiyum sollunga", phrase):
         return "REPEAT"
-    if re.fullmatch(r"(?:clarify|rephrase|simplify|explain)(?: (?:it|that|question|the question|your question|this question))?|i (?:dont|didnt|do not|did not|couldnt) understand(?: (?:it|that|question|the question|your question|this question))?|what do you mean|im confused", phrase):
+    if re.fullmatch(r"(?:clarify|rephrase|simplify|explain)(?: (?:it|that|question|the question|your question|this question))?|i (?:dont|didnt|do not|did not|couldnt) understand(?: (?:it|that|question|the question|your question|this question))?|what do you mean|im confused|dheere bolo|ruko|stop|pause", phrase):
         return "CLARIFY"
     return None
 

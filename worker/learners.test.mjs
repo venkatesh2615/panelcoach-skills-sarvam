@@ -216,8 +216,10 @@ test("Google roles, shared panel edits, live metrics, redaction and immediate cl
     200,
   );
   assert.equal((await get("panels"))[0].title, "Private draft");
-  assert.equal((await get("panels", b))[0].title, "Private draft");
-  assert.equal((await get("panels", ""))[0].title, "Private draft");
+  assert.notEqual((await get("panels", b))[0].title, "Private draft");
+  assert.notEqual((await get("panels", ""))[0].title, "Private draft");
+  assert.equal((await write("personas/delete", { id: "custom" })).status, 403);
+  assert.equal((await write("parse", {})).status, 403);
   assert.equal((await request("admin/panels","",role)).status,403);
   db.prepare(
     "insert into interviews(id,scheduled,config,report) values(?,?,?,?)",

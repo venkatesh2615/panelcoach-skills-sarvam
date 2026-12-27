@@ -64,7 +64,9 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
   }
   const key = e.SARVAM_API_KEY;
   if (req.headers.get("content-type")?.includes("multipart/form-data")) {
-    const file = (await req.formData()).get("file");
+    const incoming = await req.formData();
+    const file = incoming.get("file");
+    const useDictate = incoming.get("mode") === "dictate";
     check(
       file instanceof File &&
         file.type.startsWith("audio/") &&
@@ -72,13 +74,43 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
       "Invalid clip",
       400,
     );
+    if (useDictate) {
+      const rawLang = String(incoming.get("lang") || "auto");
+      const langCode = rawLang === "od-IN" ? "or-IN" : languages.includes(rawLang) ? rawLang : "auto";
+      const form = new FormData();
+      form.set("file", file);
+      form.set("model", "dictate-v1");
+      form.set("mode", "transcribe");
+      form.set("language_code", langCode);
+      const skillVocab = String(incoming.get("skill") || "").trim();
+      if (skillVocab) {
+        form.set("vocabulary", JSON.stringify([skillVocab.slice(0, 80)]));
+      }
+      try {
+        const res = await sarvam(key, "v2/dictate", form);
+        await bump("studio:dictate");
+        return {
+          transcript: (res.text || res.transcript || "").trim(),
+          rawTranscript: (res.transcript || "").trim(),
+          model: res.model || "dictate-v1",
+        };
+      } catch {
+        const fb = new FormData();
+        fb.set("file", file);
+        fb.set("model", "saaras:v4");
+        fb.set("mode", "transcribe");
+        const { transcript } = await sarvam(key, "speech-to-text", fb);
+        await bump("studio:dictation");
+        return { transcript, model: "saaras:v4", fallbackFrom: "dictate-v1" };
+      }
+    }
     const form = new FormData();
     form.set("file", file);
     form.set("model", "saaras:v4");
     form.set("mode", "transcribe");
     const { transcript } = await sarvam(key, "speech-to-text", form);
     await bump("studio:dictation");
-    return { transcript };
+    return { transcript, model: "saaras:v4" };
   }
   const data = await req.json();
   const { lang, action, skill, question, answer } = data;

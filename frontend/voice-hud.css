@@ -1,0 +1,459 @@
+/* Quad-State Voice Visualizer, Ambient Role-Shift, Agent Trace HUD, Coaching Nudge, Milestone Stepper & SVG Whiteboard */
+
+.studio[data-role="lead"] {
+  --role-accent: #14b8a6;
+  --role-glow: rgba(20, 184, 166, 0.22);
+  --role-soft: rgba(13, 148, 136, 0.12);
+}
+.studio[data-role="specialist"] {
+  --role-accent: #f59e0b;
+  --role-glow: rgba(245, 158, 11, 0.26);
+  --role-soft: rgba(245, 158, 11, 0.12);
+}
+.liveTutorShell[data-role="tutor"],
+.coachApp[data-role="tutor"] {
+  --role-accent: #10b981;
+  --role-glow: rgba(16, 185, 129, 0.24);
+  --role-soft: rgba(16, 185, 129, 0.12);
+}
+
+.studio {
+  position: relative;
+  border-top: 2px solid var(--role-accent, #14b8a6);
+  box-shadow: inset 0 18px 48px -30px var(--role-glow, rgba(20, 184, 166, 0.22));
+  transition: border-color 0.45s ease, box-shadow 0.45s ease;
+}
+
+.studio[data-role="specialist"] .panel.active {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 14px 36px -18px rgba(245, 158, 11, 0.45);
+}
+
+/* --- Milestone Stepper --- */
+.milestoneBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(15, 27, 38, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.milestoneSteps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.milestoneStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #8fa3b8;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: all 0.25s ease;
+}
+.milestoneStep .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #33485c;
+}
+.milestoneStep.done {
+  color: #5eead4;
+}
+.milestoneStep.done .dot {
+  background: #14b8a6;
+}
+.milestoneStep.active {
+  color: #f8fafc;
+  font-weight: 600;
+  background: var(--role-soft, rgba(13, 148, 136, 0.14));
+  border-color: var(--role-accent, #14b8a6);
+}
+.milestoneStep.active .dot {
+  background: var(--role-accent, #14b8a6);
+  box-shadow: 0 0 8px var(--role-accent, #14b8a6);
+}
+.milestoneRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* --- Pace & Filler Pill --- */
+.pacePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 11.5px;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+.pacePill strong {
+  color: #f8fafc;
+}
+.pacePill.warn {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+/* --- Quad-State Voice Visualizer Orb --- */
+.voiceOrbWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.voiceOrbBtn {
+  --orb-accent: #14b8a6;
+  --orb-soft: rgba(20, 184, 166, 0.22);
+  position: relative;
+  width: 52px;
+  height: 52px;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border-radius: 50% !important;
+  border: 1.5px solid var(--orb-accent) !important;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.2), var(--orb-soft) 55%, #0c1622 100%) !important;
+  color: #f8fafc !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  overflow: visible;
+}
+.voiceOrbBtn.sm {
+  width: 40px;
+  height: 40px;
+}
+.voiceOrbBtn.tone-specialist {
+  --orb-accent: #f59e0b;
+  --orb-soft: rgba(245, 158, 11, 0.26);
+}
+.voiceOrbBtn.tone-tutor {
+  --orb-accent: #10b981;
+  --orb-soft: rgba(16, 185, 129, 0.26);
+}
+.voiceOrbBtn .orbRing {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--orb-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.voiceOrbBtn .orbArc {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--orb-accent);
+  border-right-color: rgba(255, 255, 255, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+.voiceOrbBtn.state-idle {
+  animation: orbBreath 3.6s ease-in-out infinite;
+}
+.voiceOrbBtn.state-listening .orbRing {
+  animation: orbListen 1.8s ease-out infinite;
+}
+.voiceOrbBtn.state-thinking .orbArc {
+  opacity: 1;
+  animation: orbSpin 1.15s linear infinite;
+}
+.voiceOrbBtn.state-speaking {
+  box-shadow: 0 0 22px var(--orb-soft), inset 0 0 12px var(--orb-soft);
+  animation: orbSpeak 0.9s ease-in-out infinite;
+}
+.voiceOrbBtn.state-speaking .orbRing {
+  animation: orbSpeakRing 1.2s ease-out infinite;
+}
+.orbBars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 18px;
+}
+.orbBars i {
+  display: block;
+  width: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  height: 6px;
+  transition: height 0.2s ease;
+}
+.voiceOrbBtn.state-listening .orbBars i {
+  animation: orbBarPulse 1.1s ease-in-out infinite;
+}
+.voiceOrbBtn.state-listening .orbBars i:nth-child(2) { animation-delay: 0.14s; }
+.voiceOrbBtn.state-listening .orbBars i:nth-child(3) { animation-delay: 0.28s; }
+.voiceOrbBtn.state-listening .orbBars i:nth-child(4) { animation-delay: 0.42s; }
+.voiceOrbBtn.state-speaking .orbBars i {
+  animation: orbBarSpeak 0.62s ease-in-out infinite;
+}
+.voiceOrbBtn.state-speaking .orbBars i:nth-child(2) { animation-delay: 0.08s; }
+.voiceOrbBtn.state-speaking .orbBars i:nth-child(3) { animation-delay: 0.16s; }
+.voiceOrbBtn.state-speaking .orbBars i:nth-child(4) { animation-delay: 0.24s; }
+.voiceOrbLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.voiceOrbLabel strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+.voiceOrbLabel small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+@keyframes orbBreath {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+@keyframes orbListen {
+  0% { transform: scale(0.95); opacity: 0.65; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+@keyframes orbSpeak {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+@keyframes orbSpeakRing {
+  0% { transform: scale(1); opacity: 0.72; }
+  100% { transform: scale(1.48); opacity: 0; }
+}
+@keyframes orbSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes orbBarPulse {
+  0%, 100% { height: 5px; opacity: 0.65; }
+  50% { height: 13px; opacity: 1; }
+}
+@keyframes orbBarSpeak {
+  0%, 100% { height: 6px; }
+  50% { height: 18px; }
+}
+
+/* --- Non-Intrusive Coaching Nudge Pill --- */
+.nudgePill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), rgba(15, 27, 38, 0.92));
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  color: #d1fae5;
+  font-size: 12.5px;
+  line-height: 1.4;
+  animation: nudgeIn 0.25s ease-out;
+}
+.nudgePill.tone-amber {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(15, 27, 38, 0.92));
+  border-color: rgba(245, 158, 11, 0.48);
+  color: #fef3c7;
+}
+.nudgePill > span {
+  flex: 1;
+}
+.nudgePill button {
+  padding: 2px 7px !important;
+  min-height: 0 !important;
+  font-size: 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: inherit !important;
+  opacity: 0.8;
+}
+@keyframes nudgeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Collapsible Live Agent Trace HUD --- */
+.traceHudWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.traceToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px !important;
+  min-height: 28px !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  background: rgba(15, 23, 42, 0.8) !important;
+  border: 1px solid rgba(94, 234, 212, 0.3) !important;
+  color: #99f6e4 !important;
+}
+.traceToggle .traceDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  animation: orbBreath 2s ease-in-out infinite;
+}
+.traceDrawer {
+  margin: 8px 0 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(10, 18, 28, 0.94);
+  border: 1px solid rgba(94, 234, 212, 0.24);
+  max-height: 190px;
+  overflow-y: auto;
+}
+.traceDrawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5eead4;
+}
+.traceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.traceList li {
+  display: grid;
+  grid-template-columns: 44px 8px 1fr;
+  align-items: start;
+  gap: 8px;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+.traceList time {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.traceList .tDot {
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #14b8a6;
+}
+.traceList .tDot.amber { background: #f59e0b; }
+.traceList .tDot.emerald { background: #10b981; }
+.traceList .tDot.slate { background: #64748b; }
+
+/* --- Interactive SVG Whiteboard --- */
+.svgBoardWrap {
+  background: #0c1722;
+  border: 1px solid #243b4d;
+  border-radius: 14px;
+  padding: 14px;
+}
+.svgBoardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.svgBoardHead small {
+  color: #5eead4;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.svgBoardHead span {
+  font-size: 11px;
+  color: #7e97ab;
+}
+.svgBoardScroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.svgBoard {
+  width: 100%;
+  min-width: 460px;
+  height: auto;
+  display: block;
+}
+.svgNode {
+  cursor: pointer;
+  outline: none;
+}
+.svgNode rect {
+  transition: stroke 0.2s ease, fill 0.2s ease, filter 0.2s ease;
+}
+.svgNode:hover rect,
+.svgNode:focus-visible rect {
+  filter: brightness(1.15);
+  stroke-width: 2.4;
+}
+.svgNodeDetail {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #132230;
+  border: 1px solid #2b4457;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12.5px;
+  color: #e2e8f0;
+}
+.svgNodeDetail strong {
+  color: #5eead4;
+}
+.svgNodeDetail.risk strong {
+  color: #fbbf24;
+}
+.svgNodeDetail.ok strong {
+  color: #6ee7b7;
+}
+.svgInvariant {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.liveDiagramDrawer {
+  margin: 8px 0;
+  max-height: 310px;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voiceOrbBtn,
+  .voiceOrbBtn .orbRing,
+  .voiceOrbBtn .orbArc,
+  .voiceOrbBtn .orbBars i,
+  .traceToggle .traceDot,
+  .nudgePill {
+    animation: none !important;
+    transition: none !important;
+  }
+}

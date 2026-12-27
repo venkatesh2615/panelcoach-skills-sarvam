@@ -46,10 +46,10 @@ export async function sarvam(key, path, body, wait = sleep) {
     await wait(delay);
   }
 }
-export async function parse(key, file, onUsage = () => {}) {
+export async function parse(key, file, onUsage = () => {}, language = "en-IN") {
   const f = new FormData();
   f.append("file", file, file.name);
-  f.append("language", "en-IN");
+  f.append("language", language);
   f.append("output_format", "md");
   const base = "doc-ai/v1/job/";
   const { job_id } = await sarvam(key, base + "parse", f);

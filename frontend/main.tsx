@@ -3,6 +3,7 @@ import { Learner } from "./learner";
 import Studio from "./studio";
 import { createRoot } from "react-dom/client";
 import { Practice } from "./practice";
+import { JudgeTour } from "./tour";
 import { path } from "./shared";
 import Admin from "./admin";
 import Candidate from "./candidate";
@@ -24,6 +25,8 @@ window.addEventListener("pageshow", (event) => {
 createRoot(document.getElementById("root")!).render(
   path.startsWith("/admin") ? (
     <Admin />
+  ) : path === "/tour" ? (
+    <JudgeTour />
   ) : path === "/learner" ? (
     <Learner />
   ) : path === "/learn" ? (

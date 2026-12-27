@@ -16,6 +16,8 @@ import httpx
 from chair import Chair, reserve_question
 from report import render
 from answers import Draft
+from guardrails import inspect_user_input, sanitize_spoken_output
+from token_factory import gemma4_verify_score, rank_jd_evidence
 
 load_dotenv()
 if sys.platform == 'win32':
@@ -85,7 +87,10 @@ async def run_panel(ctx, endpoint, headers, trace):
     model = panel_model()
     queue = asyncio.Queue()
     turns, jobs, reviews = [], [], []
-    chair = Chair(panel, demo=config.get("demo", False))
+    interview_mode = config.get("interviewMode")
+    if interview_mode not in ("adaptive", "guided"):
+        interview_mode = "adaptive"
+    chair = Chair(panel, mode=interview_mode)
     ending = asyncio.Event()
     waiting = {}
     current = 0
@@ -104,6 +109,12 @@ async def run_panel(ctx, endpoint, headers, trace):
 
     async def send(kind, **kwargs):
         await room.local_participant.publish_data(json.dumps(dict(type=kind, **kwargs)), reliable=True, topic=TOPIC)
+
+    async def emit_hud(kind, **kwargs):
+        try:
+            await send(kind, **kwargs)
+        except Exception:
+            pass
 
     def request(action, source="button"):
         nonlocal busy
@@ -138,8 +149,10 @@ async def run_panel(ctx, endpoint, headers, trace):
         jobs.append(asyncio.create_task(grace()))
 
     await send('STATUS_UPDATE', phase='Planning')
+    await emit_hud('AGENT_TRACE', label='Planner · 105B', detail='Building interview roadmap & keyterms', tone='teal')
     shared.plan = await ask("planner")
     trace.emit("roadmap", roadmap=shared.plan)
+    await emit_hud('AGENT_TRACE', label='Planner ready', detail=f"{len(shared.plan.get('keyterms', []))} domain keyterms loaded", tone='emerald')
     tts = sarvam.TTS(model="bulbul:v4-flash", speaker=panel[0]['voice'], target_language_code=panel[0]['lang'])
     stt = sarvam.STTRealtime(model="saaras:v4", language="auto", keyterms=shared.plan['keyterms'][:10])
     # Only the graph can ask the LLM. Session handles speech and the turn hook.
@@ -171,7 +184,11 @@ async def run_panel(ctx, endpoint, headers, trace):
         if not listening or not ev.transcript.strip():
             return
         last_activity = time.monotonic()
-        command = draft.update(ev.transcript, ev.is_final)
+        guarded = inspect_user_input(ev.transcript)
+        if guarded["flags"]:
+            trace.emit("guardrail", turn=current, scope="input", flags=guarded["flags"])
+            jobs.append(asyncio.create_task(emit_hud("AGENT_TRACE", label="Guardrail", detail="Input sanitized (" + ", ".join(guarded["flags"]) + ")", tone="amber")))
+        command = draft.update(guarded["text"], ev.is_final)
         if command:
             request(command, "voice")
         jobs.append(asyncio.create_task(send('TRANSCRIPT_UPDATE', turn=current,
@@ -187,19 +204,37 @@ async def run_panel(ctx, endpoint, headers, trace):
         if isinstance(decision, BaseException):
             trace.emit("supervisor_unavailable",turn=n,status="error")
             return
-        if isinstance(probability,float):
+        supervisor_score = round(float(decision.get("criticality", 0)), 4)
+        prism_prob = round(float(probability), 4) if isinstance(probability, float) else None
+        if prism_prob is not None:
             # Prism weighs evidence, while the chair still enforces N+2, thresholds and quotas.
-            decision["criticality"]=round(.7*decision["criticality"]+.3*probability,4)
-        trace.emit("recommendation", turn=n, persona=person["name"], **{
+            decision["criticality"] = round(.7 * supervisor_score + .3 * prism_prob, 4)
+        combined_score = round(float(decision.get("criticality", supervisor_score)), 4)
+        trace.emit("recommendation", turn=n, persona=person["name"],
+                   supervisor_score=supervisor_score, prism_probability=prism_prob,
+                   combined_score=combined_score, threshold=Chair.THRESHOLD,
+                   interview_mode=chair.mode, **{
             key: decision.get(key) for key in ("reason", "topic", "criticality", "target", "raise_hand")})
+        await emit_hud("AGENT_TRACE", label=f"Supervisor + Prism · Q{n}",
+                       detail=f"{supervisor_score:.2f}" + (f" + Prism {prism_prob:.2f}" if prism_prob is not None else "") + f" = {combined_score:.2f} (gate {Chair.THRESHOLD:.2f})",
+                       tone="amber" if combined_score >= Chair.THRESHOLD else "slate")
         if ending.is_set():
             return
         target = chair.approve(n, person["id"], decision, current)
         if target:
             trace.emit("approved", turn=current, source_turn=n, scheduled=current+1,
-                       persona=target["name"], reason=decision["reason"], demo=chair.demo)
+                       persona=target["name"], reason=decision["reason"], demo=chair.demo,
+                       interview_mode=chair.mode, supervisor_score=supervisor_score,
+                       prism_probability=prism_prob, combined_score=combined_score,
+                       threshold=Chair.THRESHOLD)
             await send("HAND_APPROVED", persona_id=target["id"], name=target["name"],
-                       source_turn=n, due=current+1)
+                       source_turn=n, due=current+1, reason=decision.get("reason", ""),
+                       topic=decision.get("topic", ""), interview_mode=chair.mode,
+                       supervisor_score=supervisor_score, prism_probability=prism_prob,
+                       combined_score=combined_score, threshold=Chair.THRESHOLD)
+            await emit_hud("COACHING_NUDGE",
+                           text=f"Tip before Q{current+1}: {target['name']} is joining next — quantify one check or trade-off.",
+                           tone="amber")
 
     async def review(n, person, answer):
         if answer == "[Skipped]":
@@ -238,16 +273,22 @@ async def run_panel(ctx, endpoint, headers, trace):
                     break
             question = result["question"]
             if topic:
+                lang = person.get("lang", "en-IN")
                 intro = {"en-IN":"Let me pitch in with one question. ", "hi-IN":"मैं एक सवाल पूछना चाहूँगा। ", "ta-IN":"நான் ஒரு கேள்வி கேட்க விரும்புகிறேன். "}
+                hint_map = {"en-IN": "Try grounding your answer in one concrete example.",
+                            "hi-IN": "एक ठोस उदाहरण देकर समझाएँ।",
+                            "ta-IN": "ஒரு உதாரணத்துடன் விளக்குங்கள்."}
                 hint = result.get("hint")
                 if not isinstance(hint, str) or not hint.strip() or hint.strip().lower().startswith(("ask ", "probe ", "request ", "prompt ", "the candidate")):
-                    hint = {"en-IN": "Try grounding your answer in one concrete example.",
-                            "hi-IN": "एक ठोस उदाहरण देकर समझाएँ।",
-                            "ta-IN": "ஒரு உதாரணத்துடன் விளக்குங்கள்."}[person["lang"]]
-                question = intro[person["lang"]] + hint.strip() + " " + question
+                    hint = hint_map.get(lang, hint_map["en-IN"])
+                question = intro.get(lang, intro["en-IN"]) + hint.strip() + " " + question
         if ending.is_set():
             break
         tts.update_options(speaker=person['voice'], target_language_code=person['lang'])
+        safe_q = sanitize_spoken_output(question, max_chars=900)
+        if safe_q["flags"]:
+            trace.emit("guardrail", turn=n, scope="output", flags=safe_q["flags"])
+        question = safe_q["text"]
         draft = Draft()
         busy = False
         listening = True
@@ -351,7 +392,28 @@ async def run_panel(ctx, endpoint, headers, trace):
         result = {}
         trace.emit("roadmap_fallback", status="error")
     report = grade(config, turns, result)
-    previews, _ = await asyncio.gather(enrich(report,trace),translate(report,config.get("coachingLanguage"),trace))
+    # Optional non-blocking Token Factory provenance (embeddinggemma-2 JD citations + gemma4 audit)
+    # Audit the weakest scored answer so judges see second-opinion verification where it matters most.
+    audit_turn = min(
+        (t for t in assessed if t.get("score") is not None and t.get("answer") and t["answer"] != "[Skipped]"),
+        key=lambda t: t.get("score", 5),
+        default=None,
+    )
+    tf_tasks = [enrich(report, trace), translate(report, config.get("coachingLanguage"), trace)]
+    if audit_turn:
+        crit_idx = audit_turn.get("criterion")
+        crit_name = config["rubric"][crit_idx][0] if crit_idx is not None and crit_idx < len(config["rubric"]) else "Overall"
+        await emit_hud("AGENT_TRACE", label="Token Factory Audit",
+                       detail=f"Checking Q{audit_turn['turn']} via Gemma 4 + EmbeddingGemma-2", tone="emerald")
+        tf_tasks.append(rank_jd_evidence(audit_turn["answer"], config.get("jd", ""), top_k=3, trace=trace, turn=audit_turn["turn"]))
+        tf_tasks.append(gemma4_verify_score(audit_turn["question"], audit_turn["answer"], crit_name, audit_turn["score"], trace=trace, turn=audit_turn["turn"]))
+    tf_out = await asyncio.gather(*tf_tasks, return_exceptions=True)
+    previews = tf_out[0] if not isinstance(tf_out[0], BaseException) else {}
+    if audit_turn and len(tf_out) >= 4:
+        if isinstance(tf_out[2], list) and tf_out[2]:
+            report["jdCitations"] = {"turn": audit_turn["turn"], "matches": tf_out[2]}
+        if isinstance(tf_out[3], dict):
+            report["secondOpinion"] = {"turn": audit_turn["turn"], **tf_out[3]}
     trace.emit('scorecard', verdict=report['verdict'], turns=len(turns))
     pdf = await asyncio.to_thread(render, config['title'], config['name'], report, previews)
     async with httpx.AsyncClient(timeout=60, headers=headers) as client:

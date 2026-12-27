@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Brand, api } from "./shared";
+import { Brand, Face, GoogleSignInButton, api } from "./shared";
 import { validEmail } from "../worker/validation.js";
 import { Mic, Target, AudioLines, ArrowRight } from "lucide-react";
 
@@ -9,6 +9,7 @@ function Start() {
       <a className="button primary" href="/practice">
         Start a practice interview <ArrowRight size={17} />
       </a>
+      <a href="/tour">Explore the sample panel (no login) →</a>
       <a href="/learn">Already know your gap? Open Skill Studio</a>
     </>
   );
@@ -51,13 +52,13 @@ export function Entry() {
     location.replace("/");
   }
   return (
-    <div className="dark journey entry">
+    <div className={guest || form ? "dark journey entry" : "dark journey entry publicEntry"}>
       <header>
         <Brand />
         {guest ? (
           <button onClick={leave}>End guest session</button>
         ) : (
-          <a href="/admin">Admin workspace ↗</a>
+          <a className="topQuietLink" href="/admin">Admin ↗</a>
         )}
       </header>
       <div className="languageWall" aria-hidden="true">
@@ -65,14 +66,26 @@ export function Entry() {
       </div>
       <main>
         <div>
-          <small>VOICE COACHING　 /　 POWERED BY SARVAM</small>
+          <small>MULTILINGUAL PANEL INTERVIEWS</small>
           <h1>
             {guest
               ? "Welcome, " + guest.name.split(" ")[0]
-              : "Interview with a panel. "}
-            <em>{guest ? "" : "Practise with a tutor."}</em>
+              : "The interview that teaches you "}
+            <em>{guest ? "" : "what you couldn’t answer."}</em>
           </h1>
-          {[
+          {!guest && !form && <>
+            <p className="introCopy">Practise with three AI interviewers in English or ten Indian languages, then train your weakest gap with a live voice tutor.</p>
+            <div className="introActions">
+              <button className="primary startMainBtn" onClick={() => open(true)}>
+                Start practising <ArrowRight size={17} />
+              </button>
+              <a className="watchDemoLink" href="/tour#film">
+                <AudioLines size={16} /> Watch 60s demo
+              </a>
+            </div>
+            <p className="introCaption">11 voice languages · 22 study languages · Free to try</p>
+          </>}
+          {(guest || form) && [
             [
               Mic,
               "Take a role interview",
@@ -182,22 +195,25 @@ export function Entry() {
             </form>
           ) : (
             <>
-              <h2>Start learning</h2>
-              <p>
-                Practise in English or ten Indian languages. Sign in to keep your interviews, scores and study plan together
-                across devices.
-              </p>
+              <small>SAMPLE PANEL · BACKEND ENGINEER</small>
+              <div className="sampleFaces">
+                {["Lead", "Specialist", "Manager"].map((role,i) => (
+                  <div key={role}><Face p={{id:["p0","p1","p3"][i]}} size={58} /><span>{role}</span></div>
+                ))}
+              </div>
+              <h2>“The database failed right after payment. How do you know the order is safe?”</h2>
               {location.search.includes("failed") && (
                 <p role="alert">Google sign-in failed. Please retry.</p>
               )}
-              <a className="googleLogin" href="/api/auth/google">
-                <img src="/google-signin.png" width="40" height="40" alt="" />
-                Continue with Google
-              </a>
-              <button onClick={() => open(true)}>Continue as guest</button>
+              <div className="authStack">
+                <GoogleSignInButton href="/api/auth/google" full />
+                <div className="authDivider"><span>or</span></div>
+                <button type="button" className="guestBtn" onClick={() => open(true)}>
+                  Continue as guest
+                </button>
+              </div>
               <p className="fine">
-                Google sign-in saves your name, email and photo. Admins can see
-                progress summaries. Manage your data in Settings.
+                Sign in to save scores &amp; 7-day plans across devices, or continue as guest in this tab.
               </p>
             </>
           )}
@@ -220,10 +236,7 @@ export function Preview() {
     <div className="dark journey">
       <header>
         <Brand />
-        <a className="googleLogin" href="/api/auth/google?workspace=admin">
-          <img src="/google-signin.png" width="40" height="40" alt="" />
-          Continue with Google
-        </a>
+        <GoogleSignInButton href="/api/auth/google?workspace=admin" />
       </header>
       <main>
         <section className="entryCard">

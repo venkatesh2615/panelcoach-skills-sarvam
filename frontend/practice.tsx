@@ -242,6 +242,17 @@ export function Practice() {
                     Sarvam Document AI reads your PDF when you continue.
                   </small>
                 )}
+                <label>
+                  Specialist intervention mode
+                  <select name="interviewMode" defaultValue="adaptive">
+                    <option value="adaptive">
+                      Adaptive interview (live 70% 105B + 30% Prism ≥ 0.80)
+                    </option>
+                    <option value="guided">
+                      Guided demonstration (predictable specialist handoff)
+                    </option>
+                  </select>
+                </label>
                 <label className="agreement">
                   <input
                     type="checkbox"
@@ -334,28 +345,111 @@ export function Practice() {
   );
 }
 
-export function PanelAdmin() {
+export function PanelAdmin({
+  notify,
+  onNavigate,
+}: {
+  notify?: (msg: string, kind?: "ok" | "err" | "info") => void;
+  onNavigate?: (to: string) => void;
+} = {}) {
   const { list, setList, error, fail } = useRoles(true);
   const [selected, select] = useState("");
+  const [search, setSearch] = useState("");
+  const [pubFilter, setPubFilter] = useState<"all" | "published" | "hidden">("all");
+  const [tab, setTab] = useState<"jd" | "panel" | "rubric">("jd");
   const [busy, wait] = useState(false);
   const [notice, show] = useState("");
+  const [title, setTitle] = useState("");
+  const [jd, setJd] = useState("");
+  const [jdDoc, setJdDoc] = useState<{ name: string; text: string } | null>(null);
+  const [parsing, setParsing] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [panelDraft, setPanelDraft] = useState<any[]>([]);
+  const [rubricDraft, setRubricDraft] = useState<[string, number][]>([]);
+
   const role = list.find((p) => p.id === selected) ?? list[0];
+
+  useEffect(() => {
+    if (!role) return;
+    setTitle(role.title);
+    setJd(role.jd);
+    setJdDoc(null);
+    setEnabled(role.enabled);
+    setPanelDraft(role.panel.map((p) => ({ ...p })));
+    setRubricDraft(role.rubric.map(([k, w]) => [k, w]));
+    show("");
+    fail("");
+  }, [role?.id]);
+
+  async function uploadPanelPdf(file?: File) {
+    if (!file) return;
+    if (file.size > 8000000 || !file.name.toLowerCase().endsWith(".pdf")) {
+      fail("Choose a valid PDF up to 8 MB.");
+      return;
+    }
+    setParsing(true);
+    fail("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", "jd");
+      const r = await api("admin/parse", fd);
+      setJdDoc({ name: file.name, text: r.text || "" });
+      notify?.(`Parsed ${file.name} with Document AI`);
+    } catch (e: any) {
+      fail(e.message);
+      notify?.(e.message, "err");
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  const totalWeight = rubricDraft.reduce((s, [, w]) => s + (Number(w) || 0), 0);
+
+  function normalize() {
+    const sum = rubricDraft.reduce((s, [, w]) => s + Math.max(0, Number(w) || 0), 0);
+    if (!sum) return;
+    const next = rubricDraft.map(([k, w]): [string, number] => [
+      k,
+      Math.round((Math.max(0, Number(w) || 0) * 100) / sum),
+    ]);
+    next[0][1] = Math.max(0, next[0][1] + (100 - next.reduce((s, [, w]) => s + w, 0)));
+    setRubricDraft(next);
+  }
+
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    if (!role) return;
+    if (totalWeight !== 100) {
+      fail("Rubric weights must total 100%.");
+      setTab("rubric");
+      return;
+    }
+    if (parsing) {
+      fail("Wait for Document AI PDF parsing to finish.");
+      return;
+    }
+    const combinedJd = [
+      jd.trim(),
+      jdDoc?.text?.trim()
+        ? (jd.trim() ? `Uploaded Job Description (${jdDoc.name})\n` : "") + jdDoc.text.trim()
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (!combinedJd) {
+      fail("Enter a job description brief, upload a PDF, or provide both.");
+      setTab("jd");
+      return;
+    }
     const payload = {
       id: role.id,
-      title: data.get("title"),
-      jd: data.get("jd"),
-      enabled: data.has("enabled"),
-      panel: role.panel.map((_, i) => ({
-        role: data.get("role" + i),
-        skills: data.get("skills" + i),
-      })),
-      rubric: role.rubric.map((_, i) => [
-        data.get("criterion" + i),
-        Number(data.get("weight" + i)),
-      ]),
+      title,
+      jd: combinedJd.slice(0, 12000),
+      jdDocName: jdDoc?.name || (role as any).jdDocName || "",
+      enabled,
+      panel: panelDraft.map((p) => ({ role: p.role, skills: p.skills })),
+      rubric: rubricDraft.map(([k, w]) => [k, Number(w)]),
     };
     wait(true);
     fail("");
@@ -364,136 +458,368 @@ export function PanelAdmin() {
       const result = await api("admin/panels", payload);
       setList(list.map((p) => (p.id === result.id ? result : p)));
       show("Saved. New practice sessions will use these settings.");
-    } catch (e) {
+      notify?.(`Saved “${result.title}”`);
+    } catch (e: any) {
       fail(e.message);
+      notify?.(e.message, "err");
     } finally {
       wait(false);
     }
   }
+
+  const visibleRoles = list.filter((p) => {
+    if (pubFilter === "published" && !p.enabled) return false;
+    if (pubFilter === "hidden" && p.enabled) return false;
+    if (!search.trim()) return true;
+    return p.title.toLowerCase().includes(search.trim().toLowerCase());
+  });
+
   return (
-    <main className="practice">
-      <h1>Practice panels</h1>
-      <p>
-        Manage the roles learners can choose before device checks. Each panel
-        has three interviewers with five questions each.
-      </p>
-      {role && (
-        <>
-          <label>
-            Role library · {list.filter((p) => p.enabled).length} published
-            <select
-              disabled={busy}
-              value={role.id}
-              onChange={(e) => {
-                select(e.target.value);
-                show("");
-                fail("");
-              }}
+    <main className="practice admPanels">
+      <div className="admRoleListPane">
+        <div className="admRoleListHead">
+          <h1>Practice panels</h1>
+          <small>
+            {list.filter((p) => p.enabled).length} published of {list.length} roles
+          </small>
+          <input
+            type="search"
+            placeholder="Filter roles…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ margin: 0, height: 34 }}
+          />
+          <div className="row" style={{ gap: 4 }}>
+            {(
+              [
+                ["all", "All"],
+                ["published", "Live"],
+                ["hidden", "Hidden"],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                className="admChipBtn"
+                aria-pressed={pubFilter === k}
+                onClick={() => setPubFilter(k)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="admRoleItems">
+          {visibleRoles.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={"admRoleItem " + (role?.id === p.id ? "active" : "")}
+              onClick={() => select(p.id)}
             >
-              {list.map((p) => (
-                <option key={p.id} value={p.id}>
+              <span className="admRoleItemTop">
+                <span className={"admStatusDot " + (p.enabled ? "on" : "")} />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {p.title}
-                  {p.enabled ? "" : " (hidden)"}
-                </option>
-              ))}
-            </select>
-          </label>
-          <form key={role.id} onSubmit={save} onChange={() => show("")}>
+                </span>
+              </span>
+              <small>{p.panel.length} panelists · {p.enabled ? "Published" : "Hidden"}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="admRoleEditorPane">
+        {!role ? (
+          <div style={{ padding: 32 }}>{error || "Loading roles…"}</div>
+        ) : (
+          <form key={role.id} onSubmit={save}>
             <fieldset disabled={busy}>
-              <div className="split">
+              <div className="admEditorBar">
                 <div>
-                  <section>
-                    <label>
-                      Target role
+                  <h2>{title || role.title}</h2>
+                  <div className="row" style={{ gap: 10, marginTop: 4 }}>
+                    <label className="admSwitch">
                       <input
-                        name="title"
-                        defaultValue={role.title}
+                        type="checkbox"
+                        checked={enabled}
+                        onChange={(e) => setEnabled(e.target.checked)}
+                      />
+                      Published in self practice
+                    </label>
+                    <span
+                      className={"admPill " + (totalWeight === 100 ? "teal" : "rose")}
+                    >
+                      Rubric: {totalWeight}%
+                    </span>
+                  </div>
+                </div>
+                <div className="row" style={{ gap: 8 }}>
+                  <div className="admSegTabs">
+                    <button
+                      type="button"
+                      aria-pressed={tab === "jd"}
+                      onClick={() => setTab("jd")}
+                    >
+                      Role & JD
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={tab === "panel"}
+                      onClick={() => setTab("panel")}
+                    >
+                      Panelists ({panelDraft.length})
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={tab === "rubric"}
+                      onClick={() => setTab("rubric")}
+                    >
+                      Rubric ({totalWeight}%)
+                    </button>
+                  </div>
+                  <button type="submit" className="primary admBtn">
+                    {busy ? "Saving…" : "Save panel"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="admScrollBody">
+                {error && <p role="alert">{error}</p>}
+                {notice && (
+                  <p role="status" style={{ color: "#059669", margin: "0 0 10px", fontWeight: 600 }}>
+                    {notice}
+                  </p>
+                )}
+
+                {tab === "jd" && (
+                  <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <label style={{ margin: 0 }}>
+                      Target role title
+                      <input
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
                         required
                         maxLength={100}
                       />
                     </label>
-                    <label>
-                      Job requirements
+                    <label style={{ margin: 0 }}>
+                      Job description brief (optional if PDF uploaded)
                       <textarea
-                        name="jd"
-                        rows={10}
-                        defaultValue={role.jd}
-                        required
-                        maxLength={5000}
+                        rows={8}
+                        value={jd}
+                        onChange={(e) => setJd(e.target.value)}
+                        maxLength={10000}
+                        placeholder="Write or paste the role summary, responsibilities, and evaluation brief…"
                       />
+                      <small style={{ fontWeight: 400 }}>
+                        {jd.length.toLocaleString()} chars · Use brief text, upload a PDF below, or combine both.
+                      </small>
                     </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        name="enabled"
-                        defaultChecked={role.enabled}
-                      />{" "}
-                      Show in self practice
-                    </label>
-                  </section>
-                  <section>
-                    <h4>Scoring weights · total 100%</h4>
-                    {role.rubric.map(([label, w], i) => (
-                      <div className="row" key={i}>
-                        <input
-                          name={"criterion" + i}
-                          aria-label={"Criterion " + (i + 1)}
-                          defaultValue={label}
-                          required
-                          maxLength={90}
-                        />
-                        <input
-                          name={"weight" + i}
-                          aria-label={"Weight " + (i + 1)}
-                          type="number"
-                          min={1}
-                          max={100}
-                          defaultValue={w}
-                          required
-                        />
-                        %
+                    <div
+                      className={"admDocDrop " + (jdDoc ? "done" : "")}
+                      style={{ flexWrap: "wrap" }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <FileText size={18} />
+                        <div>
+                          <b style={{ display: "block", fontSize: 12.5 }}>
+                            {parsing
+                              ? "Parsing PDF with Sarvam Document AI…"
+                              : jdDoc
+                                ? `✓ ${jdDoc.name} · ${jdDoc.text.length.toLocaleString()} chars attached`
+                                : "Upload Job Description PDF (optional)"}
+                          </b>
+                          <small>
+                            {jdDoc
+                              ? "Will be saved together with your brief text on Save panel."
+                              : "Max 8 MB · Extracts requirements via Sarvam Document AI (no charge when skipped)."}
+                          </small>
+                        </div>
                       </div>
+                      <div className="row" style={{ gap: 6 }}>
+                        <label
+                          className="button admBtn"
+                          style={{ margin: 0, cursor: parsing ? "not-allowed" : "pointer" }}
+                        >
+                          {jdDoc ? "Replace PDF" : "Upload PDF"}
+                          <input
+                            type="file"
+                            hidden
+                            accept="application/pdf,.pdf"
+                            disabled={parsing}
+                            onChange={(e) => uploadPanelPdf(e.target.files?.[0])}
+                          />
+                        </label>
+                        {jdDoc && (
+                          <>
+                            <button
+                              type="button"
+                              className="admChipBtn"
+                              onClick={() => {
+                                setJd((cur) => [cur.trim(), jdDoc.text.trim()].filter(Boolean).join("\n\n"));
+                                setJdDoc(null);
+                              }}
+                            >
+                              Move text into brief
+                            </button>
+                            <button
+                              type="button"
+                              className="admGhostBtn"
+                              onClick={() => setJdDoc(null)}
+                            >
+                              Remove
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                )}
+
+                {tab === "panel" && (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(270px, 100%), 1fr))", gap: 12 }}>
+                    {panelDraft.map((p, i) => (
+                      <section key={p.id}>
+                        <div className="spread" style={{ margin: "0 0 10px", flexWrap: "nowrap", alignItems: "center" }}>
+                          <div className="row" style={{ gap: 10, flexWrap: "nowrap", minWidth: 0 }}>
+                            <Face p={p} size={44} rounded />
+                            <div style={{ minWidth: 0 }}>
+                              <b style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</b>
+                              <small>Panelist {i + 1}</small>
+                            </div>
+                          </div>
+                          {onNavigate && (
+                            <button
+                              type="button"
+                              className="admChipBtn"
+                              style={{ flexShrink: 0 }}
+                              onClick={() => onNavigate("/admin/personas")}
+                            >
+                              Voice library
+                            </button>
+                          )}
+                        </div>
+                        <label>
+                          Interviewer role
+                          <input
+                            value={p.role}
+                            onChange={(e) =>
+                              setPanelDraft(
+                                panelDraft.map((x, j) =>
+                                  j === i ? { ...x, role: e.target.value } : x,
+                                ),
+                              )
+                            }
+                            required
+                            maxLength={90}
+                          />
+                        </label>
+                        <label>
+                          Expertise focus
+                          <textarea
+                            rows={2}
+                            value={p.skills}
+                            onChange={(e) =>
+                              setPanelDraft(
+                                panelDraft.map((x, j) =>
+                                  j === i ? { ...x, skills: e.target.value } : x,
+                                ),
+                              )
+                            }
+                            required
+                            maxLength={240}
+                          />
+                        </label>
+                      </section>
                     ))}
+                  </div>
+                )}
+
+                {tab === "rubric" && (
+                  <section>
+                    <div className="spread" style={{ margin: "0 0 4px" }}>
+                      <h4 style={{ margin: 0 }}>
+                        Scoring weights ·{" "}
+                        <span style={{ color: totalWeight === 100 ? "#059669" : "#dc2626" }}>
+                          {totalWeight}% of 100%
+                        </span>
+                      </h4>
+                      <button
+                        type="button"
+                        className="admChipBtn"
+                        onClick={normalize}
+                      >
+                        Auto-balance to 100%
+                      </button>
+                    </div>
+                    <div className={"admWeightBar " + (totalWeight === 100 ? "" : "invalid")}>
+                      <i style={{ width: Math.min(100, totalWeight) + "%" }} />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {rubricDraft.map(([label, w], i) => (
+                        <div
+                          key={i}
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "minmax(0,1.4fr) 1fr 78px",
+                            gap: 10,
+                            alignItems: "center",
+                          }}
+                        >
+                          <input
+                            aria-label={"Criterion " + (i + 1)}
+                            value={label}
+                            onChange={(e) =>
+                              setRubricDraft(
+                                rubricDraft.map((x, j) =>
+                                  j === i ? [e.target.value, x[1]] : x,
+                                ),
+                              )
+                            }
+                            required
+                            maxLength={90}
+                            style={{ margin: 0 }}
+                          />
+                          <input
+                            type="range"
+                            min={1}
+                            max={100}
+                            value={w}
+                            onChange={(e) =>
+                              setRubricDraft(
+                                rubricDraft.map((x, j) =>
+                                  j === i ? [x[0], Number(e.target.value)] : x,
+                                ),
+                              )
+                            }
+                          />
+                          <input
+                            aria-label={"Weight " + (i + 1)}
+                            type="number"
+                            min={1}
+                            max={100}
+                            value={w}
+                            onChange={(e) =>
+                              setRubricDraft(
+                                rubricDraft.map((x, j) =>
+                                  j === i ? [x[0], Number(e.target.value)] : x,
+                                ),
+                              )
+                            }
+                            required
+                            style={{ margin: 0 }}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </section>
-                </div>
-                <div>
-                  {role.panel.map((p, i) => (
-                    <section key={p.id}>
-                      <div className="row">
-                        <Face p={p} />
-                        <b>{p.name}</b>
-                      </div>
-                      <label>
-                        Interviewer role
-                        <input
-                          name={"role" + i}
-                          required
-                          maxLength={90}
-                          defaultValue={p.role}
-                        />
-                      </label>
-                      <label>
-                        Expertise
-                        <input
-                          name={"skills" + i}
-                          required
-                          maxLength={240}
-                          defaultValue={p.skills}
-                        />
-                      </label>
-                    </section>
-                  ))}
-                </div>
+                )}
               </div>
-              <button className="primary">
-                {busy ? "Saving…" : "Save panel"}
-              </button>
-              <p role="status">{notice}</p>
             </fieldset>
           </form>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
+        )}
+      </div>
     </main>
   );
 }

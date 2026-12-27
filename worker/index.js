@@ -10,6 +10,8 @@ import { defaults, panels, configure } from "./panels.js";
 import { eventInsert } from "./cost.js";
 import { voices, sample, rubric, anchors } from "./catalog.js";
 import { studyLanguages } from "./languages.js";
+import { handleMcp } from "./mcp.js";
+import { voiceAgentStatus, triggerVoiceAgentCall } from "./voice_agent.js";
 const bytes = (s) => new TextEncoder().encode(s);
 const json = (x) => Response.json(x);
 const uuid = () => crypto.randomUUID();
@@ -42,16 +44,28 @@ async function agentOnline(e) {
 function check(ok, msg = "Unauthorized", status = 403) {
   if (!ok) throw new Response(msg, { status });
 }
+const validAvatar = (a) =>
+  !a ||
+  (typeof a === "string" &&
+    (/^preset:(p[0-3]|grad-(teal|indigo|slate|amber|rose|emerald))$/.test(a) ||
+      /^\/demo-avatars\/[a-z0-9-]+\.(webp|jpg|png)$/.test(a) ||
+      (a.length <= 120000 &&
+        /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(a))));
 const valid = (p) =>
   p.name &&
   p.role &&
   voices[p.lang]?.includes(p.voice) &&
-  [1, 2, 3, 4].includes(p.level);
+  [1, 2, 3, 4].includes(p.level) &&
+  validAvatar(p.avatar);
 export default {
   async fetch(req, e, ctx) {
+    const reqPath = new URL(req.url).pathname;
+    const isMcp = reqPath === "/api/mcp";
     const headers = {
-      "Access-Control-Allow-Origin": e.SITE,
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Allow-Origin": isMcp ? "*" : e.SITE,
+      "Access-Control-Allow-Headers": isMcp
+        ? "Authorization, Content-Type, Accept, Mcp-Session-Id"
+        : "Authorization, Content-Type",
       "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
@@ -116,13 +130,37 @@ async function handle(req, e, ctx) {
   const paidPost = ["studio","studio/room","demo","candidate/livekit-token","admin/voice-preview","admin/parse"];
   if (paidPost.includes(path)) check(req.method === "POST", "POST required", 405);
   if (path.startsWith("admin/")) {
-    const writable = ["admin/access","admin/personas","admin/panels","admin/interviews","admin/voice-preview","admin/parse"];
+    const writable = ["admin/access","admin/personas","admin/personas/delete","admin/panels","admin/interviews","admin/voice-preview","admin/parse"];
     check(req.method === "GET" || (req.method === "POST" && writable.includes(path)), "Method not allowed", 405);
   }
   if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews")) {
     await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 20);
   }
   if (path === "health") return json({ ok: true, recording: !!e.MEDIA });
+  if (path === "mcp") {
+    if (req.method === "POST") {
+      try {
+        await chargeBurst(sql, "mcp:" + await ipBucket(req, e.JWT_SECRET, now), now, 30);
+      } catch (err) {
+        if (err instanceof Response && err.status === 429) {
+          return new Response(
+            JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded. Retry later." } }),
+            { status: 429, headers: { "Content-Type": "application/json", "Retry-After": err.headers.get("Retry-After") || "60" } },
+          );
+        }
+        throw err;
+      }
+    }
+    return handleMcp(req, e);
+  }
+  if (path === "voice-agent/status" && req.method === "GET") return json(voiceAgentStatus(e));
+  if (path === "voice-agent/call" && req.method === "POST") {
+    origin(req, e, check);
+    const caller = await current(req, sql);
+    check(caller, "Sign in required", 401);
+    await chargeBurst(sql, "va:" + await ipBucket(req, e.JWT_SECRET, now), now, 4);
+    return triggerVoiceAgentCall(req, e, check);
+  }
   if (path === "agent-health" || url.pathname === "/health") {
     await chargeBurst(sql, "health:"+await ipBucket(req,e.JWT_SECRET,now), now, 12);
     const online = await agentOnline(e);
@@ -180,12 +218,14 @@ async function handle(req, e, ctx) {
       return json({enabled})
     }
     if(!owner){
-      check(["admin/personas","admin/panels","admin/interviews","admin/parse","admin/voice-preview","admin/learners","admin/studio"].includes(path) || /^admin\/interviews\/[^/]+\/review$/.test(path));
+      check(["admin/personas","admin/panels","admin/interviews","admin/voice-preview","admin/learners","admin/studio"].includes(path) || /^admin\/interviews\/[^/]+\/review$/.test(path));
       if(path==="admin/learners"&&req.method==="GET"){
         const rows=await (await learners(req,e,sql,check,path,verify)).json()
         return json(rows.map(({interviews,cost,drills,completed,gain,last_login,active},i)=>({id:i,name:"Learner "+(i+1),email:"Private",interviews,cost,drills,completed,gain,last_login,active})))
       }
-      if(req.method==="GET" && (path==="admin/interviews" || /^admin\/interviews\/[^/]+\/review$/.test(path)))return reviewer(req,sql,check,path,user.id,valid,url)
+      if(["admin/personas","admin/panels","admin/interviews"].includes(path) || (req.method==="GET" && /^admin\/interviews\/[^/]+\/review$/.test(path))){
+        return reviewer(req,sql,check,path,user.id,valid,url)
+      }
     }
   }
   if(path==="auth/google"||path==="auth/google/callback")return google(req,e,sql,check,url)
@@ -281,6 +321,17 @@ async function handle(req, e, ctx) {
     const list = await panels(e.DB);
     return json(path === "panels" ? list.filter((p) => p.enabled) : list);
   }
+  if (path === "admin/personas/delete" && req.method === "POST") {
+    const { id } = await req.json();
+    check(typeof id === "string" && id.trim(), "Missing persona id", 400);
+    check(
+      !sample.some((s) => s.id === id),
+      "Built-in personas cannot be deleted",
+      400,
+    );
+    await sql("DELETE FROM personas WHERE id=?", id).run();
+    return json({ list: await profiles(), voices, rubric, anchors });
+  }
   if (path === "admin/personas") {
     if (req.method === "POST") {
       const p = await req.json();
@@ -318,7 +369,7 @@ async function handle(req, e, ctx) {
       id: uuid(),
       at: now,
       model: "Document AI",
-      stage: "parse",
+      stage: "document_parse",
       status: "ok",
       document,
       source: "Sarvam",
@@ -426,6 +477,7 @@ async function handle(req, e, ctx) {
         profile: file ? profile : "",
         inputMethod: file ? "PDF" : "Text",
         coachingLanguage: field("coachingLanguage") || "en-IN",
+        interviewMode: field("interviewMode") === "guided" ? "guided" : "adaptive",
         scheduled: Date.now(),
         recording: false,
       };
@@ -460,6 +512,7 @@ async function handle(req, e, ctx) {
       Number.isSafeInteger(c.scheduled) &&
         typeof c.jd === "string" &&
         c.jd.trim() &&
+        c.jd.length <= 12000 &&
         typeof c.resume === "string" &&
         (c.resume.trim() || (!demo && c.roleId)) &&
         c.scheduled >= now - 900000 &&

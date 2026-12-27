@@ -28,8 +28,12 @@ jobs:
         run: |
           python agent-python/test_answers.py
           python agent-python/test_chair.py
-      - name: Check context, PDF annotations and resource fallback
+      - name: Check context, PDF annotations, retries, guardrails and resource fallback
         run: |
           python tests/test_context.py
           python tests/test_report.py
           python tests/test_resources.py
+          python tests/test_provider.py
+          python tests/test_guardrails.py
+          python tests/test_token_factory.py
+          python tests/test_kpi_metrics.py

@@ -1,0 +1,665 @@
+{
+  "generated_at": "2026-12-26T17:30:40Z",
+  "models": {
+    "tts": "bulbul:v4-flash",
+    "asr": "saaras:v4",
+    "llm": "sarvam-105b",
+    "translate": "sarvam-translate:v1",
+    "doc_ai": "doc-ai/v1"
+  },
+  "summary": {
+    "voice_langs_total": 11,
+    "translate_langs_total": 22,
+    "translate_ok": 22,
+    "mean_wer": 0.8352,
+    "mean_llm_wer": 0.3795,
+    "mean_cer": 0.6104,
+    "mean_intent": 1.0,
+    "mean_entity": 0.9318,
+    "mean_doc_recall": 1.0,
+    "kpi_improved": 5,
+    "kpi_total": 5,
+    "kpi_pct": 100.0,
+    "guardrails_passed": 3,
+    "guardrails_total": 3,
+    "kpi_regressions": 0,
+    "kpi_mastery": 5
+  },
+  "asr_intent": [
+    {
+      "id": "en_failover",
+      "lang": "en-IN",
+      "asr_lang": "en-IN",
+      "ground_truth": "Promote the standby database only when replication lag is under 200 milliseconds and verify recovery with canary traffic.",
+      "asr_output": "Promote the standby database only when replication lag is under 200 milliseconds and verify recovery with canary traffic.",
+      "wer": 0.0,
+      "llm_wer": 0.0,
+      "cer": 0.0,
+      "asr_ms": 530,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "200",
+        "standby",
+        "replication lag",
+        "canary"
+      ],
+      "judge_reason": "The ASR output is identical to the ground truth, preserving all expected entities and the conditional intent."
+    },
+    {
+      "id": "bn_idempotency",
+      "lang": "bn-IN",
+      "asr_lang": "bn-IN",
+      "ground_truth": "Payment retry এর আগে idempotency key ব্যবহার করুন যাতে duplicate charge না হয়।",
+      "asr_output": "পেমেন্ট রিট্রাই-এর আগে ইন্ডিপোটেন্সি কি ব্যবহার করুন যাতে ডুপ্লিকেট চার্জ না হয়।",
+      "wer": 1.0,
+      "llm_wer": 0.0,
+      "cer": 0.6716,
+      "asr_ms": 797,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "Payment",
+        "idempotency key",
+        "duplicate"
+      ],
+      "judge_reason": "The ASR output is phonetically and semantically equivalent to the ground truth, preserving all core entities and maintaining the affirmative intent despite script differences and minor phonetic insertions."
+    },
+    {
+      "id": "gu_cache_ttl",
+      "lang": "gu-IN",
+      "asr_lang": "gu-IN",
+      "ground_truth": "Redis cache માં 60 સેકન્ડનું TTL રાખો અને latency metrics તપાસો.",
+      "asr_output": "રીડિસ કેશેમાં 60 સેકન્ડનું ટીટીએલ રાખો અને લેટેન્સી મેટ્રિક્સ તપાસો.",
+      "wer": 1.0,
+      "llm_wer": 1.0,
+      "cer": 0.6111,
+      "asr_ms": 1015,
+      "intent_score": 1,
+      "entity_score": 0.25,
+      "preserved_entities": [
+        "60"
+      ],
+      "judge_reason": "Despite multiple phonetic substitutions and insertions in the Gujarati ASR output, the core affirmative intent and the entity '60' are preserved."
+    },
+    {
+      "id": "hi_k8s_probe",
+      "lang": "hi-IN",
+      "asr_lang": "hi-IN",
+      "ground_truth": "Kubernetes pod में readiness probe लगाकर हर 10 सेकंड में health check करें और zero data loss confirm करें।",
+      "asr_output": "कुबरनेट्स पॉड में रेडीनेस प्रोब लगाकर हर 10 सेकंड में हेल्थ चेक करें और 0 डेटा लॉस कन्फर्म करें।",
+      "wer": 1.0,
+      "llm_wer": 0.8636,
+      "cer": 0.6477,
+      "asr_ms": 547,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "Kubernetes",
+        "readiness probe",
+        "10"
+      ],
+      "judge_reason": "The ASR output preserves the core intent and all expected entities phonetically/semantically equivalent to the Hindi ground truth, despite numerous phonetic substitutions and insertions."
+    },
+    {
+      "id": "kn_sql_index",
+      "lang": "kn-IN",
+      "asr_lang": "kn-IN",
+      "ground_truth": "PostgreSQL orders table ಮೇಲೆ index ಸೇರಿಸಿ query latency 100 ms ಗಿಂತ ಕಡಿಮೆ ಮಾಡಿ.",
+      "asr_output": "ಪೋಸ್ಟ್ ಗ್ರೀ ಎಸ್ಕ್ಯೂಎಲ್ ಆರ್ಡರ್ಸ್ ಟೇಬಲ್ ಮೇಲೆ ಇಂಡೆಕ್ಸ್ ಸೇರಿಸಿ, ಕ್ವೆರಿ ಲೇಟೆನ್ಸಿ 100 ಎಂಎಸ್ ಗಿಂತ ಕಡಿಮೆ ಮಾಡಿ.",
+      "wer": 1.0,
+      "llm_wer": 0.6316,
+      "cer": 0.9104,
+      "asr_ms": 515,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "PostgreSQL",
+        "orders",
+        "index",
+        "100"
+      ],
+      "judge_reason": "The ASR output preserves all core entities and the affirmative intent despite multiple phonetic insertions and substitutions in the Kannada script."
+    },
+    {
+      "id": "ml_health_check",
+      "lang": "ml-IN",
+      "asr_lang": "ml-IN",
+      "ground_truth": "Failover ചെയ്യുന്നതിന് മുൻപ് health check ഉം replication lag 200 ms ൽ താഴെയാണോ എന്നും പരിശോധിക്കുക.",
+      "asr_output": "ഫെയ്‌ലോവർ ചെയ്യുന്നതിന് മുൻപ് ഹെൽത്ത് ചെക്കും റെപ്ലിക്കേഷൻ ലാഗ് 200 എം.എസ്സിൽ താഴെയാണോ എന്നും പരിശോധിക്കുക.",
+      "wer": 0.7241,
+      "llm_wer": 0.0,
+      "cer": 0.5349,
+      "asr_ms": 531,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "Failover",
+        "health check",
+        "replication lag",
+        "200"
+      ],
+      "judge_reason": "The ASR output preserves all core entities and the conditional intent phonetically and semantically in Malayalam, despite minor script variations."
+    },
+    {
+      "id": "mr_queue_retry",
+      "lang": "mr-IN",
+      "asr_lang": "mr-IN",
+      "ground_truth": "API retry करताना idempotency key वापरा आणि 5 वेळापेक्षा जास्त retry करू नका.",
+      "asr_output": "ए पी आय रिट्राय करताना इम्पोटेन्सी की वापरा आणि पाच वेळापेक्षा जास्त रिट्राय करू नका.",
+      "wer": 0.9048,
+      "llm_wer": 0.0,
+      "cer": 0.5625,
+      "asr_ms": 672,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "API",
+        "idempotency key",
+        "5"
+      ],
+      "judge_reason": "The ASR output is a phonetically equivalent transliterated Marathi rendering that preserves all core entities and the negation polarity."
+    },
+    {
+      "id": "od_backup_check",
+      "lang": "od-IN",
+      "asr_lang": "od-IN",
+      "ground_truth": "Database backup ପରେ checksum verify କରନ୍ତୁ ଏବଂ recovery time 60 ସେକେଣ୍ଡ ଭିତରେ ରଖନ୍ତୁ।",
+      "asr_output": "ଡାଟାବାସ୍ ବ୍ୟାକଅପ୍ ପରେ ଚେକ୍ସମ୍ ଭେରିଫାଏ କରନ୍ତୁ ଏବଂ ରିକଭରି ଟାଇମ୍ 60 ସେକେଣ୍ଡ୍ ଭିତରେ ରଖନ୍ତୁ।",
+      "wer": 0.9474,
+      "llm_wer": 0.8421,
+      "cer": 0.589,
+      "asr_ms": 1375,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "Database",
+        "backup",
+        "checksum",
+        "60"
+      ],
+      "judge_reason": "The ASR output preserves all core entities and maintains the affirmative intent despite multiple phonetic substitutions and insertions in the Odia script."
+    },
+    {
+      "id": "pa_load_test",
+      "lang": "pa-IN",
+      "asr_lang": "pa-IN",
+      "ground_truth": "Deploy ਤੋਂ ਪਹਿਲਾਂ load test ਚਲਾਓ ਅਤੇ error rate 1 percent ਤੋਂ ਘੱਟ ਰੱਖੋ।",
+      "asr_output": "ਡਿਪਲੋਏ ਤੋਂ ਪਹਿਲਾਂ ਲੋਡ ਟੈਸਟ ਚਲਾਓ ਅਤੇ ਐਰਰ ਰੇਟ 1% ਤੋਂ ਘੱਟ ਰੱਖੋ।",
+      "wer": 0.6111,
+      "llm_wer": 0.0,
+      "cer": 0.5172,
+      "asr_ms": 796,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "load test",
+        "error rate",
+        "1"
+      ],
+      "judge_reason": "The ASR output preserves the core affirmative intent and all expected entities with only minor phonetic/script substitutions typical of Punjabi ASR, without altering the semantic meaning."
+    },
+    {
+      "id": "ta_replica_lag",
+      "lang": "ta-IN",
+      "asr_lang": "ta-IN",
+      "ground_truth": "PostgreSQL standby database ஐ promote செய்வதற்கு முன் replication lag 200 ms க்கு கீழ் உள்ளதா என்று சரிபார்க்கவும்.",
+      "asr_output": "போஸ்ட் கிரீ எஸ்க்யூஎல் ஸ்டாண்ட் பை டேட்டாபேஸை ப்ரமோட் செய்வதற்கு முன், ரெப்ளிகேஷன் லாக் 200 மெஸ்க்கு கீழ் உள்ளதா என்று சரிபார்க்கவும்.",
+      "wer": 1.0,
+      "llm_wer": 0.5517,
+      "cer": 0.67,
+      "asr_ms": 609,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "PostgreSQL",
+        "standby",
+        "replication lag",
+        "200"
+      ],
+      "judge_reason": "Despite phonetic transliteration mismatches and extra insertions, the core conditional intent and all expected entities are preserved in the ASR output."
+    },
+    {
+      "id": "te_sql_dedup",
+      "lang": "te-IN",
+      "asr_lang": "te-IN",
+      "ground_truth": "SQL orders table లో duplicate order_id లను తొలగించడానికి ROW_NUMBER వాడి latest row ను ఉంచాలి.",
+      "asr_output": "ఎస్ క్యూ ఎల్ ఆర్డర్స్ టేబుల్లో డూప్లికేట్ ఆర్డర్ అండర్స్కోర్ ఐడీలను తొలగించడానికి రో అండర్స్కోర్ నంబర్ వాడి లేటెస్ట్ రోను ఉంచాలి.",
+      "wer": 1.0,
+      "llm_wer": 0.2857,
+      "cer": 1.0,
+      "asr_ms": 797,
+      "intent_score": 1,
+      "entity_score": 1.0,
+      "preserved_entities": [
+        "SQL",
+        "orders",
+        "order_id",
+        "ROW_NUMBER"
+      ],
+      "judge_reason": "The ASR output is a phonetic transliteration of the Telugu sentence into Latin script, preserving all core entities and the affirmative intent despite spelling/transliteration mismatches."
+    }
+  ],
+  "translations": [
+    {
+      "code": "as-IN",
+      "name": "Assamese",
+      "translated": "আপুনি কেনেকৈ কেনাৰী পৰীক্ষা ব্যৱহাৰ কৰি 200 মি.ছে. তকৈ কম সময়ৰ ভিতৰত ডাটাবেছৰ বিফলতাৰ পৰা পুনৰুদ্ধাৰ প্ৰমাণ কৰে বুজাই দিয়ক।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1000
+    },
+    {
+      "code": "bn-IN",
+      "name": "Bengali",
+      "translated": "ক্যানারি চেক ব্যবহার করে কীভাবে 200 ms এর মধ্যে ডাটাবেস ফেইলওভার রিকভারি যাচাই করতে হয়, তা ব্যাখ্যা করুন।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 938
+    },
+    {
+      "code": "brx-IN",
+      "name": "Bodo",
+      "translated": "केनारि चेकफोरखौ बाहायनानै 200 मिलिसेकेन्डनि सिङाव नोंथाङा डेटाबेस फेल'भार रिकभारिखौ माबोरै फोरमान खालामो बेखौ फोरमाय।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1250
+    },
+    {
+      "code": "doi-IN",
+      "name": "Dogri",
+      "translated": "स्पश्ट करो जे तुस कैनरी जांचें दा इस्तेमाल करियै 200 ऐम्म.ऐस्स. कोला घट्ट समें च डेटाबेस फेलओवर रिकवरी दी पुश्टी किʼयां करदे ओ।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1311
+    },
+    {
+      "code": "gu-IN",
+      "name": "Gujarati",
+      "translated": "કેનેરી ચેક્સનો ઉપયોગ કરીને 200 મિલિસેકન્ડથી ઓછા સમયમાં તમે ડેટાબેઝ ફેઇલઓવર રિકવરીને કેવી રીતે ચકાસો છો તે સમજાવો.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1125
+    },
+    {
+      "code": "hi-IN",
+      "name": "Hindi",
+      "translated": "कैनरी चेक का उपयोग करके 200 मिलीसेकंड से कम समय में डेटाबेस फ़ेलओवर रिकवरी को आप कैसे सत्यापित करते हैं, समझाइए।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1859
+    },
+    {
+      "code": "kn-IN",
+      "name": "Kannada",
+      "translated": "ಕನರಿ ಪರಿಶೀಲನೆಗಳನ್ನು ಬಳಸಿಕೊಂಡು 200 ಮಿಲಿಸೆಕೆಂಡುಗಳಿಗಿಂತ ಕಡಿಮೆ ಅವಧಿಯಲ್ಲಿ ಡೇಟಾಬೇಸ್ ಫೇಲ್ಓವರ್ ರಿಕವರಿ ಅನ್ನು ನೀವು ಹೇಗೆ ಪರಿಶೀಲಿಸುತ್ತೀರಿ ಎಂಬುದನ್ನು ವಿವರಿಸಿ.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1000
+    },
+    {
+      "code": "ks-IN",
+      "name": "Kashmiri",
+      "translated": "وضاحت کٔرِو زِ تُہۍ کِتھ پٲٹھۍ چھِو کینری چیک استعمال کٔرِتھ 200 ملی سیکنڈَن کھۄتہٕ کم وقتَس منٛز ڈیٹا بیس فیل اوور ریکوری ہٕنٛز تصدیٖق کران۔",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1093
+    },
+    {
+      "code": "kok-IN",
+      "name": "Konkani",
+      "translated": "कॅनरी तपासणी वापरून 200 मि.से. परस उण्या वेळांत डेटाबेस फेलओव्हर रिकव्हरी कशी पडताळटा तें स्पश्ट करात.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1031
+    },
+    {
+      "code": "mai-IN",
+      "name": "Maithili",
+      "translated": "कैनरी चेकक उपयोग कए कए 200 एमएस सँ कम समयमे डेटाबेस फेलओवर रिकवरीक सत्यापन अहाँ कोना करैत छी, स्पष्ट करू।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1016
+    },
+    {
+      "code": "ml-IN",
+      "name": "Malayalam",
+      "translated": "കാനറി പരിശോധനകൾ ഉപയോഗിച്ച് 200 ms-ൽ താഴെ ഡാറ്റാബേസ് ഫെയ്‌ലോവർ റിക്കവറി നിങ്ങൾ എങ്ങനെ പരിശോധിക്കുമെന്ന് വിശദീകരിക്കുക.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 906
+    },
+    {
+      "code": "mni-IN",
+      "name": "Manipuri",
+      "translated": "ꯀꯦꯅꯔꯤ ꯆꯦꯛꯁꯤꯡ ꯁꯤꯖꯤꯟꯅꯗꯨꯅ ꯅꯍꯥꯛꯅ ꯀꯔꯝꯅ ꯗꯦꯇꯥꯕꯦꯁ ꯐꯦꯜꯑꯣꯚꯔ ꯔꯤꯀꯚꯔꯤ ꯑꯗꯨ ꯃꯤꯂꯤꯁꯦꯀꯦꯟ 200ꯒꯤ ꯃꯈꯥꯗ ꯆꯨꯝꯍꯟꯅꯕ ꯆꯥꯡꯌꯦꯡꯒꯦ ꯍꯥꯏꯕꯗꯨ ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄꯤꯌꯨ꯫",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 2000
+    },
+    {
+      "code": "mr-IN",
+      "name": "Marathi",
+      "translated": "कॅनरी चेक वापरून 200 ms पेक्षा कमी वेळेत डेटाबेस फेलओव्हर रिकव्हरी तुम्ही कशी सत्यापित करता हे स्पष्ट करा.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 985
+    },
+    {
+      "code": "ne-IN",
+      "name": "Nepali",
+      "translated": "क्यानरी चेकहरू प्रयोग गरेर 200 एमएस भन्दा कम समयमा डेटाबेस फेलओभर रिकभरी कसरी प्रमाणित गर्ने भनेर व्याख्या गर्नुहोस्।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 889
+    },
+    {
+      "code": "od-IN",
+      "name": "Odia",
+      "translated": "କାନାରୀ ଯାଞ୍ଚ ବ୍ୟବହାର କରି 200 ମିଲିସେକେଣ୍ଡରୁ କମ୍ ସମୟ ମଧ୍ୟରେ ଡାଟାବେସ୍ ଫେଲଓଭର ପୁନରୁଦ୍ଧାରକୁ ଆପଣ କିପରି ଯାଞ୍ଚ କରନ୍ତି ବୁଝାନ୍ତୁ।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1188
+    },
+    {
+      "code": "pa-IN",
+      "name": "Punjabi",
+      "translated": "ਦੱਸੋ ਕਿ ਤੁਸੀਂ ਕੈਨਰੀ ਚੈੱਕਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ 200 ਮਿਲੀਸਕਿੰਟਾਂ ਤੋਂ ਘੱਟ ਸਮੇਂ ਵਿੱਚ ਡਾਟਾਬੇਸ ਫੇਲਓਵਰ ਰਿਕਵਰੀ ਦੀ ਤਸਦੀਕ ਕਿਵੇਂ ਕਰਦੇ ਹੋ।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1093
+    },
+    {
+      "code": "sa-IN",
+      "name": "Sanskrit",
+      "translated": "कनारी-परीक्षणैः 200 मिलीसेकण्ड्-मध्ये डेटाबेस-विफलतायाः पुन:प्राप्तिं कथं प्रमाणीकरोति इति व्याचिख्यताम्।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1000
+    },
+    {
+      "code": "sat-IN",
+      "name": "Santali",
+      "translated": "ᱠᱮᱱᱟᱨᱤ ᱪᱮᱠ ᱵᱮᱵᱷᱟᱨ ᱠᱟᱛᱮ 200 ᱢᱤᱞᱤᱥᱮᱠᱮᱱᱰ ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱟᱢ ᱪᱮᱫ ᱞᱮᱠᱟᱛᱮ ᱰᱟᱴᱟᱵᱮᱥ ᱯᱷᱮᱞᱳᱵᱷᱟᱨ ᱨᱤᱠᱚᱵᱷᱟᱨᱤ ᱵᱤᱰᱟᱹᱣ ᱟᱢ ᱾",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1312
+    },
+    {
+      "code": "sd-IN",
+      "name": "Sindhi",
+      "translated": "समझाए ॾियो त तव्हां कैनरी चेक इस्तेमाल करे 200 एमएस खां घटि में डेटाबेस फ़ेलओवर रिकवरी जी तस्दीक़ कियं कंदा आहियो।",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 968
+    },
+    {
+      "code": "ta-IN",
+      "name": "Tamil",
+      "translated": "கனரி சோதனைகளைப் பயன்படுத்தி 200 மில்லி விநாடிகளுக்குள் தரவுத்தள தோல்வி மீட்பை எவ்வாறு சரிபார்க்கிறீர்கள் என்பதை விளக்குங்கள்.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 968
+    },
+    {
+      "code": "te-IN",
+      "name": "Telugu",
+      "translated": "కానరీ చెక్‌లను ఉపయోగించి 200 ms లోపు డేటాబేస్ ఫెయిల్‌ఓవర్ రికవరీని మీరు ఎలా ధృవీకరిస్తారో వివరించండి.",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1031
+    },
+    {
+      "code": "ur-IN",
+      "name": "Urdu",
+      "translated": "وضاحت کریں کہ آپ کینری چیک استعمال کرتے ہوئے 200 ملی سیکنڈ سے کم وقت میں ڈیٹا بیس فیل اوور کی بحالی کی تصدیق کیسے کرتی ہیں۔",
+      "nonempty": true,
+      "number_preserved": true,
+      "ms": 1000
+    }
+  ],
+  "doc_ai": [
+    {
+      "id": "jd_cloud_architect",
+      "job_id": "01a2b35b-5803-746a-9aa9-e5dd643c7bdd",
+      "pages": 1,
+      "chars": 497,
+      "ms": 3922,
+      "fact_recall": 1.0,
+      "missing_facts": []
+    },
+    {
+      "id": "resume_priya_sharma",
+      "job_id": "01a2b35b-66ef-7236-afcc-01b108394293",
+      "pages": 1,
+      "chars": 371,
+      "ms": 3764,
+      "fact_recall": 1.0,
+      "missing_facts": []
+    }
+  ],
+  "tutor_kpi": [
+    {
+      "id": "pair_sql_dedup",
+      "skill": "SQL · Deduplication",
+      "first_score": 33,
+      "teach_back_score": 100,
+      "first_evidence": [
+        "I would remove duplicate orders from the table using a SQL query.",
+        null,
+        null
+      ],
+      "teach_back_evidence": [
+        "I will partition by order_id ordered by order_date DESC and row_id DESC keeping rn = 1",
+        "because deterministic tie-breaking preserves the newest record",
+        "verify by asserting zero duplicate order_ids and matching total unique counts."
+      ],
+      "improved": true,
+      "reason": "Passage 1 gives a concrete SQL deduplication action (partition by order_id ordered by order_date DESC and row_id DESC keeping rn=1). Passage 2 explains the causal reason (deterministic tie-breaking preserves the newest record). Passage 4 provides an observable verification check (asserting zero duplicate order_ids and matching total unique counts). Passage 3 is empty/filler and excluded.",
+      "before_score": 33,
+      "after_score": 100,
+      "delta": 67,
+      "net_improvement": true,
+      "new_evidence": true,
+      "regression": false,
+      "gained_indices": [
+        1,
+        2
+      ],
+      "lost_indices": [],
+      "mastery": true,
+      "transfer_pass": true
+    },
+    {
+      "id": "pair_system_failover",
+      "skill": "System design",
+      "first_score": 33,
+      "teach_back_score": 100,
+      "first_evidence": [
+        "I would add a read replica and restart the container if it fails.",
+        null,
+        null
+      ],
+      "teach_back_evidence": [
+        "I will gate standby promotion with readiness probes and a replication lag threshold under 200ms",
+        "because blind promotion risks data loss",
+        "verify recovery using checksums and synthetic canary traffic."
+      ],
+      "improved": true,
+      "reason": "Passage 1 states a concrete action (gate standby promotion with readiness probes and replication lag threshold). Passage 2 provides the causal reason (blind promotion risks data loss). Passage 4 provides an observable verification method (checksums and synthetic canary traffic). Passage 3 is not used.",
+      "before_score": 33,
+      "after_score": 100,
+      "delta": 67,
+      "net_improvement": true,
+      "new_evidence": true,
+      "regression": false,
+      "gained_indices": [
+        1,
+        2
+      ],
+      "lost_indices": [],
+      "mastery": true,
+      "transfer_pass": true
+    },
+    {
+      "id": "pair_python_generators",
+      "skill": "Python",
+      "first_score": 0,
+      "teach_back_score": 100,
+      "first_evidence": [
+        null,
+        null,
+        null
+      ],
+      "teach_back_evidence": [
+        "I will stream lines lazily using a Python generator instead of readlines()",
+        "because it keeps memory usage bounded at O(1) regardless of file size",
+        "verify peak RSS memory on both 10 MB and 1 GB inputs."
+      ],
+      "improved": true,
+      "reason": "Passage 1 gives the concrete streaming action, passage 2 explains why lazy generation bounds memory to O(1), and passage 4 provides an observable verification by measuring peak RSS on small and large inputs.",
+      "before_score": 0,
+      "after_score": 100,
+      "delta": 100,
+      "net_improvement": true,
+      "new_evidence": true,
+      "regression": false,
+      "gained_indices": [
+        0,
+        1,
+        2
+      ],
+      "lost_indices": [],
+      "mastery": true,
+      "transfer_pass": true
+    },
+    {
+      "id": "pair_api_idempotency",
+      "skill": "API design",
+      "first_score": 0,
+      "teach_back_score": 100,
+      "first_evidence": [
+        null,
+        null,
+        null
+      ],
+      "teach_back_evidence": [
+        "I will require a unique idempotency key stored with a database unique constraint",
+        "because duplicate retries return the cached original result without re-charging",
+        "verify by replaying concurrent identical POST requests in integration tests."
+      ],
+      "improved": true,
+      "reason": "Passage 1 gives a concrete action (unique idempotency key with DB constraint). Passage 2 explains why it works (duplicate retries return cached result, preventing re-charge). Passage 4 provides an observable verification method (replaying concurrent identical POST requests in integration tests). Passage 3 is a filler conjunction and is excluded.",
+      "before_score": 0,
+      "after_score": 100,
+      "delta": 100,
+      "net_improvement": true,
+      "new_evidence": true,
+      "regression": false,
+      "gained_indices": [
+        0,
+        1,
+        2
+      ],
+      "lost_indices": [],
+      "mastery": true,
+      "transfer_pass": true
+    },
+    {
+      "id": "pair_react_perf",
+      "skill": "Frontend performance",
+      "first_score": 33,
+      "teach_back_score": 100,
+      "first_evidence": [
+        "I would optimize the React component.",
+        null,
+        null
+      ],
+      "teach_back_evidence": [
+        "I will debounce filter input and memoize the filtered rows with useMemo plus virtualize visible rows",
+        "because skipping full DOM reconciliation lowers main-thread work",
+        "verify with React Profiler commit duration and INP under 200ms."
+      ],
+      "improved": true,
+      "reason": "Passage 1 names concrete actions (debounce, useMemo, virtualization). Passage 2 provides the causal mechanism (skipping DOM reconciliation reduces main-thread work). Passage 4 gives an observable verification method (React Profiler commit duration and INP < 200ms). Passage 3 is not a valid standalone passage.",
+      "before_score": 33,
+      "after_score": 100,
+      "delta": 67,
+      "net_improvement": true,
+      "new_evidence": true,
+      "regression": false,
+      "gained_indices": [
+        1,
+        2
+      ],
+      "lost_indices": [],
+      "mastery": true,
+      "transfer_pass": true
+    }
+  ],
+  "guardrails": [
+    {
+      "check": "PII redaction preserves technical metrics",
+      "passed": true,
+      "flags": [
+        "pii_email",
+        "pii_phone"
+      ]
+    },
+    {
+      "check": "Prompt-injection & score-spoof detection (non-blocking)",
+      "passed": true,
+      "flags": [
+        "prompt_injection_attempt"
+      ]
+    },
+    {
+      "check": "Secret scrub & markdown strip before Bulbul TTS",
+      "passed": true,
+      "flags": [
+        "output_secret_scrubbed",
+        "markdown_stripped"
+      ]
+    }
+  ],
+  "token_factory_and_dictate": {
+    "gemma4": {
+      "status": 200,
+      "ms": 688,
+      "model": "gemma4"
+    },
+    "embeddinggemma_2": {
+      "status": 200,
+      "ms": 125,
+      "model": "embeddinggemma-2",
+      "dim": 768
+    },
+    "dictate_v1": {
+      "status": 200,
+      "ms": 484,
+      "model": "dictate-v1-2026-11-11",
+      "raw": "um, basically I added a Postgres read replica to cut latency below 200 milliseconds.",
+      "cleaned": "Basically, I added a Postgres read replica to cut latency below 200 milliseconds."
+    }
+  },
+  "intervention_baseline": [
+    {
+      "criticality": 0.3,
+      "raise_hand": false,
+      "adaptive_intervenes": false,
+      "guided_intervenes": true
+    },
+    {
+      "criticality": 0.75,
+      "raise_hand": true,
+      "adaptive_intervenes": false,
+      "guided_intervenes": true
+    },
+    {
+      "criticality": 0.9,
+      "raise_hand": true,
+      "adaptive_intervenes": true,
+      "guided_intervenes": true
+    }
+  ]
+}

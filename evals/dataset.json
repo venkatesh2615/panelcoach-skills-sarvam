@@ -1,0 +1,192 @@
+{
+  "version": "2.0.0",
+  "note": "Multilingual technical-interview evaluation set covering ALL 11 Bulbul v4 Flash spoken voice languages, ALL 22 Sarvam Translate v1 scheduled Indian study-note languages, Document AI extraction, Resolution 04 paired teach-back KPI, and real-time voice/LLM guardrails.",
+  "asr_intent_cases": [
+    {
+      "id": "en_failover",
+      "lang": "en-IN",
+      "asr_lang": "en-IN",
+      "speaker": "ishita_en_customer",
+      "ground_truth": "Promote the standby database only when replication lag is under 200 milliseconds and verify recovery with canary traffic.",
+      "expected_entities": ["200", "standby", "replication lag", "canary"],
+      "polarity": "conditional"
+    },
+    {
+      "id": "bn_idempotency",
+      "lang": "bn-IN",
+      "asr_lang": "bn-IN",
+      "speaker": "simran_en_customer",
+      "ground_truth": "Payment retry এর আগে idempotency key ব্যবহার করুন যাতে duplicate charge না হয়।",
+      "expected_entities": ["Payment", "idempotency key", "duplicate"],
+      "polarity": "affirmative"
+    },
+    {
+      "id": "gu_cache_ttl",
+      "lang": "gu-IN",
+      "asr_lang": "gu-IN",
+      "speaker": "dev_en_conversational",
+      "ground_truth": "Redis cache માં 60 સેકન્ડનું TTL રાખો અને latency metrics તપાસો.",
+      "expected_entities": ["Redis", "60", "TTL", "latency"],
+      "polarity": "affirmative"
+    },
+    {
+      "id": "hi_k8s_probe",
+      "lang": "hi-IN",
+      "asr_lang": "hi-IN",
+      "speaker": "amit_hi_conversational",
+      "ground_truth": "Kubernetes pod में readiness probe लगाकर हर 10 सेकंड में health check करें और zero data loss confirm करें।",
+      "expected_entities": ["Kubernetes", "readiness probe", "10"],
+      "polarity": "affirmative"
+    },
+    {
+      "id": "kn_sql_index",
+      "lang": "kn-IN",
+      "asr_lang": "kn-IN",
+      "speaker": "dev_en_conversational",
+      "ground_truth": "PostgreSQL orders table ಮೇಲೆ index ಸೇರಿಸಿ query latency 100 ms ಗಿಂತ ಕಡಿಮೆ ಮಾಡಿ.",
+      "expected_entities": ["PostgreSQL", "orders", "index", "100"],
+      "polarity": "affirmative"
+    },
+    {
+      "id": "ml_health_check",
+      "lang": "ml-IN",
+      "asr_lang": "ml-IN",
+      "speaker": "simran_en_customer",
+      "ground_truth": "Failover ചെയ്യുന്നതിന് മുൻപ് health check ഉം replication lag 200 ms ൽ താഴെയാണോ എന്നും പരിശോധിക്കുക.",
+      "expected_entities": ["Failover", "health check", "replication lag", "200"],
+      "polarity": "conditional"
+    },
+    {
+      "id": "mr_queue_retry",
+      "lang": "mr-IN",
+      "asr_lang": "mr-IN",
+      "speaker": "dev_en_conversational",
+      "ground_truth": "API retry करताना idempotency key वापरा आणि 5 वेळापेक्षा जास्त retry करू नका.",
+      "expected_entities": ["API", "idempotency key", "5"],
+      "polarity": "negation"
+    },
+    {
+      "id": "od_backup_check",
+      "lang": "od-IN",
+      "asr_lang": "od-IN",
+      "speaker": "simran_en_customer",
+      "ground_truth": "Database backup ପରେ checksum verify କରନ୍ତୁ ଏବଂ recovery time 60 ସେକେଣ୍ଡ ଭିତରେ ରଖନ୍ତୁ।",
+      "expected_entities": ["Database", "backup", "checksum", "60"],
+      "polarity": "affirmative"
+    },
+    {
+      "id": "pa_load_test",
+      "lang": "pa-IN",
+      "asr_lang": "pa-IN",
+      "speaker": "dev_en_conversational",
+      "ground_truth": "Deploy ਤੋਂ ਪਹਿਲਾਂ load test ਚਲਾਓ ਅਤੇ error rate 1 percent ਤੋਂ ਘੱਟ ਰੱਖੋ।",
+      "expected_entities": ["load test", "error rate", "1"],
+      "polarity": "affirmative"
+    },
+    {
+      "id": "ta_replica_lag",
+      "lang": "ta-IN",
+      "asr_lang": "ta-IN",
+      "speaker": "gokul_ta_narration",
+      "ground_truth": "PostgreSQL standby database ஐ promote செய்வதற்கு முன் replication lag 200 ms க்கு கீழ் உள்ளதா என்று சரிபார்க்கவும்.",
+      "expected_entities": ["PostgreSQL", "standby", "replication lag", "200"],
+      "polarity": "conditional"
+    },
+    {
+      "id": "te_sql_dedup",
+      "lang": "te-IN",
+      "asr_lang": "te-IN",
+      "speaker": "simran_en_customer",
+      "ground_truth": "SQL orders table లో duplicate order_id లను తొలగించడానికి ROW_NUMBER వాడి latest row ను ఉంచాలి.",
+      "expected_entities": ["SQL", "orders", "order_id", "ROW_NUMBER"],
+      "polarity": "affirmative"
+    }
+  ],
+  "translation_source": "Explain how you verify database failover recovery in under 200 ms using canary checks.",
+  "translation_targets": [
+    ["as-IN", "Assamese"],
+    ["bn-IN", "Bengali"],
+    ["brx-IN", "Bodo"],
+    ["doi-IN", "Dogri"],
+    ["gu-IN", "Gujarati"],
+    ["hi-IN", "Hindi"],
+    ["kn-IN", "Kannada"],
+    ["ks-IN", "Kashmiri"],
+    ["kok-IN", "Konkani"],
+    ["mai-IN", "Maithili"],
+    ["ml-IN", "Malayalam"],
+    ["mni-IN", "Manipuri"],
+    ["mr-IN", "Marathi"],
+    ["ne-IN", "Nepali"],
+    ["od-IN", "Odia"],
+    ["pa-IN", "Punjabi"],
+    ["sa-IN", "Sanskrit"],
+    ["sat-IN", "Santali"],
+    ["sd-IN", "Sindhi"],
+    ["ta-IN", "Tamil"],
+    ["te-IN", "Telugu"],
+    ["ur-IN", "Urdu"]
+  ],
+  "doc_ai_cases": [
+    {
+      "id": "jd_cloud_architect",
+      "pdf_path": ".local/demo_build/assets/synthetic_jd.pdf",
+      "expected_facts": [
+        "Senior Cloud Architect",
+        "Kubernetes",
+        "PostgreSQL",
+        "failover",
+        "replication lag",
+        "8+ years"
+      ]
+    },
+    {
+      "id": "resume_priya_sharma",
+      "pdf_path": ".local/demo_build/assets/synthetic_resume.pdf",
+      "expected_facts": [
+        "Priya Sharma",
+        "DemoRetail Payments",
+        "12k RPS",
+        "read replica",
+        "disaster recovery"
+      ]
+    }
+  ],
+  "tutor_kpi_pairs": [
+    {
+      "id": "pair_sql_dedup",
+      "skill": "SQL · Deduplication",
+      "question": "Orders arrive twice in orders(row_id, order_id, order_date, amount). How would you keep only the newest row per order_id, explain why, and verify it?",
+      "first_attempt": "I would remove duplicate orders from the table using a SQL query.",
+      "teach_back": "I will partition by order_id ordered by order_date DESC and row_id DESC keeping rn = 1, because deterministic tie-breaking preserves the newest record, and verify by asserting zero duplicate order_ids and matching total unique counts."
+    },
+    {
+      "id": "pair_system_failover",
+      "skill": "System design",
+      "question": "How would you design safe failover for a payment database across regions, explain why, and verify recovery?",
+      "first_attempt": "I would add a read replica and restart the container if it fails.",
+      "teach_back": "I will gate standby promotion with readiness probes and a replication lag threshold under 200ms, because blind promotion risks data loss, and verify recovery using checksums and synthetic canary traffic."
+    },
+    {
+      "id": "pair_python_generators",
+      "skill": "Python",
+      "question": "How would you process a 12 GB log file on a worker with 2 GB RAM, explain why, and verify memory safety?",
+      "first_attempt": "I would read the file carefully with Python.",
+      "teach_back": "I will stream lines lazily using a Python generator instead of readlines(), because it keeps memory usage bounded at O(1) regardless of file size, and verify peak RSS memory on both 10 MB and 1 GB inputs."
+    },
+    {
+      "id": "pair_api_idempotency",
+      "skill": "API design",
+      "question": "How do you prevent double charges when clients retry timed-out payment requests, explain why, and verify it?",
+      "first_attempt": "I would check logs after customers complain about retries.",
+      "teach_back": "I will require a unique idempotency key stored with a database unique constraint, because duplicate retries return the cached original result without re-charging, and verify by replaying concurrent identical POST requests in integration tests."
+    },
+    {
+      "id": "pair_react_perf",
+      "skill": "Frontend performance",
+      "question": "A product table re-renders slowly on filter typing. How would you fix it, explain why, and verify the speedup?",
+      "first_attempt": "I would optimize the React component.",
+      "teach_back": "I will debounce filter input and memoize the filtered rows with useMemo plus virtualize visible rows, because skipping full DOM reconciliation lowers main-thread work, and verify with React Profiler commit duration and INP under 200ms."
+    }
+  ]
+}

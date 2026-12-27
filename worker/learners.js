@@ -46,7 +46,9 @@ export async function google(req, e, sql, check, url) {
   const client_id = e.GOOGLE_CLIENT_ID,
     redirect_uri = e.SITE + "/api/auth/google/callback";
   if (url.pathname === "/api/auth/google") {
-    const verifier = (url.searchParams.get("workspace")==="admin"?"admin.":"")+random();
+    const isAdmin = url.searchParams.get("workspace") === "admin";
+    const isPopup = isAdmin && url.searchParams.get("popup") === "1";
+    const verifier = (isPopup ? "admin-popup." : isAdmin ? "admin." : "") + random();
     const params = new URLSearchParams({
       client_id,
       redirect_uri,
@@ -63,7 +65,9 @@ export async function google(req, e, sql, check, url) {
       set("flow", verifier, 600),
     );
   }
-  const admin=cookie(req,"flow")?.startsWith("admin.");
+  const flowCookie = cookie(req, "flow") || "";
+  const popup = flowCookie.startsWith("admin-popup.");
+  const admin = popup || flowCookie.startsWith("admin.");
   const fail = () =>
     redirect(e.SITE + (admin?"/admin":"/learner")+"?signin=failed", set("flow", "", 0));
   const code_verifier = cookie(req, "flow"),
@@ -104,12 +108,12 @@ export async function google(req, e, sql, check, url) {
       p.nonce !== (await digest("nonce" + code_verifier))
     )
       return fail();
-    return establish(p,e,sql,admin);
+    return establish(p,e,sql,admin,popup);
   } catch {
     return fail();
   }
 }
-export async function establish(p, e, sql, admin=false) {
+export async function establish(p, e, sql, admin=false, popup=false) {
   const now = Date.now(),
     session = random(),
     ttl = 7 * 86400;
@@ -132,6 +136,18 @@ export async function establish(p, e, sql, admin=false) {
       now + ttl * 1000,
     ),
   ]);
+  if (popup) {
+    const origin = JSON.stringify(e.SITE);
+    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed in · PanelCoach</title><body style="font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a;text-align:center;padding:24px"><div><p style="font-weight:600;margin:0 0 8px">Signed in with Google</p><p style="color:#64748b;margin:0">Returning to your workspace…</p></div><script>try{if(window.opener){window.opener.postMessage({type:"panelcoach:auth",ok:true},${origin});window.close();}}catch{}setTimeout(function(){location.replace(${origin}+"/admin/reviews");},500);</script></body>`;
+    return new Response(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Set-Cookie": set("learner", session, ttl),
+      },
+    });
+  }
   return redirect(e.SITE + (admin?"/admin/reviews":"/learner"), set("learner", session, ttl));
 }
 const str = (s, n = 1800) => (typeof s === "string" ? s.slice(0, n) : "");
@@ -280,7 +296,7 @@ export async function learners(req, e, sql, check, path, verify) {
   } else if (path === "learner/preferences") {
     const prefs = {
       role: str(body.role, 100),
-      lang: str(body.lang, 5),
+      lang: str(body.lang, 8),
       memory: body.memory === true,
     };
     await sql(

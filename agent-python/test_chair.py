@@ -31,5 +31,19 @@ def test_chair():
             assert c.stage == 'handback' and c.intervention['reason'] == probe['reason']
 
 
+    for crit, rh, expected_adaptive in [(0.30, False, False), (0.75, True, False), (0.90, True, True)]:
+        ca = Chair([dict(id=k, quota=5) for k in 'abc'], mode="adaptive")
+        ca.choose(1)
+        ca.choose(2)
+        probe = dict(target='b', raise_hand=rh, criticality=crit, topic='locks', reason='Explore contention')
+        assert bool(ca.approve(1, 'a', probe, 2)) == expected_adaptive
+
+        cg = Chair([dict(id=k, quota=5) for k in 'abc'], mode="guided")
+        cg.choose(1)
+        cg.choose(2)
+        assert bool(cg.approve(1, 'a', probe, 2)) is True
+        assert cg.pending[0][1]["demo_probe"] is True
+
+
 if __name__ == '__main__':
     test_chair()

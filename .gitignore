@@ -8,6 +8,7 @@ node_modules/
 dist/
 .venv/
 __pycache__/
+evals/.cache/
 *.local*
 ref*.jpg
 *.log

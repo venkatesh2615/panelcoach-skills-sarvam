@@ -1,5 +1,9 @@
 import { languageLabel } from "./languageLabels";
+import { voices } from "../worker/catalog.js";
+import { studyLanguages } from "../worker/languages.js";
 import { LiveTutor } from "./LiveTutor";
+import { TeachingDiagrams } from "./TeachingDiagrams";
+import { ProgressCardButton } from "./ProgressCard";
 import { useState, useRef, useEffect } from "react";
 import { api, Brand } from "./shared";
 import {
@@ -26,14 +30,12 @@ import {
 const key = "pc.study.v1",
   demo = "SQL · Deduplication";
 const criteria = ["Concrete action", "Why it works", "How to verify"];
-const languages = {
-  "en-IN": "English",
-  "hi-IN": "Hindi",
-  "ta-IN": "Tamil",
-  "te-IN": "Telugu",
-  "kn-IN": "Kannada",
-  "ml-IN": "Malayalam", "mr-IN":"Marathi","bn-IN":"Bengali","gu-IN":"Gujarati","pa-IN":"Punjabi","od-IN":"Odia",
-};
+const languages: Record<string, string> = Object.fromEntries(
+  Object.keys(voices).map((code) => [
+    code,
+    (studyLanguages as Record<string, string>)[code] || code,
+  ]),
+);
 const read = () => JSON.parse(localStorage.getItem(key) || "[]");
 export function StudyLink({ r, v = r.priorities?.[0], day = -1 }) {
   const item = {
@@ -71,14 +73,16 @@ export function StudioStats() {
         "Activity unavailable"
       ) : stats ? (
         <p>
-          {["review", "hint", "retry", "dictation", "read"]
+          {["review", "hint", "retry", "dictation", "dictate", "scenario", "read"]
             .map(
               (name, i) =>
                 [
                   "First attempts",
                   "Tutor replies",
                   "Reassessments",
-                  "Voice clips",
+                  "Saaras clips",
+                  "Dictate clean",
+                  "Scenarios",
                   "Read aloud",
                 ][i] +
                 " " +
@@ -422,7 +426,12 @@ export default function Studio() {
               new Blob([e.data], { type }),
               "answer." + type.split("/")[1],
             );
-            call(form, "Transcribing…", (r) => {
+            if (cleanDictate) {
+              form.set("mode", "dictate");
+              form.set("lang", lang);
+              form.set("skill", skill);
+            }
+            call(form, cleanDictate ? "Cleaning with Dictate…" : "Transcribing…", (r) => {
               if (!r.transcript) throw Error();
               write((v) => (v + " " + r.transcript).trim().slice(0, 1800));
             });
@@ -628,6 +637,7 @@ export default function Studio() {
   );
   const [live,setLive]=useState(false), [speaker,chooseSpeaker]=useState(0), [allowHints,setAllowHints]=useState(true);
   const [difficulty,setDifficulty]=useState("Guided");
+  const [cleanDictate,setCleanDictate]=useState(true);
   const progress = (
     <div className="tracker">
       <small>SKILL CHECK</small>
@@ -648,7 +658,8 @@ export default function Studio() {
           </select></label>
       <label>Voice<select value={speaker} disabled={live} onChange={e=>chooseSpeaker(+e.target.value)}><option value={0}>First speaker</option><option value={1}>Alternate speaker</option></select></label>
       <label>Challenge level<select value={difficulty} disabled={live} onChange={e=>setDifficulty(e.target.value)}>{["Guided","Standard","Advanced"].map(v=><option key={v}>{v}</option>)}</select></label>
-      <label><input type="checkbox" checked={allowHints} disabled={live} onChange={e=>setAllowHints(e.target.checked)}/> Offer guided hints</label></details>
+      <label><input type="checkbox" checked={allowHints} disabled={live} onChange={e=>setAllowHints(e.target.checked)}/> Offer guided hints</label>
+      <label><input type="checkbox" checked={cleanDictate} disabled={live} onChange={e=>setCleanDictate(e.target.checked)}/> Clean spoken dictation (Sarvam Dictate)</label></details>
       <div
         className="dial"
         style={{
@@ -696,7 +707,7 @@ export default function Studio() {
   if (account === undefined)
     return <div className="dark coachApp">Opening studio…</div>;
   return (
-    <div className="dark coachApp">
+    <div className="dark coachApp" data-role="tutor">
       <header>
         <Brand />
         <b className="tutorBadge">Sarvam Tutor</b><div className="coachNav">
@@ -968,10 +979,24 @@ export default function Studio() {
                     </div>
                   </>
                 ) : (
-                  <div className="row">
+                  <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
                     <button onClick={() => window.print()}>
                       Print comparison
                     </button>
+                    {attempts.length >= 2 && (
+                      <ProgressCardButton
+                        skill={skill}
+                        before={attempts[0].score}
+                        after={attempts[1].score}
+                        criteria={[
+                          Boolean(attempts[1].evidence?.[0]),
+                          Boolean(attempts[1].evidence?.[1]),
+                          Boolean(attempts[1].evidence?.[2]),
+                        ]}
+                        languages={languages[lang] || lang}
+                        nextChallenge="Unseen production edge case"
+                      />
+                    )}
                     <button
                       className="primary"
                       disabled={locked}
@@ -1022,6 +1047,7 @@ export default function Studio() {
               {
                 skills: "Choose a skill",
                 tools: "Practice tools",
+                diagrams: "Visual diagrams · " + skill,
                 notes: "Workpad · " + skill,
                 sql: "SQL lab",
                 history: "Practice history & plan",
@@ -1038,6 +1064,15 @@ export default function Studio() {
             <button disabled={!ready} onClick={() => open("notes")}>
               <NotebookPen />
               Workpad
+            </button>
+            <button onClick={() => open("diagrams")}>
+              Visual diagrams
+            </button>
+            <button disabled={!ready} onClick={() => chat("Give me one concrete worked example and ask me to explain the trade-off.")}>
+              Give an example
+            </button>
+            <button disabled={!ready} onClick={() => chat("Explain why I lost marks using only my exact answer words and what single idea is missing.")}>
+              Why did I lose marks?
             </button>
             {sql && (
               <button disabled={!ready} onClick={() => open("sql")}>
@@ -1059,6 +1094,8 @@ export default function Studio() {
           skill ? (
             picker
           ) : null
+        ) : pane === "diagrams" ? (
+          <TeachingDiagrams initial={sql ? "sql" : "failover"} />
         ) : pane === "notes" ? (
           <div className="sqlLab">
             <p>

@@ -1,12 +1,17 @@
 .observability .spread {
   margin: 0 0 12px;
 }
-.observability .metrics,
-.observability .costs {
+.observability .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 16px;
-  margin: 20px 0;
+  gap: 14px;
+  margin: 16px 0;
+}
+.observability .costs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
 }
 .metrics > div {
   background: #f4f7fc;
@@ -57,8 +62,11 @@
   margin: 14px 0;
 }
 .observability .timeline {
-  max-height: min(58svh, 520px);
+  max-height: min(56svh, 500px);
   overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
   container-type: inline-size;
 }
 .timeline .event {

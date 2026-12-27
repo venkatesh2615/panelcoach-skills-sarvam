@@ -17,6 +17,9 @@ test("costs use uncached and cached input separately, and missing usage stays un
   assert.equal(price({ model: "saaras:v4", seconds: 60 }).inr, 0.49);
   assert.equal(price({ model: "sarvam-prism", input: 1000, cached: 0 }).inr, 0.004);
   assert.equal(price({ model: "sarvam-translate:v1", characters: 500 }).inr, 1);
+  assert.equal(price({ model: "gemma4", input: 1000, output: 1000 }).inr, 0.125);
+  assert.equal(price({ model: "embeddinggemma-2", input: 1000 }).inr, 0.002);
+  assert.equal(price({ model: "dictate-v1", seconds: 60 }).inr, 0.49);
 });
 test("only the agent writes events, retries are idempotent and only admin sees them", async () => {
   const db = new DatabaseSync(":memory:");

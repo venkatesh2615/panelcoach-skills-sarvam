@@ -1,0 +1,56 @@
+{
+  "name": "90s",
+  "speaker": "kalpit_en_edtech",
+  "language": "en-IN",
+  "segments": [
+    {
+      "index": 1,
+      "chapter": "01 · THE HOOK",
+      "headline": "Don't lose your dream job to hesitation",
+      "image": "docs/home-tour-cta.jpg",
+      "duration": 10.5,
+      "narration": "Most interview apps only give you a vague score. Sarvam PanelCoach lets you practise with a live AI panel in eleven Indian languages and prove you fixed the gap."
+    },
+    {
+      "index": 2,
+      "chapter": "02 · LIVE HANDOFF · PRISM + BULBUL",
+      "headline": "Prism spots a gap · Specialist speaks at Q3",
+      "image": "docs/video_frames/tour_1.png",
+      "duration": 18.26,
+      "narration": "Open slash tour with zero login. While Lead Ananya asks Q2, Sarvam Prism checks Q1. At eighty-six percent gap risk, the specialist steps in at Q3 with Bulbul v4 Flash audio in English, Hindi, Tamil, or Telugu."
+    },
+    {
+      "index": 3,
+      "chapter": "03 · TEACH-BACK KPI · MCP LIVE CHECK",
+      "headline": "Before 33% → After 100% verbatim spans",
+      "image": "docs/video_frames/tour_2.png",
+      "duration": 14.58,
+      "narration": "Next, you teach the skill back. Deterministic code checks three non-overlapping verbatim spans — action, why, and how to verify — and judges can verify it live over our Cowork MCP endpoint."
+    },
+    {
+      "index": 4,
+      "chapter": "04 · DICTATE V1 & TOKEN FACTORY",
+      "headline": "Clean dictation · Gemma 4 & EmbeddingGemma-2",
+      "image": "docs/video_frames/tour_3.png",
+      "duration": 19.3,
+      "narration": "Sarvam Dictate removes spoken fillers while keeping Postgres and 200ms intact, with Saaras v4 fallback. Gemma 4 audits weak scores and EmbeddingGemma-2 cites exact JD clauses."
+    },
+    {
+      "index": 5,
+      "chapter": "05 · 11 VOICE + 22 TRANSLATE",
+      "headline": "22 scheduled Indian languages + 12 Noto scripts",
+      "image": "docs/video_frames/tour_4.png",
+      "duration": 12.66,
+      "narration": "Learners speak in eleven languages and export PDF roadmaps translated by Sarvam Translate across all twenty-two scheduled Indian languages using twelve Noto script fonts."
+    },
+    {
+      "index": 6,
+      "chapter": "06 · EVALS & 10+1 SARVAM SERVICES",
+      "headline": "83.5% → 38.0% llm_wer · 100% intent · 5/5 KPI",
+      "image": "docs/video_frames/tour_5.png",
+      "duration": 15.14,
+      "narration": "Our live evals report covers all eleven voice languages, twenty-two translations, Document AI, Dictate, Token Factory, guardrails, and optional Samvaad phone viva. Try slash tour now."
+    }
+  ],
+  "total_seconds": 90.44
+}
