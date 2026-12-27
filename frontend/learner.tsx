@@ -9,11 +9,23 @@ import {
   Target,
   History,
   LogOut,
+  Users,
+  FileText,
+  PlaySquare,
+  Trash2,
 } from "lucide-react";
 import { api, Brand } from "./shared";
 import { voices } from "../worker/catalog.js";
 import { studyLanguages } from "../worker/languages.js";
 import { languageLabel } from "./languageLabels";
+import {
+  clearGuestSources,
+  deleteGuestSource,
+  dueForRecall,
+  readGuestHistory,
+  readGuestSources,
+  type SourcePacket,
+} from "./sourceStore";
 import "./learner.css";
 const load = () => api("learner/dashboard", undefined, "");
 const localKey = "pc.study.v1";
@@ -98,30 +110,62 @@ export function Learner() {
   const [data, set] = useState<any>(),
     [notice, note] = useState(""),
     [tab, select] = useState("Overview"),
-    [guest, local] = useState([]),
+    [guest, local] = useState<any[]>([]),
+    [guestProfile, setGuestProfile] = useState<{ name: string; email: string } | null>(null),
+    [sources, setSources] = useState<SourcePacket[]>([]),
     [pending, wait] = useState(false);
   useEffect(() => {
+    let gp: { name: string; email: string } | null = null;
+    try {
+      gp = JSON.parse(sessionStorage.getItem("pc.guest") || "null");
+    } catch {}
+    setGuestProfile(gp);
+    local(readGuestHistory());
     api("learner/me", undefined, "")
       .then((me) => {
-        if (!me) return null;
+        if (!me) {
+          setSources(readGuestSources());
+          return null;
+        }
         sessionStorage.removeItem("pc.guest");
         sessionStorage.removeItem("pc.gap");
+        setGuestProfile(null);
+        api("sources", undefined, "")
+          .then((rows) => {
+            if (Array.isArray(rows)) setSources(rows);
+          })
+          .catch(() => {});
         return load();
       })
       .then(set)
       .catch(() =>
         note("Can’t reach your learning workspace. Refresh to retry."),
       );
-    try {
-      local(JSON.parse(localStorage.getItem(localKey) || "[]"));
-    } catch {}
   }, []);
-  const p = data?.profile,
-    history = data?.history || [],
+  const isGuest = data === null && !!guestProfile;
+  const p =
+    data?.profile ||
+    (isGuest
+      ? {
+          id: "guest",
+          name: guestProfile!.name,
+          email: guestProfile!.email,
+          picture: "",
+          preferences: "{}",
+        }
+      : null),
+    history = data?.history || (isGuest ? guest : []),
     interviews = data?.interviews || [],
-    prefs = JSON.parse(p?.preferences || "{}");
-  const completed = history.filter((h) => h.scores.length === 2),
+    prefs = (() => {
+      try {
+        return JSON.parse(p?.preferences || "{}");
+      } catch {
+        return {};
+      }
+    })();
+  const completed = history.filter((h) => h.scores?.length === 2),
     improved = completed.filter((h) => h.scores[1] > h.scores[0]);
+  const recalls = dueForRecall(history);
   const days = new Set(history.map((h) => h.date.slice(0, 10)));
   let streak = 0;
   while (
@@ -170,28 +214,71 @@ export function Learner() {
       wait(false);
     }
   }
+  function endGuestSession() {
+    sessionStorage.removeItem("pc.guest");
+    sessionStorage.removeItem("pc.gap");
+    sessionStorage.removeItem("pc.lesson");
+    location.replace("/");
+  }
+  async function removeSource(id: string) {
+    if (isGuest) {
+      setSources(deleteGuestSource(id));
+      return;
+    }
+    try {
+      await api("sources/" + encodeURIComponent(id), undefined, "", "DELETE");
+      setSources((prev) => prev.filter((s) => s.id !== id));
+    } catch (e: any) {
+      note(e.message || "Could not delete source.");
+    }
+  }
+  function openSource(s: SourcePacket) {
+    sessionStorage.setItem(
+      "pc.lesson",
+      JSON.stringify({
+        skill: s.title,
+        goal: `Study ${s.title} using grounded quotes from the ${s.kind}.`,
+        sourceId: s.id,
+        sourceKind: s.kind,
+        day: -1,
+      }),
+    );
+    location.assign("/learn?source=" + encodeURIComponent(s.id));
+  }
   function exportData() {
+    const payload = isGuest
+      ? { profile: p, history, sources }
+      : { ...data, sources };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
     );
     a.download = "PanelCoach-learning.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  if (data === null) return <Entry />;
+  if (data === null && !isGuest) return <Entry />;
   return (
     <div className="dark journey">
       <header>
         <Brand />
-        {p && <a href="/admin">Admin workspace</a>}
-        {p && (
+        {isGuest && (
+          <>
+            <span className="guestModePill">Guest · This browser</span>
+            <a className="button" href="/api/auth/google">
+              Sign in to sync
+            </a>
+            <button onClick={endGuestSession}>End guest</button>
+          </>
+        )}
+        {p && !isGuest && <a href="/admin">Admin workspace</a>}
+        {p && !isGuest && (
           <button disabled={pending} onClick={() => act("logout")}>
             <LogOut size={15} />
             Sign out
           </button>
         )}
-        {p && <AskAI surface="learner" owner={p.id}/>}
+        {p && !isGuest && <AskAI surface="learner" owner={p.id}/>}
       </header>
       <main>
         {notice && <p role="status">{notice}</p>}
@@ -205,24 +292,48 @@ export function Learner() {
           <Entry />
         ) : (
           <>
-            {!history.length && !interviews.length && !pendingId && (
+            {!isGuest && !history.length && !interviews.length && !pendingId && !sources.length && (
               <Welcome id={p.id} />
             )}
-            <div className="welcome">
+            <div className="welcome dashWelcome">
               {p.picture && (
                 <img referrerPolicy="no-referrer" src={p.picture} alt="" />
               )}
               <div>
-                <small>MY LEARNING JOURNEY</small>
+                <small>{isGuest ? "GUEST COACHING HUB" : "MY COACHING HUB"}</small>
                 <h1>Welcome, {p.name.split(" ")[0]}</h1>
               </div>
-              <a className="button primary" href="/practice">
-                Practice interview <ArrowRight size={16} />
+              <a className="button" href="/tour">
+                Watch 60s demo
               </a>
             </div>
+            <section className="coachHub" aria-label="Choose how to learn">
+              <a className="coachCard tone-teal" href="/practice">
+                <div className="coachCardIcon"><Users size={20} /></div>
+                <small>VOICE PANEL · FIND GAPS</small>
+                <h2>Panel Interview</h2>
+                <p>Face 3 AI interviewers with live specialist handoff, then coach your weakest answer.</p>
+                <span className="coachCta">Start interview <ArrowRight size={15} /></span>
+              </a>
+              <a className="coachCard tone-amber" href="/docs/new">
+                <div className="coachCardIcon"><FileText size={20} /></div>
+                <small>DOCUMENT AI · PAGE QUOTES</small>
+                <h2>Document Coach</h2>
+                <p>Upload a PDF, scan, or speak a note. Ask doubts and prove understanding with page citations.</p>
+                <span className="coachCta">Upload document <ArrowRight size={15} /></span>
+              </a>
+              <a className="coachCard tone-emerald" href="/video/new">
+                <div className="coachCardIcon"><PlaySquare size={20} /></div>
+                <small>YOUTUBE &amp; SRT · TIMESTAMPS</small>
+                <h2>Video Coach</h2>
+                <p>Paste a YouTube lecture or transcript. Jump by timestamp, ask in your language, and teach back.</p>
+                <span className="coachCta">Add YouTube link <ArrowRight size={15} /></span>
+              </a>
+            </section>
             <nav>
               {[
                 "Overview",
+                "Sources",
                 "Skills",
                 "Interviews",
                 "Resources",
@@ -234,10 +345,11 @@ export function Learner() {
                   onClick={() => select(t)}
                 >
                   {t}
+                  {t === "Sources" && sources.length > 0 ? ` (${sources.length})` : ""}
                 </button>
               ))}
             </nav>
-            {pendingId && sessionStorage.getItem(pendingId) && (
+            {!isGuest && pendingId && sessionStorage.getItem(pendingId) && (
               <section>
                 Attach your recent interview with the same verified email?{" "}
                 <button
@@ -254,7 +366,7 @@ export function Learner() {
                 </button>
               </section>
             )}
-            {guest.length > 0 && (
+            {!isGuest && guest.length > 0 && (
               <section>
                 <b>{guest.length} guest exercises on this browser</b>
                 <p>
@@ -286,9 +398,25 @@ export function Learner() {
             )}
             {tab === "Overview" && (
               <>
+                {recalls.length > 0 && (
+                  <section className="recallStrip">
+                    <small>DUE FOR RECALL · RESTED &gt;= 8 HOURS</small>
+                    <h2>Check what stuck from earlier sessions</h2>
+                    <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                      {recalls.map((h) => (
+                        <button
+                          key={h.id || h.skill}
+                          onClick={() => resume(h, isGuest ? undefined : p.id)}
+                        >
+                          {h.skill} · {h.lastScore}% → Retry
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 <div className="metrics">
                   {[
-                    [History, reports.length, "Interview reports"],
+                    [History, reports.length + sources.length, "Interviews & sources"],
                     [Target, completed.length, "Drills completed"],
                     [
                       GraduationCap,
@@ -535,10 +663,79 @@ export function Learner() {
                 ))}
               </section>
             )}
+            {tab === "Sources" && (
+              <section>
+                <h2>Saved documents &amp; videos</h2>
+                <p>
+                  {isGuest
+                    ? "Stored privately in this browser. Sign in anytime to sync across devices."
+                    : "Page- and timestamp-indexed study packs stored with your account."}
+                </p>
+                {!sources.length && (
+                  <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                    <a className="button" href="/docs/new">Upload a document →</a>
+                    <a className="button" href="/video/new">Add a YouTube link →</a>
+                  </div>
+                )}
+                {sources.map((s) => (
+                  <article key={s.id}>
+                    <div>
+                      <b>{s.title}</b>
+                      <p>
+                        {s.kind === "document" ? "Document" : "Video"} ·{" "}
+                        {s.chunks?.length || 0} passages ·{" "}
+                        {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : ""}
+                      </p>
+                    </div>
+                    <div className="sourceKindTag">{s.meta?.ingestMethod || s.kind}</div>
+                    <div className="row" style={{ gap: 6 }}>
+                      <button className="primary" onClick={() => openSource(s)}>
+                        Coach <ArrowRight size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${s.title}`}
+                        onClick={() => removeSource(s.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
             {tab === "Settings" && (
               <section>
                 <h2>{p.name}</h2>
                 <p>{p.email}</p>
+                {isGuest ? (
+                  <>
+                    <p>
+                      You are exploring in guest mode. Your drills and saved
+                      documents/videos stay in this browser.
+                    </p>
+                    <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                      <a className="button primary" href="/api/auth/google">
+                        Sign in with Google to sync
+                      </a>
+                      <button onClick={exportData}>Download my data</button>
+                      <button
+                        onClick={() => {
+                          if (confirm("Clear all guest drills and sources in this browser?")) {
+                            localStorage.removeItem(localKey);
+                            clearGuestSources();
+                            local([]);
+                            setSources([]);
+                            note("Guest data cleared.");
+                          }
+                        }}
+                      >
+                        Clear guest data
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                <>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -617,6 +814,8 @@ export function Learner() {
                 >
                   Delete account
                 </button>
+                </>
+                )}
               </section>
             )}
           </>

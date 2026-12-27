@@ -136,15 +136,18 @@ export function Entry() {
                   >
                     Train with your tutor
                   </button>
-                  <a href="/practice">Start another interview</a>
+                  <a href="/learner">Open Dashboard</a>
                 </>
               ) : (
                 <>
                   <p>
-                    Choose a role and share your experience. Have a camera,
-                    and microphone ready. Screen sharing is optional.
+                    Open your coaching dashboard to practise with an interview
+                    panel, upload a document, or study a YouTube lecture.
                   </p>
-                  <Start />
+                  <a className="button primary" href="/learner">
+                    Open Dashboard <ArrowRight size={17} />
+                  </a>
+                  <a href="/tour">Watch 60s demo (no login) →</a>
                 </>
               )}
               <a href="/api/auth/google">Sign in to save future progress</a>
@@ -157,7 +160,7 @@ export function Entry() {
                 if (!ready) return;
                 const profile = { name: name.trim(), email: email.trim() };
                 sessionStorage.setItem("pc.guest", JSON.stringify(profile));
-                set(profile);
+                location.assign("/learner");
               }}
             >
               <h2>Guest details</h2>

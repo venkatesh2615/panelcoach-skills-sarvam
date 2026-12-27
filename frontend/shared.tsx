@@ -7,21 +7,22 @@ let workspace = "";
 export function setWorkspace(value: string) {
   workspace = value;
 }
-export async function api(route: string, body?: any, token = "") {
+export async function api(route: string, body?: any, token = "", method?: string) {
   if (workspace === "guest" && route.startsWith("admin/") && body && route !== "admin/voice-preview") {
     await new Promise<void>((resolve, reject) => window.dispatchEvent(new CustomEvent("admin-sign-in", {detail:{resolve,reject}})));
   }
   const form = body instanceof FormData;
+  const verb = method || (body ? "POST" : "GET");
   const res = await fetch(base + "/api/" + route, {
-    method: body ? "POST" : "GET",
+    method: verb,
     headers: {
       ...(workspace && route.startsWith("admin/")
         ? { "X-Workspace": workspace }
         : {}),
       ...(token ? { Authorization: "Bearer " + token } : {}),
-      ...(!form && body ? { "Content-Type": "application/json" } : {}),
+      ...(!form && body && verb !== "DELETE" ? { "Content-Type": "application/json" } : {}),
     },
-    body: form ? body : JSON.stringify(body),
+    body: verb === "GET" || verb === "DELETE" ? undefined : form ? body : JSON.stringify(body),
   });
   if (!res.ok) {
     if (
