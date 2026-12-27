@@ -232,7 +232,7 @@ async function handle(req, e, ctx) {
         const rows=await (await learners(req,e,sql,check,path,verify)).json()
         return json(rows.map(({interviews,cost,drills,completed,gain,last_login,active},i)=>({id:i,name:"Learner "+(i+1),email:"Private",interviews,cost,drills,completed,gain,last_login,active})))
       }
-      if(["admin/personas","admin/panels","admin/interviews"].includes(path) || (req.method==="GET" && /^admin\/interviews\/[^/]+\/review$/.test(path))){
+      if(["admin/personas","admin/panels","admin/interviews","admin/samples"].includes(path) || (req.method==="GET" && /^admin\/interviews\/[^/]+\/review$/.test(path))){
         return reviewer(req,sql,check,path,user.id,valid,url)
       }
     }
@@ -306,6 +306,7 @@ async function handle(req, e, ctx) {
           (x) =>
             typeof x.id === "string" &&
             typeof x.stage === "string" &&
+            Number.isSafeInteger(x.at) &&
             x.id.length <= 80 &&
             JSON.stringify(x).length <= 2000,
         ),

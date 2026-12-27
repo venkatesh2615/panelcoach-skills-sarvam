@@ -101,9 +101,9 @@ async def run_tutor(ctx):
             trace.emit(
                 "llm",
                 model="sarvam-105b",
-                input_tokens=getattr(m, "prompt_tokens", None),
-                output_tokens=getattr(m, "completion_tokens", None),
-                cached_tokens=getattr(m, "prompt_cached_tokens", 0),
+                input=getattr(m, "prompt_tokens", None),
+                output=getattr(m, "completion_tokens", None),
+                cached=getattr(m, "prompt_cached_tokens", 0),
                 ms=round(getattr(m, "duration", 0) * 1000),
                 source="tutor_room",
             )
