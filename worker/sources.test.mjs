@@ -4,6 +4,7 @@ import {
   chunkPages,
   chunkText,
   extractYouTubeId,
+  groupTranscriptSegments,
   hybridRetrieve,
   packInt8,
   parseSrtOrVtt,
@@ -89,4 +90,19 @@ test("parseSrtOrVtt handles UTF-8 BOM, inline VTT tags, and rolling duplicates",
   assert.equal(chunks[0].ref, "00:01");
   assert.equal((chunks[0].text.match(/Hello world/g) || []).length, 1);
   assert.ok(chunks[0].text.includes("Next concept."));
+});
+
+test("groupTranscriptSegments merges Supadata/TranscriptAPI segments with timestamps and dedup", () => {
+  const out = groupTranscriptSegments([
+    { startSec: 0, durationSec: 4, text: "Welcome to the lecture" },
+    { startSec: 4, durationSec: 4, text: "Welcome to the lecture" },
+    { startSec: 95, durationSec: 5, text: "Now discuss replication lag" },
+  ]);
+  assert.equal(out.chunks.length, 2);
+  assert.equal(out.chunks[0].ref, "00:00");
+  assert.equal(out.chunks[0].startSec, 0);
+  assert.equal(out.chunks[1].ref, "01:35");
+  assert.equal(out.chunks[1].startSec, 95);
+  assert.equal(out.durationSec, 100);
+  assert.equal(out.truncated, false);
 });

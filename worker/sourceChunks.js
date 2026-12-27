@@ -127,6 +127,49 @@ export function parseSrtOrVtt(raw) {
   return out;
 }
 
+/** Group timestamped transcript segments ({startSec, durationSec?, text}) into study chapters. */
+export function groupTranscriptSegments(segments) {
+  const out = [];
+  let cur = null;
+  let total = 0;
+  let lastText = "";
+  let maxEnd = 0;
+  let truncated = false;
+  for (const seg of segments || []) {
+    const startSec = Math.max(0, Math.floor(Number(seg?.startSec) || 0));
+    const dur = Math.max(0, Number(seg?.durationSec) || 0);
+    if (startSec + dur > maxEnd) maxEnd = Math.round(startSec + dur);
+    const text = String(seg?.text || "")
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!text || text === lastText) continue;
+    lastText = text;
+    if (total >= MAX_SOURCE_CHARS) {
+      truncated = true;
+      break;
+    }
+    if (!cur) {
+      cur = { startSec, text };
+    } else if (cur.text.length + text.length < 650 && startSec - cur.startSec < 90) {
+      cur.text += " " + text;
+    } else {
+      out.push({ ref: formatTime(cur.startSec), startSec: cur.startSec, text: cur.text.trim() });
+      total += cur.text.length;
+      if (out.length >= MAX_CHUNKS) {
+        truncated = true;
+        cur = null;
+        break;
+      }
+      cur = { startSec, text };
+    }
+  }
+  if (cur && out.length < MAX_CHUNKS) {
+    out.push({ ref: formatTime(cur.startSec), startSec: cur.startSec, text: cur.text.trim() });
+  }
+  return { chunks: out, durationSec: maxEnd || undefined, truncated };
+}
+
 export function chunkText(text, refPrefix = "p.", maxChunk = 900) {
   const normalized = String(text || "")
     .replace(/\r\n/g, "\n")

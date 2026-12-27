@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Lightbulb,
+  RotateCcw,
+  XCircle,
+} from "lucide-react";
 import "./agui-cards.css";
 
 export interface QuizQuestion {
@@ -15,6 +24,19 @@ export interface QuizPayload {
   questions: QuizQuestion[];
 }
 
+function renderInlineCode(text: string) {
+  const parts = String(text || "").split(/(`[^`]+`)/g);
+  return parts.map((part, idx) =>
+    part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
+      <code key={idx} className="quizInlineCode">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      <span key={idx}>{part}</span>
+    ),
+  );
+}
+
 export function QuizCard({
   quiz,
   onCite,
@@ -24,110 +46,257 @@ export function QuizCard({
   onCite?: (ref: string) => void;
   onComplete?: (score: number, total: number) => void;
 }) {
+  const [step, setStep] = useState(0);
   const [picks, setPicks] = useState<Record<number, number>>({});
+  const [showHint, setShowHint] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+
   const total = quiz.questions.length;
-  const answered = Object.keys(picks).length;
+  if (!total) return null;
+
+  const safeStep = Math.min(Math.max(step, 0), total - 1);
+  const item = quiz.questions[safeStep];
+  const picked = picks[safeStep];
+  const isAnswered = picked !== undefined;
   const correct = quiz.questions.reduce(
-    (sum, item, idx) => sum + (picks[idx] === item.correctIndex ? 1 : 0),
+    (sum, q, idx) => sum + (picks[idx] === q.correctIndex ? 1 : 0),
     0,
   );
-  const finished = total > 0 && answered === total;
+  const answered = Object.keys(picks).length;
 
-  function choose(qIdx: number, optIdx: number) {
-    if (picks[qIdx] !== undefined) return;
-    const next = { ...picks, [qIdx]: optIdx };
+  function choose(optIdx: number) {
+    if (picks[safeStep] !== undefined) return;
+    const next = { ...picks, [safeStep]: optIdx };
     setPicks(next);
     if (Object.keys(next).length === total && onComplete) {
       const score = quiz.questions.reduce(
-        (sum, item, idx) => sum + (next[idx] === item.correctIndex ? 1 : 0),
+        (sum, q, idx) => sum + (next[idx] === q.correctIndex ? 1 : 0),
         0,
       );
       onComplete(score, total);
     }
   }
 
-  return (
-    <div className="aguiCard quizCard" role="region" aria-label={quiz.title}>
-      <div className="aguiHead">
-        <div>
-          <small>INTERACTIVE QUIZ</small>
-          <b>{quiz.title}</b>
+  function go(nextIdx: number) {
+    setShowHint(false);
+    setShowSummary(false);
+    setStep(Math.min(Math.max(nextIdx, 0), total - 1));
+  }
+
+  function copyQuestion() {
+    const lines = [
+      `${quiz.title} (${safeStep + 1}/${total})`,
+      item.q,
+      ...item.options.slice(0, 4).map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`),
+    ];
+    navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  function retry() {
+    setPicks({});
+    setStep(0);
+    setShowHint(false);
+    setShowSummary(false);
+  }
+
+  if (showSummary) {
+    return (
+      <div className="aguiCard quizStepperCard" role="region" aria-label={quiz.title}>
+        <div className="quizSummaryTop">
+          <div>
+            <small className="quizKicker">QUIZ COMPLETE</small>
+            <h3 className="quizSummaryTitle">{quiz.title}</h3>
+          </div>
+          <span className="quizScorePill">
+            {correct} / {total}
+          </span>
         </div>
-        <span className="quizScorePill">
-          {correct} / {total}
-        </span>
+        <p className="quizSummaryNote">
+          {correct === total
+            ? "Perfect recall! You nailed every question."
+            : correct >= Math.ceil(total * 0.66)
+              ? "Strong understanding — review any missed question below."
+              : "Good practice — revisit the cited passages and try again."}
+        </p>
+        <div className="quizReviewDots">
+          {quiz.questions.map((q, idx) => {
+            const ok = picks[idx] === q.correctIndex;
+            const missed = picks[idx] !== undefined && !ok;
+            return (
+              <button
+                key={idx}
+                type="button"
+                className={"quizDotBtn" + (ok ? " ok" : missed ? " err" : "")}
+                onClick={() => go(idx)}
+              >
+                Q{idx + 1} {ok ? "✓" : missed ? "✕" : "·"}
+              </button>
+            );
+          })}
+        </div>
+        <div className="quizNavRow">
+          <button type="button" className="quizGhostBtn" onClick={() => go(0)}>
+            Review questions
+          </button>
+          <button type="button" className="quizNextBtn ready" onClick={retry}>
+            <RotateCcw size={14} /> Retry quiz
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="aguiCard quizStepperCard" role="region" aria-label={quiz.title}>
+      <div className="quizTopBar">
+        <div className="quizQuestionWrap">
+          <p className="quizPrompt">{renderInlineCode(item.q)}</p>
+          {item.ref && (
+            <button
+              type="button"
+              className="citePill verified"
+              onClick={() => onCite?.(item.ref!)}
+              title={`Jump to ${item.ref}`}
+            >
+              {item.ref}
+            </button>
+          )}
+        </div>
+        <div className="quizMetaTools">
+          <div className="quizPager" aria-label="Question navigation">
+            <button
+              type="button"
+              disabled={safeStep === 0}
+              onClick={() => go(safeStep - 1)}
+              aria-label="Previous question"
+            >
+              <ChevronLeft size={15} />
+            </button>
+            <span>
+              {safeStep + 1} of {total}
+            </span>
+            <button
+              type="button"
+              disabled={safeStep === total - 1}
+              onClick={() => go(safeStep + 1)}
+              aria-label="Next question"
+            >
+              <ChevronRight size={15} />
+            </button>
+          </div>
+          <button
+            type="button"
+            className={"quizIconBtn" + (showHint ? " active" : "")}
+            onClick={() => setShowHint((v) => !v)}
+            title="Show hint"
+            aria-label="Show hint"
+          >
+            <Lightbulb size={15} />
+          </button>
+          <button
+            type="button"
+            className="quizIconBtn"
+            onClick={copyQuestion}
+            title="Copy question"
+            aria-label="Copy question"
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+          </button>
+        </div>
       </div>
 
-      <div className="quizList">
-        {quiz.questions.map((item, qIdx) => {
-          const picked = picks[qIdx];
-          const isAnswered = picked !== undefined;
+      {showHint && (
+        <div className="quizHintBox">
+          <Lightbulb size={14} />
+          <span>
+            {item.ref
+              ? `Check passage [${item.ref}] — focus on the core mechanism and how you would verify it.`
+              : `Think carefully about what differentiates the options in "${quiz.title}".`}
+          </span>
+        </div>
+      )}
+
+      <div className="quizRadioList" role="radiogroup" aria-label={item.q}>
+        {item.options.slice(0, 4).map((opt, optIdx) => {
+          const isCorrect = optIdx === item.correctIndex;
+          const isPicked = picked === optIdx;
+          const cls = !isAnswered
+            ? ""
+            : isCorrect
+              ? " correct"
+              : isPicked
+                ? " wrong"
+                : " dimmed";
           return (
-            <div key={qIdx} className="quizItem">
-              <p className="quizPrompt">
-                <span>Q{qIdx + 1}.</span> {item.q}
-                {item.ref && (
-                  <button
-                    type="button"
-                    className="citePill verified"
-                    onClick={() => onCite?.(item.ref!)}
-                    title={`Jump to ${item.ref}`}
-                  >
-                    {item.ref}
-                  </button>
-                )}
-              </p>
-              <div className="quizOptions">
-                {item.options.slice(0, 4).map((opt, optIdx) => {
-                  const isCorrect = optIdx === item.correctIndex;
-                  const isPicked = picked === optIdx;
-                  const state = !isAnswered
-                    ? ""
-                    : isCorrect
-                      ? " correct"
-                      : isPicked
-                        ? " wrong"
-                        : " dimmed";
-                  return (
-                    <button
-                      key={optIdx}
-                      type="button"
-                      disabled={isAnswered}
-                      className={"quizOpt" + state}
-                      onClick={() => choose(qIdx, optIdx)}
-                    >
-                      <span className="optLetter">{String.fromCharCode(65 + optIdx)}</span>
-                      <span className="optText">{opt}</span>
-                      {isAnswered && isCorrect && <CheckCircle2 size={15} className="optIcon ok" />}
-                      {isAnswered && isPicked && !isCorrect && <XCircle size={15} className="optIcon err" />}
-                    </button>
-                  );
-                })}
-              </div>
-              {isAnswered && (
-                <p className={"quizExplain" + (picked === item.correctIndex ? " ok" : " err")}>
-                  {item.explanation}
-                </p>
-              )}
-            </div>
+            <button
+              key={optIdx}
+              type="button"
+              role="radio"
+              aria-checked={isPicked}
+              disabled={isAnswered}
+              className={"quizRadioRow" + cls}
+              onClick={() => choose(optIdx)}
+            >
+              <span className="radioCircle" aria-hidden>
+                {isAnswered && isCorrect ? (
+                  <CheckCircle2 size={16} />
+                ) : isAnswered && isPicked && !isCorrect ? (
+                  <XCircle size={16} />
+                ) : null}
+              </span>
+              <span className="radioLabel">{renderInlineCode(opt)}</span>
+            </button>
           );
         })}
       </div>
 
-      {finished && (
-        <div className="quizFooter">
-          <b>
-            {correct === total
-              ? "Perfect score!"
-              : correct >= Math.ceil(total * 0.66)
-                ? "Strong recall — review the highlighted point."
-                : "Good practice — retry after checking the cited passage."}
-          </b>
-          <button type="button" onClick={() => setPicks({})}>
-            <RotateCcw size={14} /> Retry quiz
-          </button>
-        </div>
+      {isAnswered && (
+        <p className={"quizExplain" + (picked === item.correctIndex ? " ok" : " err")}>
+          {item.explanation}
+        </p>
       )}
+
+      <div className="quizNavRow">
+        <div className="quizStepDots" aria-hidden>
+          {quiz.questions.map((q, idx) => {
+            const done = picks[idx] !== undefined;
+            const ok = done && picks[idx] === q.correctIndex;
+            return (
+              <span
+                key={idx}
+                className={
+                  "stepDot" +
+                  (idx === safeStep ? " current" : "") +
+                  (done ? (ok ? " ok" : " err") : "")
+                }
+              />
+            );
+          })}
+          <small className="quizAnsweredMeta">
+            {answered}/{total} answered
+          </small>
+        </div>
+        {safeStep < total - 1 ? (
+          <button
+            type="button"
+            className={"quizNextBtn" + (isAnswered ? " ready" : "")}
+            onClick={() => go(safeStep + 1)}
+          >
+            Next
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={"quizNextBtn" + (isAnswered || answered === total ? " ready" : "")}
+            onClick={() => setShowSummary(true)}
+          >
+            See score
+          </button>
+        )}
+      </div>
     </div>
   );
 }

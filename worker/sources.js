@@ -5,6 +5,7 @@ import {
   chunkPages,
   chunkText,
   extractYouTubeId,
+  groupTranscriptSegments,
   hybridRetrieve,
   MAX_SOURCE_CHARS,
   packInt8,
@@ -13,9 +14,86 @@ import {
 } from "./sourceChunks.js";
 
 const json = (x, status = 200) => Response.json(x, { status });
-const MAX_DOCS_PER_OWNER = 15;
+// Elevated limits for hackathon & panel evaluation testing; tighten per-plan before general production.
+const MAX_DOCS_PER_OWNER = 100;
 const MAX_DOC_BYTES = 8 * 1024 * 1024;
 const MAX_DOC_PAGES = 12;
+
+async function fetchYouTubeTitle(videoId) {
+  try {
+    const u = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`;
+    const r = await fetch(u, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return typeof d?.title === "string" && d.title.trim() ? d.title.trim().slice(0, 100) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchSupadataTranscript(apiKey, videoId) {
+  if (!apiKey) return null;
+  try {
+    const url = `https://api.supadata.ai/v1/transcript?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&text=false&mode=native`;
+    const r = await fetch(url, {
+      headers: { "x-api-key": apiKey, "User-Agent": "panelcoach/1.0" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r.status !== 200) return null;
+    const data = await r.json();
+    const content = Array.isArray(data?.content) ? data.content : [];
+    if (!content.length) return null;
+    const grouped = groupTranscriptSegments(
+      content.map((c) => ({
+        startSec: (Number(c?.offset) || 0) / 1000,
+        durationSec: (Number(c?.duration) || 0) / 1000,
+        text: c?.text || "",
+      })),
+    );
+    if (!grouped.chunks.length) return null;
+    return {
+      ok: true,
+      method: "Supadata captions",
+      metric: "studio:yt_supadata",
+      lang: data?.lang,
+      ...grouped,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchTranscriptApi(apiKey, videoId) {
+  if (!apiKey) return null;
+  try {
+    const url = `https://transcriptapi.com/api/v2/youtube/transcript?video_url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json&include_timestamp=true`;
+    const r = await fetch(url, {
+      headers: { Authorization: `Bearer ${apiKey}`, "User-Agent": "panelcoach/1.0" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r.status !== 200) return null;
+    const data = await r.json();
+    const list = Array.isArray(data?.transcript) ? data.transcript : [];
+    if (!list.length) return null;
+    const grouped = groupTranscriptSegments(
+      list.map((c) => ({
+        startSec: Number(c?.start) || 0,
+        durationSec: Number(c?.duration) || 0,
+        text: c?.text || "",
+      })),
+    );
+    if (!grouped.chunks.length) return null;
+    return {
+      ok: true,
+      method: "TranscriptAPI captions",
+      metric: "studio:yt_transcriptapi",
+      lang: data?.language,
+      ...grouped,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function validDocMagic(bytes) {
   if (bytes.length < 8) return false;
@@ -245,7 +323,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/retrieve" && req.method === "POST") {
     const limitKey = owner ? `ret-src:${owner}` : `ret-src-ip:${ipHash}`;
-    check((await bump(limitKey)).count <= (owner ? 60 : 25), "Daily search limit reached", 429);
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    check((await bump(limitKey)).count <= (owner ? 3000 : 1250), "Daily search limit reached", 429);
     const b = await safeJson(req, check);
     const query = String(b.query || "").trim();
     check(query.length >= 2 && query.length <= 600, "Enter a question to search", 400);
@@ -267,7 +346,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/document" && req.method === "POST") {
     const limitKey = owner ? `doc-src:${owner}` : `doc-src-ip:${ipHash}`;
     const used = (await bump(limitKey)).count;
-    check(used <= (owner ? 15 : 4), "Daily document coach limit reached. Try pasting notes instead.", 429);
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    check(used <= (owner ? 750 : 200), "Daily document coach limit reached. Try pasting notes instead.", 429);
 
     const form = await req.formData();
     const file = form.get("file");
@@ -352,7 +432,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/note" && req.method === "POST") {
     const limitKey = owner ? `note-src:${owner}` : `note-src-ip:${ipHash}`;
-    check((await bump(limitKey)).count <= (owner ? 30 : 10), "Daily note limit reached", 429);
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    check((await bump(limitKey)).count <= (owner ? 1500 : 500), "Daily note limit reached", 429);
     const b = await safeJson(req, check);
     const title = String(b.title || "Study Note").trim().slice(0, 100) || "Study Note";
     const text = String(b.text || "").trim().slice(0, MAX_SOURCE_CHARS);
@@ -380,7 +461,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/transcript" && req.method === "POST") {
     const limitKey = owner ? `vid-src:${owner}` : `vid-src-ip:${ipHash}`;
-    check((await bump(limitKey)).count <= (owner ? 30 : 10), "Daily transcript limit reached", 429);
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    check((await bump(limitKey)).count <= (owner ? 1500 : 500), "Daily transcript limit reached", 429);
     const b = await safeJson(req, check);
     const raw = String(b.text || "").trim().slice(0, MAX_SOURCE_CHARS);
     check(raw.length >= 20, "Paste a transcript or upload an .srt/.vtt file (20+ characters).", 400);
@@ -409,7 +491,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
   if (path === "sources/video" && req.method === "POST") {
     const limitKey = owner ? `yt-src:${owner}` : `yt-src-ip:${ipHash}`;
     const existingCount = (await sql("SELECT count FROM limits WHERE ip=? AND day=?", limitKey, day).first())?.count || 0;
-    if (existingCount >= (owner ? 200 : 50)) {
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    if (existingCount >= (owner ? 10000 : 2500)) {
       return json({
         code: "RATE_LIMITED",
         reason: "Daily YouTube import limit reached on this browser/IP. Paste the transcript or upload an .srt/.vtt file to continue right away.",
@@ -425,41 +508,90 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     }
     const lang = Object.hasOwn(voices, b.lang) ? b.lang : "en-IN";
 
-    const backend = String(e.HF_PYTHON_BACKEND_URL || "").replace(/\/+$/, "");
-    if (!backend) {
-      return json({
-        code: "VIDEO_NEEDS_TRANSCRIPT",
+    // Check if this signed-in user already indexed this exact video (0 credits, instant).
+    if (owner) {
+      const cached = await sql(
+        "SELECT id,kind,title,lang,sha256,meta_json,chunks_json,created_at,updated_at FROM study_sources WHERE owner=? AND kind='video' AND json_extract(meta_json,'$.videoId')=? LIMIT 1",
+        owner,
         videoId,
-        reason: "Video extractor backend is not configured. Paste the transcript or upload an .srt/.vtt file below.",
-      }, 422);
+      ).first();
+      if (cached) {
+        return json({
+          id: cached.id,
+          kind: cached.kind,
+          title: cached.title,
+          lang: cached.lang,
+          sha256: cached.sha256,
+          meta: JSON.parse(cached.meta_json),
+          chunks: JSON.parse(cached.chunks_json),
+          createdAt: new Date(cached.created_at).toISOString(),
+          updatedAt: new Date(cached.updated_at).toISOString(),
+          reused: true,
+        });
+      }
     }
 
-    let ingest;
-    try {
-      const outcome = await fetchVideoIngest(
-        backend,
-        e.AGENT_KEY,
-        `https://www.youtube.com/watch?v=${videoId}`,
-        videoId,
-      );
-      ingest = outcome.data;
-      if (!outcome.ok) {
+    // Fastest → slowest waterfall:
+    // 1. Supadata captions (~1-6s, Cloudflare edge, no YouTube IP block)
+    // 2. TranscriptAPI captions (~1-3s, fast backup)
+    // 3. HF Space (youtube-transcript-api -> youtubei -> yt-dlp -> Gemini Lite audio)
+    let ingest = null;
+    let metricKey = "studio:yt_captions";
+    const oembedTitle = await fetchYouTubeTitle(videoId);
+
+    const supa = await fetchSupadataTranscript(e.SUPADATA_API_KEY, videoId);
+    if (supa) {
+      ingest = { ...supa, title: oembedTitle || `YouTube ${videoId}` };
+      metricKey = supa.metric;
+    }
+
+    if (!ingest) {
+      const tr = await fetchTranscriptApi(e.TRANSCRIPT_API_KEY, videoId);
+      if (tr) {
+        ingest = { ...tr, title: oembedTitle || `YouTube ${videoId}` };
+        metricKey = tr.metric;
+      }
+    }
+
+    if (!ingest) {
+      const backend = String(e.HF_PYTHON_BACKEND_URL || "").replace(/\/+$/, "");
+      if (!backend) {
         return json({
-          code: ingest?.code === "UNAUTHORIZED" ? "VIDEO_NEEDS_TRANSCRIPT" : ingest?.code || "VIDEO_NEEDS_TRANSCRIPT",
+          code: "VIDEO_NEEDS_TRANSCRIPT",
           videoId,
-          title: ingest?.title,
-          reason:
-            ingest?.code === "UNAUTHORIZED"
-              ? "Video extractor authentication failed. Paste the transcript or upload an .srt/.vtt file."
-              : ingest?.reason || "YouTube blocked automatic captions from the server. Paste the transcript or upload an .srt/.vtt file.",
+          title: oembedTitle || undefined,
+          reason: "No captions returned by fast APIs and fallback extractor is unavailable. Paste the transcript or upload an .srt/.vtt file below.",
         }, 422);
       }
-    } catch {
-      return json({
-        code: "VIDEO_NEEDS_TRANSCRIPT",
-        videoId,
-        reason: "Video extraction timed out. Paste the transcript or upload an .srt/.vtt file to start right away.",
-      }, 422);
+      try {
+        const outcome = await fetchVideoIngest(
+          backend,
+          e.AGENT_KEY,
+          `https://www.youtube.com/watch?v=${videoId}`,
+          videoId,
+        );
+        const hfData = outcome.data;
+        if (!outcome.ok) {
+          return json({
+            code: hfData?.code === "UNAUTHORIZED" ? "VIDEO_NEEDS_TRANSCRIPT" : hfData?.code || "VIDEO_NEEDS_TRANSCRIPT",
+            videoId,
+            title: hfData?.title || oembedTitle || undefined,
+            reason:
+              hfData?.code === "UNAUTHORIZED"
+                ? "Video extractor authentication failed. Paste the transcript or upload an .srt/.vtt file."
+                : hfData?.reason || "YouTube blocked automatic captions from the server. Paste the transcript or upload an .srt/.vtt file.",
+          }, 422);
+        }
+        ingest = { ...hfData, title: hfData?.title || oembedTitle || `YouTube ${videoId}` };
+        metricKey = String(hfData?.method || "").includes("Gemini") ? "studio:yt_gemini" : "studio:yt_captions";
+      } catch {
+        return json({
+          code: "VIDEO_NEEDS_TRANSCRIPT",
+          videoId,
+          title: oembedTitle || undefined,
+          reason: "Video extraction timed out. Paste the transcript or upload an .srt/.vtt file to start right away.",
+        }, 422);
+      }
     }
 
     const chunks = Array.isArray(ingest?.chunks) ? ingest.chunks.slice(0, 64) : [];
@@ -476,7 +608,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     const vectorsB64 = await embedChunks(e.SARVAM_API_KEY, chunks);
     await bump(limitKey);
     if (vectorsB64) await bump("studio:embed_chunks");
-    await bump(String(ingest.method || "").includes("Gemini") ? "studio:yt_gemini" : "studio:yt_captions");
+    await bump(metricKey);
     const nowIso = new Date().toISOString();
     const packet = {
       id: crypto.randomUUID(),

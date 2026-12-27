@@ -304,7 +304,7 @@ export async function ask(req, e, { read, sql, verify, token, check }) {
     400,
   );
   const bucket = await ipBucket(req, e.JWT_SECRET, now);
-  await chargeBurst(sql, "ask:" + bucket, now, 60);
+  await chargeBurst(sql, "ask:" + bucket, now, 3000);
   let role = user ? "learner" : "guest",
     record = "";
   if (admin.includes(surface)) {
@@ -444,12 +444,13 @@ export async function ask(req, e, { read, sql, verify, token, check }) {
     "Check your question",
     400,
   );
-  await chargeBurst(sql, "ask-model:" + bucket, now, 8);
+  await chargeBurst(sql, "ask-model:" + bucket, now, 400);
   const quota = await sql(
     "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 WHERE count < ? RETURNING count",
     "ask-day:" + (user?.id || bucket),
     Math.floor(now / day),
-    user ? 150 : 30,
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    user ? 7500 : 1500,
   ).first();
   check(quota, "Daily assistant limit reached", 429);
   const existing =

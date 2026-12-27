@@ -83,8 +83,9 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
     const key = owner
       ? "owner-coach:" + owner
       : "coach-" + Array.from(new Uint8Array(hash)).join(".");
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
     check(
-      (await bump(key)).count <= (owner ? 250 : 45),
+      (await bump(key)).count <= (owner ? 12500 : 2250),
       "Daily tutor limit reached",
       429,
     );

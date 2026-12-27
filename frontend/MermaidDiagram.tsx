@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { Code2, Download } from "lucide-react";
+import { Code2, Download, Maximize2, X } from "lucide-react";
 import "./agui-cards.css";
 
 export interface DiagramPayload {
@@ -20,6 +20,7 @@ export function MermaidDiagram({
   const [svg, setSvg] = useState("");
   const [failed, setFailed] = useState(false);
   const [showCode, setShowCode] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -31,10 +32,29 @@ export function MermaidDiagram({
         const mermaid = mod.default;
         mermaid.initialize({
           startOnLoad: false,
-          theme: "dark",
+          theme: "base",
           securityLevel: "strict",
           fontFamily: "Inter, system-ui, sans-serif",
-          flowchart: { curve: "basis" },
+          themeVariables: {
+            background: "transparent",
+            primaryColor: "#143044",
+            primaryTextColor: "#eef6fc",
+            primaryBorderColor: "#38bdf8",
+            secondaryColor: "#123430",
+            secondaryTextColor: "#d9fbf3",
+            secondaryBorderColor: "#2dd4bf",
+            tertiaryColor: "#1a293a",
+            tertiaryTextColor: "#e2eef8",
+            tertiaryBorderColor: "#64748b",
+            lineColor: "#7ea8c4",
+            fontSize: "13px",
+          },
+          flowchart: {
+            curve: "basis",
+            padding: 14,
+            nodeSpacing: 34,
+            rankSpacing: 44,
+          },
         });
         const clean = diagram.mermaid
           .replace(/^```(?:mermaid)?/i, "")
@@ -51,6 +71,15 @@ export function MermaidDiagram({
     };
   }, [diagram.mermaid, uid]);
 
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
+
   function downloadSvg() {
     if (!svg) return;
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -63,37 +92,94 @@ export function MermaidDiagram({
   }
 
   return (
-    <div className="aguiCard diagramCard" role="figure" aria-label={diagram.title}>
-      <div className="aguiHead">
-        <div>
-          <small>CONCEPT DIAGRAM</small>
-          <b>{diagram.title}</b>
-        </div>
-        <div className="diagramTools">
+    <>
+      <div className="aguiCard diagramCardClean" role="figure" aria-label={diagram.title}>
+        <div className="diagramHeaderClean">
+          <h3>{diagram.title}</h3>
           {diagram.ref && (
             <button type="button" className="citePill verified" onClick={() => onCite?.(diagram.ref!)}>
               {diagram.ref}
             </button>
           )}
-          <button type="button" onClick={() => setShowCode((v) => !v)} title="Toggle Mermaid source">
-            <Code2 size={14} /> {showCode ? "Diagram" : "Code"}
-          </button>
-          {svg && (
-            <button type="button" onClick={downloadSvg} title="Download SVG">
-              <Download size={14} /> SVG
+        </div>
+
+        <div className="mermaidViewport">
+          <div className="diagramFloatTools">
+            <button
+              type="button"
+              onClick={() => setShowCode((v) => !v)}
+              title={showCode ? "Show diagram" : "View Mermaid code"}
+              aria-label={showCode ? "Show diagram" : "View Mermaid code"}
+            >
+              <Code2 size={14} />
             </button>
+            {svg && (
+              <button
+                type="button"
+                onClick={downloadSvg}
+                title="Download SVG"
+                aria-label="Download SVG"
+              >
+                <Download size={14} />
+              </button>
+            )}
+            {svg && !showCode && (
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                title="Expand diagram"
+                aria-label="Expand diagram"
+              >
+                <Maximize2 size={14} />
+              </button>
+            )}
+          </div>
+
+          {!showCode && svg ? (
+            <div
+              className="mermaidCanvasClean"
+              onClick={() => setExpanded(true)}
+              title="Click to expand"
+              dangerouslySetInnerHTML={{ __html: svg }}
+            />
+          ) : !showCode && !failed ? (
+            <div className="mermaidLoading">Rendering diagram…</div>
+          ) : (
+            <pre className="mermaidCode">{diagram.mermaid}</pre>
           )}
         </div>
+
+        {diagram.caption && <p className="diagramCaptionClean">{diagram.caption}</p>}
       </div>
 
-      {!showCode && svg ? (
-        <div className="mermaidCanvas" dangerouslySetInnerHTML={{ __html: svg }} />
-      ) : !showCode && !failed ? (
-        <div className="mermaidLoading">Rendering visual diagram…</div>
-      ) : (
-        <pre className="mermaidCode">{diagram.mermaid}</pre>
+      {expanded && svg && (
+        <div
+          className="mermaidModalBackdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={diagram.title}
+          onClick={() => setExpanded(false)}
+        >
+          <div className="mermaidModalCard" onClick={(e) => e.stopPropagation()}>
+            <div className="mermaidModalHead">
+              <div>
+                <small>DIAGRAM PREVIEW</small>
+                <h3>{diagram.title}</h3>
+              </div>
+              <div className="mermaidModalActions">
+                <button type="button" onClick={downloadSvg}>
+                  <Download size={14} /> SVG
+                </button>
+                <button type="button" onClick={() => setExpanded(false)} aria-label="Close preview">
+                  <X size={16} /> Close
+                </button>
+              </div>
+            </div>
+            <div className="mermaidModalBody" dangerouslySetInnerHTML={{ __html: svg }} />
+            {diagram.caption && <p className="diagramCaptionClean">{diagram.caption}</p>}
+          </div>
+        </div>
       )}
-      {diagram.caption && <p className="diagramCaption">{diagram.caption}</p>}
-    </div>
+    </>
   );
 }

@@ -194,7 +194,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       return;
     }
     setStep(1);
-    setBusy("Fetching captions (with Gemini Lite audio fallback)…");
+    setBusy("Fetching fast captions (Supadata → TranscriptAPI → YouTube → Gemini)…");
     setError("");
     setErrorCode("");
     try {
@@ -516,7 +516,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                     </div>
                   )}
                   <p className="sourceHint">
-                    Multi-tier pipeline: <code>youtube-transcript-api</code> → YouTube captions → Gemini Lite audio (up to 2 hr, 2-pass retry). Agents reply in any of 11 spoken languages.
+                    Multi-tier pipeline: <code>Supadata</code> → <code>TranscriptAPI</code> → <code>youtube-transcript-api</code> / <code>yt-dlp</code> → Gemini Lite audio (up to 2 hr). Agents reply in any of 11 spoken languages.
                   </p>
                   <button type="button" className="primary" disabled={!!busy || !url.trim()} onClick={handleLoadYouTube}>
                     Load &amp; Index Lecture <ArrowRight size={15} />
@@ -621,11 +621,20 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
               {packet.meta?.videoId && (
                 <div className="sourceVideoPreview">
                   <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${packet.meta.videoId}`}
+                    src={`https://www.youtube-nocookie.com/embed/${packet.meta.videoId}?rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
                     title={packet.title}
-                    allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                   />
+                  <a
+                    className="ytExternalLink"
+                    href={`https://www.youtube.com/watch?v=${packet.meta.videoId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open on YouTube ↗
+                  </a>
                 </div>
               )}
               <div className="sourceChunkPreview">

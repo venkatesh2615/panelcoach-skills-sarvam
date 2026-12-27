@@ -961,11 +961,20 @@ export default function Studio() {
                 {activeSource.meta?.videoId && (
                   <div className="sourceVideoPreview">
                     <iframe
-                      src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}`}
+                      src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
                       title={activeSource.title}
-                      allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
                     />
+                    <a
+                      className="ytExternalLink"
+                      href={`https://www.youtube.com/watch?v=${activeSource.meta.videoId}&t=${videoSeek}s`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open on YouTube ↗
+                    </a>
                   </div>
                 )}
                 {activeSource.chunks.length > 4 && (

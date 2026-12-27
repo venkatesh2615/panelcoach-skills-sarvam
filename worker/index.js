@@ -136,7 +136,8 @@ async function handle(req, e, ctx) {
     check(req.method === "GET" || (req.method === "POST" && writable.includes(path)), "Method not allowed", 405);
   }
   if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews" || path.startsWith("sources/"))) {
-    await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 20);
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 1000);
   }
   if (path === "ask") {
     const read = async route => {
@@ -150,7 +151,7 @@ async function handle(req, e, ctx) {
   if (path === "mcp") {
     if (req.method === "POST") {
       try {
-        await chargeBurst(sql, "mcp:" + await ipBucket(req, e.JWT_SECRET, now), now, 30);
+        await chargeBurst(sql, "mcp:" + await ipBucket(req, e.JWT_SECRET, now), now, 1500);
       } catch (err) {
         if (err instanceof Response && err.status === 429) {
           return new Response(
@@ -168,11 +169,11 @@ async function handle(req, e, ctx) {
     origin(req, e, check);
     const caller = await current(req, sql);
     check(caller, "Sign in required", 401);
-    await chargeBurst(sql, "va:" + await ipBucket(req, e.JWT_SECRET, now), now, 4);
+    await chargeBurst(sql, "va:" + await ipBucket(req, e.JWT_SECRET, now), now, 200);
     return triggerVoiceAgentCall(req, e, check);
   }
   if (path === "agent-health" || url.pathname === "/health") {
-    await chargeBurst(sql, "health:"+await ipBucket(req,e.JWT_SECRET,now), now, 12);
+    await chargeBurst(sql, "health:"+await ipBucket(req,e.JWT_SECRET,now), now, 600);
     const online = await agentOnline(e);
     return Response.json({ online }, { status: online ? 200 : 503 });
   }
@@ -207,7 +208,7 @@ async function handle(req, e, ctx) {
       check(voices[p.lang]?.includes(p.voice),"Select a listed speaker",400);
       const key="preview:"+await ipBucket(req,e.JWT_SECRET,now);
       const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,Math.floor(now/86400000)).first();
-      check(usage.count<=12,"Daily preview limit reached",429);
+      check(usage.count<=600,"Daily preview limit reached",429);
       return json(await sarvam(e.SARVAM_API_KEY,"text-to-speech",{model:"bulbul:v4-flash",speaker:p.voice,target_language_code:p.lang,text:"Welcome. Tell me about a project you worked on."}));
     }
     check(user,"Google sign-in required")
@@ -291,7 +292,8 @@ async function handle(req, e, ctx) {
     const ownerId=isOwner(user)?user.id:null;
     const key=ownerId?"owner-voice-room:"+ownerId:"voice-room:"+await ipBucket(req,e.JWT_SECRET,now);
     const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,today).first();
-    check(usage.count<=(ownerId?50:8),"Daily voice tutor limit reached",429);
+    // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+    check(usage.count<=(ownerId?2500:400),"Daily voice tutor limit reached",429);
     const room="tutor-"+uuid();
     const safeSource =
       b.source && Array.isArray(b.source.chunks)
@@ -354,7 +356,7 @@ async function handle(req, e, ctx) {
     const c=JSON.parse(row.config);
     if(req.method==="GET") return json(c);
     check(req.method==="POST");
-    await chargeBurst(sql,"agent:"+id,now,8);
+    await chargeBurst(sql,"agent:"+id,now,400);
     const {answer,question}=await req.json();
     const body={action:"review",skill:c.skill,lang:c.lang,goal:c.goal,interview:c.interview,question:question||c.question||c.goal||c.skill,answer};
     const result=await tutor(new Request(req.url,{method:"POST",body:JSON.stringify(body)}),e,sql,check,today,async()=>c.evidence,{agent:true});
@@ -524,7 +526,8 @@ async function handle(req, e, ctx) {
         Array.from(new Uint8Array(hash)).join("."),
         day,
       ).first();
-      check(row.count <= 12, "Daily practice limit reached", 429);
+      // Elevated 50x for hackathon & panel evaluation testing; tighten per-plan before general production.
+      check(row.count <= 600, "Daily practice limit reached", 429);
       let resume = profile;
       if (file) {
         const parsed = await readPdf(file, "Resume");
@@ -668,7 +671,7 @@ async function handle(req, e, ctx) {
     check(!row.nonce, "This invitation is already in use", 409);
     const { title, name, panel, recording } = JSON.parse(row.config);
     if (e.HF_PYTHON_BACKEND_URL) {
-      await chargeBurst(sql, "warm:"+id, now, 6);
+      await chargeBurst(sql, "warm:"+id, now, 300);
       ctx.waitUntil(agentOnline(e));
     }
     return json({
