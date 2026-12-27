@@ -1,0 +1,193 @@
+:root {
+  --pc-canvas:#f6f7fb;
+  --pc-surface:#fff;
+  --pc-raised:#eef1f8;
+  --pc-text:#162034;
+  --pc-muted:#526078;
+  --pc-action:#4149c7;
+  --pc-on-action:#fff;
+  --pc-brand:#08766b;
+  --pc-evidence:#855008;
+  --pc-line:#d6dce8;
+  --pc-control:#7e899e;
+  --pc-danger:#a8233a;
+  --pc-success:#08654e;
+  --pc-gap:clamp(12px,2vw,24px);
+  font:15px/1.5 Inter,system-ui,"Nirmala UI",sans-serif;
+}
+:root[data-theme=dark] {
+  --pc-canvas:#0e1420;
+  --pc-surface:#171f2e;
+  --pc-raised:#222d40;
+  --pc-text:#f1f5fc;
+  --pc-muted:#b3c0d4;
+  --pc-action:#adb5ff;
+  --pc-on-action:#10162a;
+  --pc-brand:#5dd4c1;
+  --pc-evidence:#ffd08a;
+  --pc-line:#34425a;
+  --pc-control:#728299;
+  --pc-danger:#ffafba;
+  --pc-success:#81e7bf;
+}
+:root,#root > :is(.admin,.dark) {
+  --bg:var(--pc-canvas);
+  --panel:var(--pc-surface);
+  --sub:var(--pc-muted);
+  --border:var(--pc-line);
+  --green:var(--pc-action);
+  --wash:var(--pc-raised);
+  --edge:var(--pc-line);
+  --soft:var(--pc-raised);
+  --mint:var(--pc-action);
+  color:var(--pc-text);
+  background:var(--pc-canvas);
+  color-scheme:inherit;
+}
+:root :focus-visible,.themePicker:focus-within { outline:3px solid var(--pc-action); outline-offset:2px }
+:root :is(input:not([type=checkbox]),textarea,select) { border-color:var(--pc-control); max-width:100%; color:var(--pc-text) }
+:root :is(input,textarea)::placeholder { color:var(--pc-muted); opacity:1 }
+:root :is(button,.button) { white-space:normal; overflow-wrap:anywhere }
+:root [role=alert] { color:var(--pc-danger) }
+#root .dark .primary, #root .admin button.primary {
+  background:var(--pc-action); color:var(--pc-on-action); text-decoration:none;
+}
+#root .primary svg { color:inherit }
+#root button.primary:disabled { opacity:1; color:var(--pc-muted); background:var(--pc-raised); border:1px dashed var(--pc-control) }
+#root .dark > header { padding:clamp(8px,1.5dvh,16px) var(--pc-gap); gap:8px; height:auto; flex-wrap:wrap; justify-content:flex-start; background:var(--pc-surface); color:var(--pc-text); overflow-wrap:anywhere }
+#root .dark > header .brand { margin-right:auto; color:var(--pc-text) }
+#root .dark .brand small { color:var(--pc-muted) }
+#root .brand i { background:var(--pc-brand); color:var(--pc-surface); box-shadow:none }
+#root .brand i svg { color:inherit }
+#root .themePicker {
+  position:relative; display:grid; place-items:center; width:38px; height:38px; flex:none;
+  border:1px solid var(--pc-line); background:var(--pc-surface); color:var(--pc-text); border-radius:12px; margin:0;
+}
+#root .themePicker select { position:absolute; inset:0; height:100%; width:100%; margin:0; opacity:0; cursor:pointer }
+#root .themePicker svg { color:inherit }
+:root .dark :is(.langPill,.langOption,.langCloseBtn,.langDialog) { color:var(--pc-text); background:var(--pc-surface); border-color:var(--pc-line) }
+:root .dark .langDialog :is(strong,h2) { color:var(--pc-text); white-space:normal; overflow-wrap:anywhere }
+:root .dark .langDialog :is(small,p) { color:var(--pc-muted) }
+:root .dark .langOption:is(.active,:hover) { background:var(--pc-raised); border-color:var(--pc-action) }
+:root .dark :is(.langPill svg,.langCheck) { color:var(--pc-action) !important }
+:root .journey :is(.metrics section strong,.guestBtn,.introCopy) { color:var(--pc-text) }
+:root .journey :is(section,.welcomeModal,.feature) { background:var(--pc-surface); border-color:var(--pc-line); border-radius:16px }
+:root .journey :is(p,small,.entryCard .fine,.introCaption,.sampleFaces>div,.authDivider,.sourceKindTag) { color:var(--pc-muted) }
+:root .journey :is(a:not(.button,.googleBtn),svg,.entryCard small,h1 em,.sampleFaces>div:nth-child(2) span) { color:var(--pc-action) }
+:root .journey :is(.homeModesStrip span,.guestModePill,.stepLine i,.watchDemoLink) { color:var(--pc-action); background:var(--pc-raised); border-color:var(--pc-line) }
+:root .entry::after { background:radial-gradient(ellipse at center,transparent,var(--pc-canvas)) }
+:root .languageWall { color:var(--pc-muted); opacity:.13 }
+:root .journey .recallStrip { background:var(--pc-raised)!important; border-color:var(--pc-evidence)!important }
+:root .journey :is(nav button[aria-pressed=true],.activeDay) { color:var(--pc-action); border-color:var(--pc-action); background:var(--pc-raised) }
+:root .journey :is(article,.calendar span) { border-color:var(--pc-line) }
+.dashboardPage .accountMenu { position:relative; border:0; padding:0; z-index:4 }
+.accountMenu summary { list-style:none; margin:0; padding:9px; border-radius:12px; border:1px solid var(--pc-line) }
+.accountMenu summary::-webkit-details-marker { display:none }
+.accountMenu > div { position:absolute; inset:calc(100% + 6px) 0 auto auto; display:grid; gap:12px; width:min(220px,60vw); padding:16px; background:var(--pc-surface); border-radius:12px; border:1px solid var(--pc-line); box-shadow:0 12px 24px #0002; max-height:60dvh; overflow-y:auto }
+.dashboardPage .accountMenu {order:1}
+.dashboardPage .dashWelcome { justify-content:space-between; margin:0 0 var(--pc-gap); gap:8px }
+.dashboardPage .dashWelcome p { margin:0 }
+.dashboardPage .sectionPicker { display:none }
+.dashboardPage section.coachHub { margin:0 0 16px; background:none; gap:var(--pc-gap) }
+#root .journey a.coachCard { background:var(--pc-surface); color:var(--pc-text); border:1px solid var(--pc-line); border-radius:16px; padding:var(--pc-gap); box-shadow:0 3px 8px #121b3905; gap:6px }
+#root .journey a.coachCard:hover { border-color:var(--pc-action); box-shadow:0 6px 18px #121b3914 }
+#root .coachCard h2 { color:inherit; font-size:clamp(17px,1.6vw,22px); line-height:1.3 }
+#root .coachCard p { color:var(--pc-muted); font-size:15px; line-height:1.5 }
+#root .coachCard .coachCta { color:var(--pc-action); font-size:14px }
+.coachArt { height:clamp(68px,11dvh,106px); margin-bottom:8px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:color-mix(in srgb,var(--art) 10%,var(--pc-surface)); color:var(--art); overflow:hidden }
+.portraits { --art:var(--pc-brand) }
+.portraits .face { margin:0 -4px; box-shadow:0 0 0 3px var(--pc-surface) }
+.pageArt { --art:var(--pc-evidence) }
+.pageArt span { display:grid; gap:5px; background:var(--pc-surface); border:1px solid var(--pc-line); width:52px; padding:10px 7px; border-radius:4px; transform:rotate(-6deg); box-shadow:5px 5px 0 color-mix(in srgb,currentColor 15%,transparent) }
+.pageArt i { background:var(--pc-control); height:2px }
+.pageArt i:nth-child(2) { background:var(--art); box-shadow:0 0 0 3px #ffc84d70 }
+.pageArt i:last-child { width:55% }
+.waveformArt { --art:var(--pc-action); gap:4px; position:relative }
+.waveformArt i { background:currentColor; width:3px; border-radius:4px }
+.waveformArt span { position:absolute; bottom:5%; font:600 12px/1.4 Inter,sans-serif; background:var(--pc-surface); padding:0 5px; border-radius:4px }
+.practice .identity[hidden] { display:none }
+.practice .identitySummary { display:flex; align-items:center; gap:8px; justify-content:space-between; padding:8px 12px; background:var(--pc-raised); border-radius:12px; margin-bottom:12px }
+.practice .identitySummary button { flex:none }
+.practice #styleHint { margin-bottom:12px }
+.practice .agreement input { flex:none }
+@media(max-width:639px) {
+  #root .dark > header { gap:6px; padding:8px }
+  #root .dark > header .brand { gap:5px; font-size:13px }
+  #root .dark > header .brand i { padding:4px }
+  #root .dark > header .brand i svg { width:19px; height:19px }
+  #root .dark > header .langPill { padding:0 7px; margin:0 }
+  .langPill :is(span,svg:last-child) { display:none }
+  #root .dark :is(input,textarea,select) { font-size:16px }
+  .dashboardPage nav { display:none }
+  .dashboardPage .sectionPicker { display:block; margin-block:12px }
+  .dashboardPage .dashWelcome h1 { font-size:clamp(19px,5.7vw,24px) }
+  #root .journey a.coachCard { display:grid; grid-template-columns:clamp(68px,22vw,104px) minmax(0,1fr); gap:4px 12px; align-items:center; padding:12px }
+  #root .coachCard p { font-size:14px }
+  .coachArt { margin:0; grid-row:span 3; height:100%; min-height:76px }
+  .portraits .face { scale:.64; margin-inline:-14px }
+  .portraits .face:nth-child(2) { translate:0 -10px; z-index:1 }
+  .waveformArt { gap:2px }
+  .waveformArt i { width:2px }
+  .coachCta { margin:0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:0.01ms!important; animation-iteration-count:1!important; transition-duration:0.01ms!important; scroll-behavior:auto!important }
+  .journey a.coachCard:hover { transform:none }
+}
+@media(forced-colors:active) {
+  :root :focus-visible,.themePicker:focus-within { outline-color:Highlight }
+  :root :is(button,.button,.coachCard,select,input,textarea) { border:1px solid ButtonText }
+  :root [aria-pressed=true] { outline:2px solid Highlight }
+}
+
+#root .dark .step { background:var(--pc-raised); color:var(--pc-muted) }
+#root .dark .step.ok { color:var(--pc-success) }
+#root .studio .panel { opacity:1 }
+#root .studio .panel.active { background:var(--pc-raised); border-color:var(--pc-brand) }
+#root .studio .panel.queued, #root .studio .handBanner { background:var(--pc-raised); border-color:var(--pc-evidence); color:var(--pc-evidence) }
+#root .dark .handModeTag { color:var(--pc-evidence) }
+#root .journey .coachHub { background:none; border:0 }
+#root .coachApp .message.mine { color:var(--pc-text); background:var(--pc-raised) }
+#root .coachApp .message.tutor .citePill.verified { color:var(--pc-evidence); background:var(--pc-raised); border-color:var(--pc-line) }
+#root .coachApp .aguiCard code { color:var(--pc-text); background:var(--pc-raised) }
+#root .coachApp .aguiCard .quizHintBox { color:var(--pc-evidence) }
+#root .coachApp .aguiCard .quizExplain.err { color:var(--pc-danger)!important }
+#root .coachApp .aguiCard .quizExplain.ok { color:var(--pc-success)!important }
+#root .coachApp .coachNav a { white-space:normal }
+#root .coachApp .coachNav { min-width:0 }
+#root .dark main :is(.lobby-actions,.practice) button { max-width:100% }
+#root .dark :is(.practice,.results,.lobby) small { font-size:13px }
+#root .practice .identitySummary span { min-width:0; overflow-wrap:anywhere }
+#root .practice .identitySummary button { padding:6px 10px; min-height:32px }
+#root .practice .row button { flex-wrap:wrap; gap:6px }
+#root .journey .coachCardIcon { background:var(--pc-raised) }
+:root:not(:lang(en)) :is(h1,h2,h3,h4,button,select,label) { line-height:1.5; letter-spacing:normal }
+@media (max-width:639px) {
+  #root .dashboardPage > header .brand { gap:4px; letter-spacing:0; }
+  #root .dashboardPage > header .brand span { font-size:12px }
+  #root .dashboardPage > header { gap:clamp(2px,calc(8vw - 23px),6px) }
+  #root .dashboardPage > header .brand small { font-size:11px }
+  #root .dashboardPage > header .themePicker { width:32px }
+  #root .dashboardPage > header .accountMenu summary { padding:7px }
+  #root .coachApp .coachNav { flex:1; justify-content:flex-end }
+}
+
+:root .coachApp :is(.mermaidViewport,.mermaidModalBody,.mermaidCode) { background:var(--pc-canvas); border-color:var(--pc-line); color:var(--pc-text) }
+:root .mermaidModalCard { width:min(1160px,100%); background:var(--pc-surface); border-color:var(--pc-line); color:var(--pc-text) }
+:root .mermaidModalHead :is(h3,small) { color:var(--pc-text) }
+:root .mermaidModalActions { flex-wrap:wrap }
+:root .mermaidModalBackdrop { grid-template-columns:minmax(0,1fr); padding:var(--pc-gap) }
+:root .mermaidCode { white-space:pre-wrap; overflow-wrap:anywhere }
+:root .coachApp .inputLine .capturing { color:var(--pc-danger) }
+@media(max-width:639px) {
+  #root .dark:has(>main.practice) > header .badge { display:none }
+  #root .dark:has(>main.practice) > header a:not(.brand) { font-size:13px }
+  #root .dark:has(>main.practice) > header .themePicker { width:32px }
+  #root .dark > main.practice { padding-block:12px }
+  #root .dark .practice .split > section { margin-block:8px; padding:12px }
+  #root .dark .practice fieldset label { margin-block:4px }
+  #root .dark .practice .identity { gap:0 }
+  #root .dark .practice fieldset :is(input,select,textarea) { padding:7px; margin-block:4px }
+  #root .dark .practice .identitySummary { padding:4px 8px; margin-bottom:8px; font-size:14px }
+  #root .dark .practice .agreement { padding-block:4px }
+}

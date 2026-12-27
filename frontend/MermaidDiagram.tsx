@@ -21,9 +21,16 @@ export function MermaidDiagram({
   const [failed, setFailed] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [portrait, setPortrait] = useState(() => window.matchMedia("(max-width: 690px)").matches);
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 690px)");
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => setTheme(root.dataset.theme));
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  const [portrait, setPortrait] = useState(() => window.matchMedia("(max-width: 640px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
     const update = () => setPortrait(media.matches);
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
@@ -37,23 +44,26 @@ export function MermaidDiagram({
       try {
         const mod = await import("mermaid");
         const mermaid = mod.default;
+        const style = getComputedStyle(document.documentElement);
+        const token = (name: string) => style.getPropertyValue("--pc-" + name).trim();
         mermaid.initialize({
           startOnLoad: false,
           theme: "base",
           securityLevel: "strict",
           fontFamily: "Inter, system-ui, sans-serif",
           themeVariables: {
-            background: "transparent",
-            primaryColor: "#302e5e",
-            primaryTextColor: "#eef6fc",
-            primaryBorderColor: "#a6aeff",
-            secondaryColor: "#272c4b",
-            secondaryTextColor: "#d9fbf3",
-            secondaryBorderColor: "#b6a4ef",
-            tertiaryColor: "#1a293a",
-            tertiaryTextColor: "#e2eef8",
-            tertiaryBorderColor: "#64748b",
-            lineColor: "#7ea8c4",
+            darkMode: theme === "dark",
+            background: token("canvas"),
+            primaryColor: token("raised"),
+            primaryTextColor: token("text"),
+            primaryBorderColor: token("action"),
+            secondaryColor: token("surface"),
+            secondaryTextColor: token("text"),
+            secondaryBorderColor: token("brand"),
+            tertiaryColor: token("canvas"),
+            tertiaryTextColor: token("text"),
+            tertiaryBorderColor: token("control"),
+            lineColor: token("muted"),
             fontSize: "13px",
           },
           flowchart: {
@@ -77,7 +87,7 @@ export function MermaidDiagram({
     return () => {
       active = false;
     };
-  }, [diagram.mermaid, uid, portrait]);
+  }, [diagram.mermaid, uid, portrait, theme]);
 
   useEffect(() => {
     if (!expanded) return;

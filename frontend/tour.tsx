@@ -1,3 +1,4 @@
+import { ThemePicker } from "./ThemePicker";
 import AskAI from "./AskAI";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -210,6 +211,7 @@ export function JudgeTour() {
     <div className="dark tourPage">
       <header>
         <Brand />
+        <ThemePicker />
         <span className="badge">60s Story · Zero Login</span>
         <div className="row">
           <a href="/learn">Skill Studio</a>

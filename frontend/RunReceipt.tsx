@@ -9,6 +9,7 @@ export interface ReceiptEntry {
   latency_ms: number | null;
   status: "live" | "sample" | "error";
   lang: string;
+  usage?: {calls:number; missing:number; estimatedInr:number; providerMs:number; retries:number};
 }
 
 export function RunReceipt({
@@ -48,7 +49,7 @@ export function RunReceipt({
       <summary>
         <ShieldCheck size={14} />
         <span>
-          Who ran live · {liveCount} {liveCount === 1 ? "call" : "calls"}
+          Usage · {liveCount} {liveCount === 1 ? "step" : "steps"}
         </span>
       </summary>
       <div className="runReceiptBody">
@@ -70,7 +71,12 @@ export function RunReceipt({
                 <span>
                   {e.model}
                   {e.latency_ms !== null ? ` · ${e.latency_ms}ms` : ""}
-                  {e.status === "error" ? " · err" : ""}
+                  {e.status === "error" ? " · Error" : ""}
+                  {e.usage && <small>
+                    {e.usage.calls} provider calls · {e.usage.retries} retries · {e.usage.providerMs}ms
+                    {Number.isFinite(e.usage.estimatedInr) ? " · Est. ₹" + e.usage.estimatedInr.toFixed(3) : " · Cost unknown"}
+                    {e.usage.missing ? " · Partial usage" : ""}
+                  </small>}
                 </span>
               </div>
             ))}

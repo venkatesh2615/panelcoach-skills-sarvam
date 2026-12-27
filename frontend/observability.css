@@ -14,9 +14,9 @@
   margin: 16px 0;
 }
 .metrics > div {
-  background: #f4f7fc;
+  background: var(--pc-raised);
   border-radius: 9px;
-  color: #52637b;
+  color: var(--pc-muted);
   padding: 14px;
   font-size: 12px;
 }
@@ -24,24 +24,24 @@
   display: block;
   font-size: 22px;
   font-weight: 600;
-  color: #1b304b;
+  color: var(--pc-text);
   font-variant-numeric: tabular-nums;
 }
 .metrics > div:first-child {
-  background: #e5f7f1;
+  background: var(--pc-raised);
 }
 .metrics > div:first-child strong {
-  color: #026f58;
+  color: var(--pc-success);
 }
 .observability .warn {
-  color: #ac4218;
+  color: var(--pc-danger);
 }
 .observability a {
-  color: #344ecd;
+  color: var(--pc-action);
   text-decoration: underline;
 }
 .costs .track {
-  background: #ebeff7;
+  background: var(--pc-raised);
   border-radius: 4px;
   height: 6px;
   margin: 8px 0;
@@ -85,17 +85,17 @@
 .timeline .headings {
   position: sticky;
   top: 0;
-  background: #edf3f8;
-  color: #506176;
+  background: var(--pc-raised);
+  color: var(--pc-muted);
   z-index: 1;
 }
 .timeline summary:hover,
 .timeline details[open] summary {
-  background: #eefaf7;
+  background: var(--pc-raised);
 }
 .timeline summary span:first-child:before {
   content: "› ";
-  color: #078768;
+  color: var(--pc-success);
 }
 .timeline details[open] summary span:first-child:before {
   content: "⌄ ";
@@ -109,7 +109,7 @@
   font-size: 12px;
   margin: 10px 0;
 }
-@container (max-width: 810px) {
+@container (max-width: 1023px) {
   .timeline .headings {
     display: none;
   }
@@ -121,7 +121,7 @@
   .timeline summary.event span::before {
     display: block;
     content: attr(data-label);
-    color: #506176;
+    color: var(--pc-muted);
     font-size: 11px;
     font-weight: 400;
   }

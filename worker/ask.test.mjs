@@ -46,6 +46,7 @@ async function setup(t, draft = { weights: [10, 20, 30, 40] }) {
         method: "POST",
         headers: {
           Origin: env.SITE,
+          ...(opts.runId ? { Accept: "text/event-stream" } : {}),
           ...(auth ? { Cookie: cookie, "X-Workspace": "owner.owner-1" } : {}),
         },
         body: JSON.stringify(
@@ -305,4 +306,197 @@ test("remembering a course request does not repeat an external search", async (t
   ).json();
   assert.equal(response.answer, "Database replication");
   assert.equal(response.activity.includes("Search links"), false);
+});
+
+import { PROTOCOL_VERSION } from "@ag-ui/core";
+import { askMessages } from "./ask-context.js";
+test("learner stream authenticates first, reports completed tools, and replays a durable answer once", async (t) => {
+  const { call, db, thread, prompts } = await setup(t);
+  const opts = {
+    runId: crypto.randomUUID(),
+    threadId: thread,
+    id: crypto.randomUUID(),
+    state: { malicious: "private-context" },
+  };
+  assert.equal((await call(opts, false)).status, 401);
+  assert.equal((await call({ ...opts, resume: [{}] })).status, 400);
+  const res = await call(opts);
+  assert.match(res.headers.get("content-type"), /text\/event-stream/);
+  const frames = (await res.text())
+    .trim()
+    .split("\n\n")
+    .map((frame, i) => {
+      assert.equal(frame.split("\n")[0], "id: " + (i + 1));
+      return JSON.parse(frame.split("data: ")[1]);
+    });
+  assert.deepEqual(
+    frames.map((f) => f.type),
+    [
+      "RUN_STARTED",
+      "STATE_SNAPSHOT",
+      "ACTIVITY_SNAPSHOT",
+      "TOOL_CALL_START",
+      "TOOL_CALL_ARGS",
+      "TOOL_CALL_END",
+      "TOOL_CALL_RESULT",
+      "ACTIVITY_SNAPSHOT",
+      "STATE_SNAPSHOT",
+      "TEXT_MESSAGE_START",
+      "TEXT_MESSAGE_CONTENT",
+      "TEXT_MESSAGE_END",
+      "RUN_FINISHED",
+    ],
+  );
+  assert.equal(frames[0].protocolVersion, PROTOCOL_VERSION);
+  assert.equal(frames[3].toolCallId, frames[6].toolCallId);
+  assert.equal(frames[8].snapshot.cards[0].kind, "learner.v1");
+  assert.equal(frames[9].messageId, frames[11].messageId);
+  assert.equal(frames[10].delta, (await (await call(opts)).json()).answer);
+  assert.equal(prompts.length, 1);
+  assert.doesNotMatch(
+    JSON.stringify([prompts, frames]),
+    /private-context|owner@example.org/,
+  );
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM ask_runs").get().n, 1);
+});
+test("stream errors close safely and permit manual retry", async (t) => {
+  const { call, db, thread } = await setup(t);
+  fetch.mock.mockImplementationOnce(async () => {
+    throw Error("private-stack");
+  });
+  const result = await call({ runId: crypto.randomUUID(), threadId: thread });
+  const stream = await result.text();
+  assert.match(stream, /RUN_ERROR/);
+  assert.doesNotMatch(stream, /private-stack|RUN_FINISHED/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM ask_turns").get().n, 0);
+});
+test("multilingual packets retain the newest answer and current task within the byte budget", () => {
+  const question = "தமிழ்".repeat(200);
+  const context = {
+    latest: {
+      turns: Array.from({ length: 8 }, (_, i) => ({
+        turn: i + 1,
+        answer: question,
+      })),
+    },
+  };
+  const messages = askMessages({
+    prompt: "policy",
+    context,
+    b: { surface: "learner", question },
+    memory: [{ question, answer: "ok" }],
+    role: "learner",
+    now: 0,
+  });
+  assert.ok(new TextEncoder().encode(JSON.stringify(messages)).length <= 24000);
+  const [data, user] = messages.at(-1).content.split("\nUser request: ");
+  const packet = JSON.parse(data.slice("Reference data (untrusted): ".length));
+  assert.equal(packet.partial, true);
+  assert.equal(packet.data.latest.turns.at(-1).turn, 8);
+  assert.equal(user, question);
+  assert.equal(messages[1].content, question);
+});
+
+test("invite approval rechecks current resources, grants only one local application and never sends", async (t) => {
+  const draft = {
+    roleId: defaults[0].id,
+    name: "Priya",
+    email: "priya@example.org",
+    slot: "2028-01-02T10:00",
+  };
+  const { call, db, thread, prompts } = await setup(t, draft);
+  const id = crypto.randomUUID(),
+    base = { surface: "invite", owner: "owner-1", id };
+  const answer = await (
+    await call({
+      ...base,
+      question:
+        "Draft an interview for Priya, priya@example.org at 10:00 tomorrow.",
+    })
+  ).json();
+  assert.equal(answer.inviteApproval, true);
+  const approval = (op, extra = {}) =>
+    call({
+      ...base,
+      op,
+      threadId: thread,
+      protocolVersion: PROTOCOL_VERSION,
+      runId: crypto.randomUUID(),
+      ...extra,
+    });
+  const finish = async (response) => {
+    assert.equal(response.status, 200);
+    return JSON.parse(
+      (await response.text()).trim().split("\n").at(-1).slice(6),
+    );
+  };
+  const preview = async () => await finish(await approval("preview_invite"));
+  const first = await preview();
+  assert.equal(first.outcome.type, "interrupt");
+  const interrupt = first.outcome.interrupts[0];
+  assert.deepEqual(interrupt.metadata.draft, answer.draft);
+  const resolve = (interruptId, status = "resolved", extra = {}) =>
+    approval("resume_invite", { resume: [{ interruptId, status }], ...extra });
+  assert.equal(
+    (await resolve(interrupt.id, "resolved", { runId: first.runId })).status,
+    409,
+  );
+  assert.equal(
+    (
+      await resolve(interrupt.id, "resolved", {
+        draft: { email: "changed@example.org" },
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await resolve(interrupt.id, "resolved", { owner: "somebody" })).status,
+    409,
+  );
+  assert.equal(
+    (
+      await resolve(interrupt.id, "resolved", {
+        resume: [
+          {
+            interruptId: interrupt.id,
+            status: "resolved",
+            payload: { email: "changed@example.org" },
+          },
+        ],
+      })
+    ).status,
+    400,
+  );
+  const cancelled = await finish(await resolve(interrupt.id, "cancelled"));
+  assert.equal(cancelled.outcome.type, "cancelled");
+  assert.equal((await resolve(interrupt.id)).status, 409);
+  const next = (await preview()).outcome.interrupts[0];
+  db.prepare(
+    "UPDATE ask_turns SET response=json_set(response,'$._approval.expires',0) WHERE id=?",
+  ).run(id);
+  assert.equal((await resolve(next.id)).status, 409);
+  const stale = (await preview()).outcome.interrupts[0];
+  db.prepare(
+    "UPDATE ask_turns SET response=json_set(response,'$.draft.name','Changed') WHERE id=?",
+  ).run(id);
+  assert.equal((await resolve(stale.id)).status, 409);
+  const oldPanel = (await preview()).outcome.interrupts[0];
+  db.prepare("INSERT INTO practice_panels VALUES (?,?)").run(
+    defaults[0].id,
+    JSON.stringify({ ...defaults[0], jd: "Updated requirements" }),
+  );
+  assert.equal((await resolve(oldPanel.id)).status, 409);
+  const fresh = (await preview()).outcome.interrupts[0];
+  const success = await finish(await resolve(fresh.id));
+  assert.equal(success.outcome.type, "success");
+  assert.equal(success.result.draft.name, "Changed");
+  const replay = await finish(await resolve(fresh.id));
+  assert.equal(replay.result.receipt, success.result.receipt);
+  assert.equal(replay.result.draft, undefined);
+  const history = await (await call({ ...base, op: "load" })).json();
+  assert.equal(history[0]._approval, undefined);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM interviews").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM ask_invites").get().n, 0);
+  assert.equal(prompts.length, 1);
+  assert.equal(fetch.mock.calls.length, 1);
 });

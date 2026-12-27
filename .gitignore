@@ -14,3 +14,15 @@ ref*.jpg
 *.log
 *.pem
 *.key
+
+# Local research, planning blueprints & design references (not part of app bundle)
+ANTIGRAVITY_HANDOFF.md
+HACKATHON_5_DAY_PLAN.md
+Master_Blueprint_LiveKit_Sarvam_Interview_Platform.md
+Sarvam-audit.md
+Sarvam-scores-*.csv
+Sarvam-top250-*.csv
+image references/
+master images main image design protype for this interview panel app/
+oldversionblueprints/
+design-plans/

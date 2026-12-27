@@ -1,1 +1,1 @@
-{"private":true,"type":"module","dependencies":{"jose":"^6","fflate":"^0.8.2"}}
+{"private":true,"type":"module","dependencies":{"@ag-ui/core":"1.0.8","fflate":"^0.8.2","jose":"^6"}}

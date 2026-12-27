@@ -2,9 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (() => {
+        let mode;
+        try { mode = localStorage.getItem("pc.theme"); } catch {}
+        const root = document.documentElement;
+        root.dataset.theme = mode === "dark" || mode === "light"
+          ? mode : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        root.style.colorScheme = root.dataset.theme;
+      })();
+    </script>
     <title>PanelCoach · Sarvam AI</title>
   </head>
   <body>

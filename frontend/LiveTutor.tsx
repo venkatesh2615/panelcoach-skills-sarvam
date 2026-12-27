@@ -11,6 +11,7 @@ import { studyLanguages } from "../worker/languages.js";
 function compactSource(src: any) {
   if (!src || !Array.isArray(src.chunks)) return null;
   return {
+    storedId: src.storedId, version: src.version,
     kind: src.kind,
     title: String(src.title || "").slice(0, 120),
     meta: src.meta?.videoId ? { videoId: src.meta.videoId } : undefined,
@@ -50,6 +51,12 @@ export function LiveTutor({
   messagesRef.current = messages;
 
   const roomRef = useRef<Room | null>(null);
+  const silenced = useRef(false);
+  const [failed, setFailed] = useState(false);
+  function silenceTutor(value: boolean) {
+    silenced.current = value;
+    roomRef.current?.remoteParticipants.forEach(p => p.setVolume(value ? 0 : 1));
+  }
   const end = useRef<HTMLDivElement>(null);
   const learnerName = config.name?.trim() || "You";
   const learnerInitials = learnerName
@@ -95,6 +102,7 @@ export function LiveTutor({
     function fail(text: string) {
       if (!closed) {
         cleanup();
+        setFailed(true);
         setStatus(text);
       }
     }
@@ -172,6 +180,7 @@ export function LiveTutor({
     });
     room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       const speaker = speakers[0];
+      if (silenced.current && !speakers.some(p => !p.isLocal)) silenceTutor(false);
       setStatus(
         speaker
           ? speaker.isLocal
@@ -333,11 +342,17 @@ export function LiveTutor({
         >
           {languageLabel((studyLanguages as Record<string, string>)[activeLang] || activeLang)}
         </span>
+        {failed && <button onClick={finishAndSync}>Continue in chat</button>}
+        {speakerState === "speaking" && !failed && <button type="button" onClick={() => {
+          silenceTutor(true);
+          setStatus("Audio stopped · Speak to interrupt");
+          setSpeakerState("listening");
+        }}>Stop audio</button>}
         <button
           type="button"
           aria-pressed={muted}
           disabled={
-            status.startsWith("Connecting") ||
+            failed || status.startsWith("Connecting") ||
             status === "Call ended" ||
             status === "Session complete"
           }

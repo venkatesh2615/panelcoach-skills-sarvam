@@ -96,15 +96,42 @@ export function retrieve(question, surface) {
     audit: "Review costs",
     cohort: "Learner progress",
   };
+  const aliases = {
+    "Video Coach": "lecture captions subtitles transcript timestamp",
+    "Document Coach": "pdf scan notes page ocr",
+    "Device check and recording": "mic permission camera join",
+    "Start practice": "job role interview beginner",
+    "Language support": "tamil hindi telugu kannada",
+  };
+  const publicOnly = ![
+    "invite",
+    "panels",
+    "personas",
+    "audit",
+    "review",
+    "cohort",
+  ].includes(surface);
   return help
+    .filter(
+      ([label, url]) =>
+        (!publicOnly || !url.startsWith("/admin/")) &&
+        (surface !== "lobby" || label === preferred.lobby),
+    )
     .map(([label, url, text]) => ({
+      id: label.toLowerCase().replaceAll(" ", "-"),
+      version: 1,
+      language: "en-IN",
       label,
       url,
       text,
       score:
         (label === preferred[surface] ? 4 : 0) +
         [...terms].filter(
-          (w) => w.length > 2 && (label + " " + text).toLowerCase().includes(w),
+          (w) =>
+            w.length > 2 &&
+            (label + " " + text + " " + (aliases[label] || ""))
+              .toLowerCase()
+              .includes(w),
         ).length,
     }))
     .sort((a, b) => b.score - a.score)
@@ -130,7 +157,9 @@ const domains = [
   "freecodecamp.org",
 ];
 export async function discover(env, topic, language) {
-  const skill = Object.hasOwn(topics, topic) ? topics[topic] : topics.design;
+  if (!Object.hasOwn(topics, topic))
+    return { links: [], source: "Search links" };
+  const skill = topics[topic];
   const term =
     skill +
     " tutorial " +
@@ -229,7 +258,13 @@ export async function discover(env, topic, language) {
         u.search = "";
         u.hash = "";
       }
-      results.push({ label: row.title.slice(0, 100), url: u.href });
+      if (!results.some((r) => r.url === u.href))
+        results.push({
+          label: row.title.slice(0, 100),
+          url: u.href,
+          domain: host,
+          retrieved: new Date().toISOString().slice(0, 10),
+        });
     }
     if (results.length)
       return {
@@ -266,10 +301,19 @@ export function ranking(rows, metric) {
   return {
     metric,
     eligible: list.length,
-    top: list
-      .sort((a, b) => b[metric] - a[metric] || a.name.localeCompare(b.name))
-      .slice(0, 5)
-      .map((r) => ({ name: r.name, value: r[metric], pairs: r.completed })),
+    top:
+      list.length < 3
+        ? []
+        : list
+            .sort(
+              (a, b) => b[metric] - a[metric] || a.name.localeCompare(b.name),
+            )
+            .slice(0, 5)
+            .map((r) => ({
+              name: r.name,
+              value: r[metric],
+              pairs: r.completed,
+            })),
   };
 }
 export function evidence(report, requested) {

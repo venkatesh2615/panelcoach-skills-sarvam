@@ -201,7 +201,10 @@ async function saveForOwner(sql, owner, packet, vectorsB64) {
     now,
     now,
   ).run();
-  return packet;
+  // Version checks must use the committed timestamp, even if OCR/embedding
+  // or a database round trip separated packet creation from persistence.
+  const persistedAt = new Date(now).toISOString();
+  return {...packet, createdAt:persistedAt, updatedAt:persistedAt};
 }
 
 export function parseGradioComplete(sseText) {
@@ -487,13 +490,6 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/video" && req.method === "POST") {
     const limitKey = owner ? `yt-src:${owner}` : `yt-src-ip:${ipHash}`;
-    const existingCount = (await sql("SELECT count FROM limits WHERE ip=? AND day=?", limitKey, day).first())?.count || 0;
-    if (existingCount >= (quotaLimit(e, owner ? 200 : 50))) {
-      return json({
-        code: "RATE_LIMITED",
-        reason: "Daily YouTube import limit reached on this browser/IP. Paste the transcript or upload an .srt/.vtt file to continue right away.",
-      }, 429);
-    }
     const b = await safeJson(req, check);
     const videoId = extractYouTubeId(b.url || "");
     if (!videoId) {
@@ -527,6 +523,16 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
       }
     }
 
+    // Reserve before starting any external requests. Concurrent attempts cannot
+    // overrun the limit and reopening a cached video costs no allowance.
+    const reservation = await sql(
+      "INSERT INTO limits(ip,day,count) VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 WHERE count<? RETURNING count",
+      limitKey, day, quotaLimit(e, owner ? 200 : 50)
+    ).first();
+    if (!reservation) return json({
+      code: "RATE_LIMITED",
+      reason: "Daily YouTube import limit reached. Paste the transcript or upload a subtitle file to continue.",
+    }, 429);
     // Fastest → slowest waterfall:
     // 1. Supadata captions (~1-6s, Cloudflare edge, no YouTube IP block)
     // 2. TranscriptAPI captions (~1-3s, fast backup)
@@ -602,7 +608,6 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     const title = String(ingest.title || `YouTube ${videoId}`).slice(0, 100);
     const sha256 = await sha256Hex("yt|" + videoId + "|" + (ingest.method || ""));
     const vectorsB64 = await embedChunks(e.SARVAM_API_KEY, chunks);
-    await bump(limitKey);
     if (vectorsB64) await bump("studio:embed_chunks");
     await bump(metricKey);
     const nowIso = new Date().toISOString();

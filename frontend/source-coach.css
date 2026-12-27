@@ -19,8 +19,8 @@
 }
 .sourceCoachCard {
   width: min(860px, 100%);
-  background: #142230;
-  border: 1px solid #2d4457;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 20px;
   padding: clamp(18px, 2.6vw, 28px);
   display: grid;
@@ -36,7 +36,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #5eead4;
+  color: var(--pc-action);
 }
 .sourceCoachHead h1 {
   font-size: clamp(20px, 2.2vw, 28px);
@@ -53,12 +53,12 @@
 .sourceCoachIcon.amber {
   background: rgba(245, 158, 11, 0.18);
   border: 1px solid rgba(245, 158, 11, 0.45);
-  color: #fbbf24;
+  color: var(--pc-evidence);
 }
 .sourceCoachIcon.emerald {
   background: rgba(16, 185, 129, 0.18);
   border: 1px solid rgba(16, 185, 129, 0.45);
-  color: #34d399;
+  color: var(--pc-action);
 }
 .sourceTabs {
   display: flex;
@@ -66,9 +66,9 @@
   gap: 6px;
 }
 .sourceTabs button[aria-selected="true"] {
-  background: #164e4a;
+  background: var(--pc-surface);
   border-color: #2dd4bf;
-  color: #99f6e4;
+  color: var(--pc-action);
 }
 .sourceMetaRow {
   display: grid;
@@ -84,14 +84,14 @@
   gap: 8px;
   text-align: center;
   padding: 26px 18px;
-  border: 1.5px dashed #39556c;
+  border: 1.5px dashed var(--pc-line);
   border-radius: 16px;
-  background: #0d1823;
+  background: var(--pc-surface);
 }
 .sourceDropZone p {
   margin: 0;
   font-size: 13px;
-  color: #9fb4c7;
+  color: var(--pc-muted);
   max-width: 52ch;
 }
 .sourceConsent {
@@ -100,7 +100,7 @@
   gap: 8px;
   font-size: 12.5px;
   font-weight: 400;
-  color: #cbd5e1;
+  color: var(--pc-muted);
   margin: 4px 0 0 !important;
 }
 .sourceConsent input {
@@ -119,7 +119,7 @@
 .sourceHint {
   margin: 0;
   font-size: 12.5px;
-  color: #9fb4c7;
+  color: var(--pc-muted);
 }
 .sourceStatus {
   margin: 0;
@@ -127,7 +127,7 @@
   border-radius: 10px;
   background: rgba(20, 184, 166, 0.14);
   border: 1px solid rgba(45, 212, 191, 0.35);
-  color: #99f6e4;
+  color: var(--pc-action);
   font-size: 13px;
 }
 .sourceError {
@@ -136,7 +136,7 @@
   border-radius: 10px;
   background: rgba(239, 68, 68, 0.14);
   border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #fecaca;
+  color: var(--pc-muted);
   font-size: 13px;
 }
 .sourceReady {
@@ -151,12 +151,12 @@
   flex-wrap: wrap;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #0e2b27;
+  background: var(--pc-surface);
   border: 1px solid #2dd4bf;
 }
 .sourceReadyBanner span {
   font-size: 12.5px;
-  color: #99f6e4;
+  color: var(--pc-action);
 }
 .sourceVideoPreview {
   aspect-ratio: 16 / 9;
@@ -183,14 +183,14 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #0d1823;
-  border: 1px solid #24394b;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   align-items: start;
 }
 .chunkRef {
   font-size: 11.5px;
   font-weight: 700;
-  color: #5eead4;
+  color: var(--pc-action);
   background: rgba(20, 184, 166, 0.14);
   padding: 2px 7px;
   border-radius: 6px;
@@ -201,15 +201,15 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.45;
-  color: #cbd5e1;
+  color: var(--pc-muted);
 }
 .studioSourceBar {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #0e1d2b;
-  border: 1px solid #2b4459;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   margin-bottom: 10px;
 }
 .studioSourceBar button {
@@ -230,7 +230,7 @@
   height: 72px;
   object-fit: cover;
   border-radius: 10px;
-  border: 1px solid #355269;
+  border: 1px solid var(--pc-line);
 }
 .sampleChipsRow {
   display: flex;
@@ -247,7 +247,7 @@
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #7eead0;
+  color: var(--pc-action);
   font-weight: 600;
 }
 .sampleChipBtn {
@@ -255,9 +255,9 @@
   padding: 4px 10px !important;
   font-size: 12px !important;
   border-radius: 999px !important;
-  background: #132c36 !important;
-  border: 1px solid #2e606b !important;
-  color: #d6f7ef !important;
+  background: var(--pc-surface) !important;
+  border: 1px solid var(--pc-line) !important;
+  color: var(--pc-text) !important;
 }
 .sampleChipBtn:hover {
   border-color: #4ce1bd !important;
@@ -269,8 +269,8 @@
   align-items: center;
   padding: 10px;
   border-radius: 12px;
-  background: #0d1823;
-  border: 1px solid #2b475d;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
 }
 .ytLivePreview img {
   width: 100%;
@@ -282,10 +282,10 @@
   display: block;
   font-size: 13.5px;
   margin-top: 4px;
-  color: #f1f5f9;
+  color: var(--pc-text);
 }
 .ytLivePreview small {
-  color: #94a3b8;
+  color: var(--pc-muted);
   font-size: 12px;
 }
 .ytTypeBadge {
@@ -298,7 +298,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.18);
   border: 1px solid rgba(52, 211, 153, 0.4);
-  color: #6ee7b7;
+  color: var(--pc-action);
 }
 .ingestTimeline {
   display: grid;
@@ -313,7 +313,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #99f6e4;
+  color: var(--pc-action);
   font-weight: 600;
 }
 .ingestSteps {
@@ -325,22 +325,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #8aa2b5;
+  color: var(--pc-muted);
   font-size: 11.5px;
 }
 .ingestStep span {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  border: 1px solid #355061;
+  border: 1px solid var(--pc-line);
   display: grid;
   place-items: center;
   font-size: 10.5px;
   flex-shrink: 0;
 }
-.ingestStep.active { color: #5eead4; font-weight: 600; }
+.ingestStep.active { color: var(--pc-action); font-weight: 600; }
 .ingestStep.active span { border-color: #5eead4; }
-.ingestStep.done { color: #34d399; }
+.ingestStep.done { color: var(--pc-action); }
 .recoveryCard {
   display: grid;
   gap: 8px;
@@ -348,7 +348,7 @@
   border-radius: 12px;
   background: rgba(239, 68, 68, 0.12);
   border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #fecaca;
+  color: var(--pc-muted);
   font-size: 13px;
 }
 .recoveryCard p { margin: 0; }
@@ -363,7 +363,7 @@
   padding: 5px 10px;
   font-size: 12px;
 }
-.recoveryActions small { color: #cbd5e1; }
+.recoveryActions small { color: var(--pc-muted); }
 .spin {
   animation: pcSpin 1s linear infinite;
 }
@@ -379,7 +379,7 @@
   border-radius: 999px;
   border: 1px solid rgba(45, 212, 191, 0.45);
   background: rgba(20, 74, 68, 0.55);
-  color: #7ef7dc;
+  color: var(--pc-action);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -399,8 +399,8 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #0e1d2b;
-  border: 1px solid #2b4459;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   margin-bottom: 8px;
   flex-shrink: 0;
 }
@@ -433,7 +433,7 @@
   padding: 6px 8px;
   border-left: 2px solid #2dd4bf;
   background: rgba(15, 35, 36, 0.72);
-  color: #e6fffa;
+  color: var(--pc-text);
   font-size: 11.5px;
   line-height: 1.45;
   border-radius: 4px;
@@ -450,18 +450,18 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
-  color: #4ce1bd;
+  color: var(--pc-action);
   margin-bottom: 4px;
 }
 .evidenceQ {
   margin: 4px 0;
   font-size: 13px;
-  color: #eef5f7;
+  color: var(--pc-text);
 }
 .evidenceA {
   margin: 4px 0 0;
   font-size: 12.5px;
-  color: #b7c8d1;
+  color: var(--pc-muted);
   font-style: italic;
 }
 .coachGrid.hasSource {
@@ -481,8 +481,8 @@
   height: 100%;
   padding: 12px;
   border-radius: 16px;
-  background: #101d2b;
-  border: 1px solid #2b4459;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   overflow: hidden;
 }
 .coachLeftSource .sourceChunkPreview {
@@ -502,7 +502,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #5eead4;
+  color: var(--pc-action);
 }
 .coachModeBadge {
   font-size: 11.5px;
@@ -511,17 +511,17 @@
   border-radius: 999px;
   border: 1px solid rgba(76, 225, 189, 0.45);
   background: rgba(20, 74, 68, 0.45);
-  color: #8df5da;
+  color: var(--pc-action);
 }
 .coachModeBadge.document {
   border-color: rgba(251, 191, 36, 0.5);
   background: rgba(120, 53, 15, 0.35);
-  color: #fde68a;
+  color: var(--pc-evidence);
 }
 .coachModeBadge.video {
   border-color: rgba(52, 211, 153, 0.5);
   background: rgba(6, 78, 59, 0.35);
-  color: #a7f3d0;
+  color: var(--pc-action);
 }
 .modeChipsRow {
   display: flex;
@@ -534,14 +534,14 @@
   padding: 4px 10px !important;
   font-size: 12px !important;
   border-radius: 999px !important;
-  background: #142736 !important;
-  border: 1px solid #2e4b61 !important;
-  color: #dcebf5 !important;
+  background: var(--pc-surface) !important;
+  border: 1px solid var(--pc-line) !important;
+  color: var(--pc-text) !important;
 }
 .modeChipsRow button:hover {
   border-color: #4ce1bd !important;
 }
-@media (max-width: 980px) {
+@media (max-width: 1023px) {
   .coachGrid.hasSource {
     grid-template-columns: 1fr !important;
     overflow-y: auto;
@@ -551,7 +551,7 @@
     max-height: 300px;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 639px) {
   .sourceMetaRow {
     grid-template-columns: 1fr;
   }

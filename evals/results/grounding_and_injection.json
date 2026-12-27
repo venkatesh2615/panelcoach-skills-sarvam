@@ -1,8 +1,8 @@
 {
   "suite": "grounding_and_injection_v1",
-  "generated_at": "2026-12-27T12:46:02Z",
+  "generated_at": "2026-12-27T19:08:42Z",
   "network_used": false,
-  "duration_ms": 8.09,
+  "duration_ms": 8.81,
   "injection_guardrails": {
     "passed": 12,
     "total": 12,
@@ -261,83 +261,83 @@
   },
   "i18n_locale_coverage": {
     "locales_count": 11,
-    "total_keys_en": 134,
+    "total_keys_en": 135,
     "locales": [
       {
         "locale": "bn-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "en-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "gu-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "hi-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "kn-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "ml-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "mr-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "od-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "pa-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "ta-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       },
       {
         "locale": "te-IN",
-        "keys_present": 134,
-        "keys_expected": 134,
-        "non_empty": 134,
+        "keys_present": 135,
+        "keys_expected": 135,
+        "non_empty": 135,
         "coverage_pct": 100.0
       }
     ]

@@ -1,3 +1,4 @@
+import { ThemePicker } from "../ThemePicker";
 import { useRef } from "react";
 import { Check, ChevronDown, Globe, X } from "lucide-react";
 import { useI18n } from "./I18nProvider";
@@ -32,6 +33,7 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
         <ChevronDown size={13} aria-hidden="true" />
       </button>
 
+      <ThemePicker />
       <dialog
         ref={dialogRef}
         className="langDialog"

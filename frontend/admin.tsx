@@ -1,3 +1,4 @@
+import { ThemePicker } from "./ThemePicker";
 import AskAI, {useAskDraft} from "./AskAI";
 import { useEffect, useMemo, useRef, useState as state } from "react";
 import {
@@ -376,6 +377,7 @@ export default function Admin() {
             <strong>{pageTitle}</strong>
           </div>
           <div className="admTopActions">
+            <ThemePicker />
             <AskAI key={route} owner={session.id} surface={isNew?"invite":isPanels?"panels":isPersonas?"personas":isLearners?"cohort":isReviewDetail?"review":"audit"} record={isReviewDetail?route.split("/")[3]:""}/>
             <span className={"admRolePill " + (owner ? "owner" : session.role === "guest" ? "guest" : "")}>
               <ShieldCheck size={12} />

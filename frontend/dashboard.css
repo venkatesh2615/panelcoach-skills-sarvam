@@ -7,7 +7,7 @@
   height: 42px;
   margin-top: 5px;
 }
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .setup .inviteSummary {
     position: sticky;
     top: 12px;
@@ -102,7 +102,7 @@
 }
 .stats svg,
 .reviewDetail > a {
-  color: #047762;
+  color: var(--pc-success);
 }
 .stats strong {
   display: block;
@@ -125,7 +125,7 @@
   height: 8px;
   border-radius: 8px;
   display: block;
-  background: #eff2f8;
+  background: var(--pc-raised);
 }
 .reviews .ledger {
   margin-top: 14px;
@@ -145,7 +145,7 @@
 .ledger th {
   font-size: 12px;
   color: var(--sub);
-  background: #f6f9fd;
+  background: var(--pc-surface);
 }
 .ledger td,
 .ledger th {
@@ -171,11 +171,11 @@
 }
 .ledger tbody tr:hover,
 .ledger tr:focus-within {
-  background: #eefaf7;
+  background: var(--pc-raised);
 }
 .ledger td a {
   font-weight: 600;
-  color: #194470;
+  color: var(--pc-action);
 }
 .ledger td a:after {
   content: "";
@@ -183,12 +183,12 @@
   inset: 0;
 }
 .ledger .badge:not(.Completed) {
-  background: #edf0f8;
-  color: #425777;
+  background: var(--pc-raised);
+  color: var(--pc-muted);
 }
 .ledger .badge.Live {
-  background: #e2ecff;
-  color: #194dac;
+  background: var(--pc-raised);
+  color: var(--pc-action);
 }
 .reviews .ledger .spread {
   margin: 12px 18px;
@@ -286,7 +286,7 @@
   flex: 1 1 310px;
   padding: 7px 12px;
   background: #123335;
-  border-left: 3px solid #33dbba;
+  border-left: 3px solid var(--pc-line);
   border-radius: 5px;
   color: #d4e2ee;
 }
@@ -295,18 +295,18 @@
   color: #68f4cf;
   font-size: 13px;
 }
-@media (min-width: 901px) and (min-height: 850px) {
+@media (min-width: 1024px) and (min-height: 850px) {
   .inviteSummary {
     position: sticky;
     top: 12px;
   }
 }
-@media (max-width: 1170px) {
+@media (max-width: 1023px) {
   .reviews .filters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .setup {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -340,7 +340,7 @@
     color: var(--sub);
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .reviews .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

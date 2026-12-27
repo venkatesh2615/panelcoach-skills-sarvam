@@ -13,6 +13,8 @@ export type SourcePacket = {
   title: string;
   lang: string;
   sha256?: string;
+  storedId?: string;
+  version?: string;
   meta: {
     pageCount?: number;
     videoId?: string;

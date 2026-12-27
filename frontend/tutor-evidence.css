@@ -1,0 +1,22 @@
+.coachApp .practiceEvidence, .coachApp .interviewOriginal {
+  background: var(--pc-raised);
+  color: var(--pc-text);
+  border: 1px solid var(--pc-line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-block: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.coachApp .practiceEvidence :is(small,p), .coachApp .interviewOriginal small {color: var(--pc-muted); letter-spacing: normal}
+.practicePair { display: grid; gap: 8px 16px; grid-template-columns: repeat(2,minmax(0,1fr)); border-top: 1px solid var(--pc-line); padding-block: 12px }
+.practicePair b { grid-column: 1 / -1 }
+.practicePair mark { background: var(--pc-action); color: var(--pc-on-action) }
+.coachApp .ideaRow[role="button"]:focus-visible {outline: 2px solid var(--pc-action); outline-offset: -2px}
+.coachApp .ideaQuote {white-space: pre-wrap; overflow-wrap: anywhere; max-height: none; display: block}
+@media (max-width: 1023px) {
+  .coachApp .coachGrid.hasSource > .chatPane {display:none}
+  .coachApp .coachBody .coachGrid.hasSource {grid-template-columns: minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr)}
+  .coachApp .coachGrid.hasSource .coachLeftSource {height:100%;max-height:none}
+}
+@media (max-width: 639px) { .practicePair {grid-template-columns: 1fr} }

@@ -28,16 +28,24 @@ function retryDelay(value) {
 }
 
 export async function sarvam(key, path, body, wait = sleep) {
+  const record = key?.record;
+  key = key?.apiKey ?? key;
   const form = body instanceof FormData;
   const createJob = path === "doc-ai/v1/job/parse";
   for (let attempt = 0; ; attempt++) {
+    const start = Date.now();
     const res = await fetch("https://api.sarvam.ai/" + path, {
       headers: {"api-subscription-key": key, ...(form ? {} : {"Content-Type": "application/json"})},
       method: body ? "POST" : "GET",
       body: form ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(45000),
     });
-    if (res.ok) return res.json();
+    if (res.ok) {
+      const result = await res.json();
+      record?.(body, result, Date.now()-start, res.status, attempt);
+      return result;
+    }
+    record?.(body, null, Date.now()-start, res.status, attempt);
     const data = await res.json().catch(() => null);
     const err = new SarvamError(res.status, data?.error?.code, retryDelay(res.headers.get("Retry-After")));
     const delay = Math.max(err.retryAfter ?? 0, 1000 * 2 ** attempt + Math.random() * 250);

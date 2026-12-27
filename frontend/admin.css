@@ -135,8 +135,8 @@
 .admTopbar {
   height: 52px;
   flex-shrink: 0;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
   padding: 0 20px;
   display: flex;
   align-items: center;
@@ -149,7 +149,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--pc-muted);
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -157,7 +157,7 @@
 }
 
 .admCrumb strong {
-  color: #0f172a;
+  color: var(--pc-text);
   font-weight: 600;
 }
 
@@ -176,21 +176,21 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-raised);
+  color: var(--pc-text);
+  border: 1px solid var(--pc-line);
 }
 
 .admRolePill.owner {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #a7f3d0;
+  background: var(--pc-raised);
+  color: var(--pc-success);
+  border-color: var(--pc-line);
 }
 
 .admRolePill.guest {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fde68a;
+  background: var(--pc-raised);
+  color: var(--pc-danger);
+  border-color: var(--pc-line);
 }
 
 .admAccessBtn {
@@ -201,14 +201,14 @@
 }
 
 .admAccessBtn.open {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #065f46;
+  background: var(--pc-raised);
+  border-color: var(--pc-line);
+  color: var(--pc-success);
 }
 
 .admAccessBtn.closed {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--pc-surface);
+  color: var(--pc-muted);
 }
 
 .admTopSignOut {
@@ -229,7 +229,7 @@
 /* Override generic margins inside admin workspace */
 .admin section {
   margin: 0;
-  border-color: #e2e8f0;
+  border-color: var(--pc-line);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -253,9 +253,9 @@
   width: 30px;
   padding: 0 !important;
   border-radius: 7px !important;
-  border: 1px solid #e2e8f0 !important;
-  background: #ffffff !important;
-  color: #475569;
+  border: 1px solid var(--pc-line) !important;
+  background: var(--pc-surface) !important;
+  color: var(--pc-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -263,9 +263,9 @@
 }
 
 .admIconBtn:hover {
-  background: #f1f5f9 !important;
-  color: #0f172a;
-  border-color: #cbd5e1 !important;
+  background: var(--pc-raised) !important;
+  color: var(--pc-text);
+  border-color: var(--pc-line) !important;
 }
 
 .admGhostBtn {
@@ -273,27 +273,27 @@
   padding: 5px 10px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
-  color: #64748b !important;
+  color: var(--pc-muted) !important;
   font-size: 12px !important;
 }
 
 .admGhostBtn:hover {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
+  background: var(--pc-raised) !important;
+  color: var(--pc-text) !important;
 }
 
 .admDangerBtn {
   min-height: 34px !important;
   padding: 6px 11px !important;
   font-size: 12px !important;
-  border: 1px solid #fecaca !important;
-  background: #fef2f2 !important;
-  color: #b91c1c !important;
+  border: 1px solid var(--pc-line) !important;
+  background: var(--pc-raised) !important;
+  color: var(--pc-danger) !important;
 }
 
 .admDangerBtn:hover {
-  background: #fee2e2 !important;
-  border-color: #fca5a5 !important;
+  background: var(--pc-raised) !important;
+  border-color: var(--pc-line) !important;
 }
 
 .admChipBtn {
@@ -302,9 +302,9 @@
   font-size: 12px !important;
   font-weight: 500 !important;
   border-radius: 999px !important;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--pc-line);
+  background: var(--pc-surface);
+  color: var(--pc-muted);
   gap: 5px;
 }
 
@@ -317,11 +317,11 @@
 
 .admSegTabs {
   display: inline-flex;
-  background: #eef2f6;
+  background: var(--pc-raised);
   padding: 3px;
   border-radius: 9px;
   gap: 2px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--pc-line);
 }
 
 .admSegTabs button {
@@ -330,20 +330,20 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #475569;
+  color: var(--pc-muted);
   font-size: 12px;
   font-weight: 600;
   gap: 6px;
 }
 
 .admSegTabs button:hover {
-  color: #0f172a;
+  color: var(--pc-text);
   filter: none;
 }
 
 .admSegTabs button[aria-pressed="true"] {
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--pc-surface);
+  color: var(--pc-text);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
@@ -369,8 +369,8 @@
   padding: 7px 10px 7px 32px !important;
   height: 34px;
   border-radius: 8px;
-  border: 1px solid #dbe2ea;
-  background: #ffffff;
+  border: 1px solid var(--pc-line);
+  background: var(--pc-surface);
   font-size: 12.5px;
 }
 
@@ -380,7 +380,7 @@
   gap: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #334155;
+  color: var(--pc-text);
   cursor: pointer;
   margin: 0 !important;
 }
@@ -402,15 +402,15 @@
 .admEmpty {
   padding: 36px 20px;
   text-align: center;
-  color: #64748b;
-  background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  color: var(--pc-muted);
+  background: var(--pc-surface);
+  border: 1px dashed var(--pc-line);
   border-radius: 12px;
 }
 
 .admEmpty h3 {
   margin: 8px 0 4px;
-  color: #0f172a;
+  color: var(--pc-text);
 }
 
 .admEmpty p {
@@ -471,8 +471,8 @@
 }
 
 .admModal {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 16px;
   width: min(620px, 100%);
   max-height: min(90dvh, 680px);
@@ -491,7 +491,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--pc-line);
 }
 
 .admModalHead h3 {
@@ -518,8 +518,8 @@
 
 .admModalFoot {
   padding: 12px 20px;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px solid var(--pc-line);
+  background: var(--pc-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -536,7 +536,7 @@
 .admDropZone {
   width: 240px;
   height: 240px;
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--pc-line);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -546,21 +546,21 @@
   text-align: center;
   padding: 18px;
   cursor: pointer;
-  background: #f8fafc;
-  color: #475569;
+  background: var(--pc-surface);
+  color: var(--pc-muted);
   transition: border-color 0.15s, background 0.15s;
 }
 
 .admDropZone:hover,
 .admDropZone.over {
   border-color: #0d9488;
-  background: #f0fdfa;
-  color: #0f766e;
+  background: var(--pc-surface);
+  color: var(--pc-success);
 }
 
 .admDropZone b {
   font-size: 13px;
-  color: #0f172a;
+  color: var(--pc-text);
 }
 
 .admCropStage {
@@ -568,7 +568,7 @@
   border-radius: 14px;
   overflow: hidden;
   cursor: grab;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--pc-line);
   touch-action: none;
 }
 
@@ -617,7 +617,7 @@
   min-height: 22px !important;
   padding: 0 !important;
   border-radius: 50% !important;
-  border: 2px solid #e2e8f0 !important;
+  border: 2px solid var(--pc-line) !important;
 }
 
 .admSwatch.active {
@@ -643,14 +643,14 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #64748b;
+  color: var(--pc-muted);
   font-weight: 600;
 }
 
 .admPreviewBox {
   position: relative;
   overflow: hidden;
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--pc-line);
   display: grid;
   place-items: center;
 }
@@ -686,21 +686,21 @@
   gap: 6px;
   padding: 10px 8px !important;
   border-radius: 12px !important;
-  border: 2px solid #e2e8f0 !important;
-  background: #ffffff !important;
+  border: 2px solid var(--pc-line) !important;
+  background: var(--pc-surface) !important;
   font-size: 11.5px !important;
   text-transform: capitalize;
-  color: #334155;
+  color: var(--pc-text);
 }
 
 .admPresetCard.active,
 .admPresetCard:hover {
   border-color: #0d9488 !important;
-  background: #f0fdfa !important;
+  background: var(--pc-surface) !important;
 }
 
 .admErr {
-  color: #b91c1c;
+  color: var(--pc-danger);
   font-size: 12.5px;
   margin: 8px 0 0;
   font-weight: 500;
@@ -708,7 +708,7 @@
 
 .admHint {
   font-size: 11.5px;
-  color: #64748b;
+  color: var(--pc-muted);
 }
 
 /* ---------- 1. Persona Library (Split-Pane Zero-Scroll) ---------- */
@@ -735,8 +735,8 @@
 
 .admPaneHeader {
   padding: 16px 20px 12px;
-  background: #f4f6fa;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--pc-raised);
+  border-bottom: 1px solid var(--pc-line);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -829,8 +829,8 @@
 }
 
 .admPersonaCard {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 12px;
   padding: 14px;
   display: flex;
@@ -841,14 +841,14 @@
 }
 
 .admPersonaCard:hover {
-  border-color: #94a3b8;
+  border-color: var(--pc-line);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
 }
 
 .admPersonaCard.selected {
   border-color: #0d9488;
   box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.18);
-  background: #fcfffe;
+  background: var(--pc-surface);
 }
 
 .admPersonaTop {
@@ -866,7 +866,7 @@
 .admPersonaMeta h3 {
   margin: 0;
   font-size: 14.5px;
-  color: #0f172a;
+  color: var(--pc-text);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -876,7 +876,7 @@
 .admPersonaMeta p {
   margin: 2px 0 6px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--pc-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -897,28 +897,28 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--pc-raised);
+  color: var(--pc-text);
 }
 
 .admPill.teal {
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--pc-raised);
+  color: var(--pc-success);
 }
 
 .admPill.indigo {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--pc-raised);
+  color: var(--pc-action);
 }
 
 .admPill.amber {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--pc-raised);
+  color: var(--pc-danger);
 }
 
 .admPill.rose {
-  background: #ffe4e6;
-  color: #9f1239;
+  background: var(--pc-raised);
+  color: var(--pc-danger);
 }
 
 .admin .tags {
@@ -930,8 +930,8 @@
   padding: 2px 8px;
   font-size: 11px;
   border-radius: 6px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--pc-raised);
+  color: var(--pc-muted);
   font-weight: 500;
 }
 
@@ -941,12 +941,12 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--pc-line);
 }
 
 .admVoiceTag {
   font-size: 11px;
-  color: #64748b;
+  color: var(--pc-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -963,7 +963,7 @@
 
 .admCardWave i {
   width: 2px !important;
-  background: #0d9488 !important;
+  background: var(--pc-action) !important;
 }
 
 .admCardBtns {
@@ -984,11 +984,11 @@
   height: 100%;
   min-height: 0;
   border: 0;
-  border-left: 1px solid #e2e8f0;
+  border-left: 1px solid var(--pc-line);
   border-radius: 0;
   padding: 0;
   margin: 0;
-  background: #ffffff;
+  background: var(--pc-surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -996,7 +996,7 @@
 
 .admInspectorHead {
   padding: 14px 16px 10px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--pc-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1042,7 +1042,7 @@
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #334155;
+  color: var(--pc-text);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1069,8 +1069,8 @@
   gap: 12px;
   padding: 12px;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
 }
 
 .admAvatarRow > .face {
@@ -1097,9 +1097,9 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px;
-  border: 1px solid #dbe2ea;
+  border: 1px solid var(--pc-line);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--pc-surface);
   min-height: 44px;
   align-items: center;
 }
@@ -1110,8 +1110,8 @@
   gap: 4px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--pc-raised);
+  color: var(--pc-action);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1123,7 +1123,7 @@
   min-height: 0;
   width: 14px;
   height: 14px;
-  color: #0369a1;
+  color: var(--pc-action);
   cursor: pointer;
 }
 
@@ -1151,15 +1151,15 @@
   text-align: left;
   padding: 10px !important;
   border-radius: 10px !important;
-  border: 1px solid #e2e8f0 !important;
-  background: #f8fafc !important;
+  border: 1px solid var(--pc-line) !important;
+  background: var(--pc-surface) !important;
   gap: 2px !important;
   white-space: normal !important;
 }
 
 .admStrictCard b {
   font-size: 12.5px;
-  color: #0f172a;
+  color: var(--pc-text);
 }
 
 .admStrictCard small {
@@ -1169,7 +1169,7 @@
 }
 
 .admStrictCard.active {
-  background: #f0fdfa !important;
+  background: var(--pc-surface) !important;
   border-color: #0d9488 !important;
   box-shadow: 0 0 0 1px #0d9488;
 }
@@ -1198,8 +1198,8 @@
 
 .admInspectorFoot {
   padding: 12px 16px;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px solid var(--pc-line);
+  background: var(--pc-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1218,8 +1218,8 @@
 }
 
 .admRoleListPane {
-  border-right: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-right: 1px solid var(--pc-line);
+  background: var(--pc-surface);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1228,7 +1228,7 @@
 
 .admRoleListHead {
   padding: 14px 12px 10px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--pc-line);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1275,11 +1275,11 @@
 }
 
 .admRoleItem:hover {
-  background: #eef2f6 !important;
+  background: var(--pc-raised) !important;
 }
 
 .admRoleItem.active {
-  background: #ffffff !important;
+  background: var(--pc-surface) !important;
   border-color: #0d9488 !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
@@ -1291,7 +1291,7 @@
   width: 100%;
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--pc-text);
 }
 
 .admStatusDot {
@@ -1312,7 +1312,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #f4f6fa;
+  background: var(--pc-raised);
 }
 
 .admRoleEditorPane form {
@@ -1336,8 +1336,8 @@
 
 .admEditorBar {
   padding: 12px 20px;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1354,7 +1354,7 @@
 .admWeightBar {
   height: 8px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--pc-raised);
   overflow: hidden;
   margin: 8px 0 12px;
 }
@@ -1421,20 +1421,20 @@
   min-height: 0;
   overflow-y: auto;
   padding: 16px 20px;
-  border-left: 1px solid #e2e8f0;
+  border-left: 1px solid var(--pc-line);
   border-right: 0;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--pc-surface);
+  color: var(--pc-text);
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .admDocDrop {
-  border: 1.5px dashed #cbd5e1;
+  border: 1.5px dashed var(--pc-line);
   border-radius: 10px;
   padding: 12px 14px;
-  background: #f8fafc;
+  background: var(--pc-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1443,7 +1443,7 @@
 
 .admDocDrop.done {
   border-color: #10b981;
-  background: #ecfdf5;
+  background: var(--pc-raised);
 }
 
 .admCheckList {
@@ -1451,9 +1451,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  background: #f8fafc;
+  background: var(--pc-surface);
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--pc-line);
   font-size: 12px;
 }
 
@@ -1461,11 +1461,11 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #64748b;
+  color: var(--pc-muted);
 }
 
 .admCheckItem.done {
-  color: #065f46;
+  color: var(--pc-success);
   font-weight: 500;
 }
 
@@ -1480,7 +1480,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 0;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--pc-line);
 }
 
 .admSummaryPerson > .face,
@@ -1498,8 +1498,8 @@
   margin: auto;
   width: min(560px, 94%);
   padding: 28px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 16px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
 }
@@ -1520,8 +1520,8 @@
 }
 
 .admKpiCard {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 10px;
   padding: 10px 14px;
   display: flex;
@@ -1531,7 +1531,7 @@
 
 .admKpiCard .row {
   font-size: 11.5px;
-  color: #64748b;
+  color: var(--pc-muted);
   font-weight: 600;
   gap: 6px;
 }
@@ -1540,17 +1540,17 @@
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #0f172a;
+  color: var(--pc-text);
   font-variant-numeric: tabular-nums;
 }
 
 .admKpiCard small {
   font-size: 11px;
-  color: #64748b;
+  color: var(--pc-muted);
 }
 
 .admKpiCard svg {
-  color: #0d9488;
+  color: var(--pc-success);
   width: 14px;
   height: 14px;
 }
@@ -1581,8 +1581,8 @@
 }
 
 .admLedgerCard {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -1603,21 +1603,21 @@
 .admTable thead th {
   position: sticky;
   top: 0;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--pc-surface);
+  color: var(--pc-muted);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 9px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--pc-line);
   z-index: 1;
   white-space: nowrap;
 }
 
 .admTable tbody td {
   padding: 9px 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--pc-line);
   vertical-align: middle;
 }
 
@@ -1627,12 +1627,12 @@
 }
 
 .admTable tbody tr:hover {
-  background: #f0fdfa;
+  background: var(--pc-surface);
 }
 
 .admTable td a.rowLink {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--pc-text);
   text-decoration: none;
 }
 
@@ -1644,13 +1644,13 @@
 
 .admTableFooter {
   padding: 8px 14px;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px solid var(--pc-line);
+  background: var(--pc-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #64748b;
+  color: var(--pc-muted);
   flex-shrink: 0;
 }
 
@@ -1665,8 +1665,8 @@
 
 .admDetailHead {
   padding: 12px 20px;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1691,7 +1691,7 @@
   width: 72px;
   height: 6px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--pc-raised);
   overflow: hidden;
   display: inline-block;
   vertical-align: middle;
@@ -1701,7 +1701,7 @@
 .admProgBar i {
   display: block;
   height: 100%;
-  background: #0d9488;
+  background: var(--pc-action);
 }
 
 .admBuilderMain select,
@@ -1729,8 +1729,8 @@
   z-index: 3;
   margin: auto -20px -16px;
   padding: 12px 20px 14px;
-  background: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  background: var(--pc-surface);
+  border-top: 1px solid var(--pc-line);
   box-shadow: 0 -8px 20px -12px rgba(15, 23, 42, 0.14);
   display: flex;
   flex-direction: column;
@@ -1743,7 +1743,7 @@
   flex-shrink: 0;
 }
 
-@media (min-width: 1024px) and (max-width: 1380px) {
+@media (min-width: 1024px) and (max-width: 1439px) {
   .admin .library.hasInspector {
     grid-template-columns: minmax(0, 1fr) 352px;
   }
@@ -1897,7 +1897,7 @@
 
   .admBuilderSide {
     border-left: 0;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--pc-line);
   }
 
   .admin .drawer.admInspector {
@@ -1911,7 +1911,7 @@
 
   .admRoleListPane {
     border-right: 0;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--pc-line);
   }
 
   .admRoleItems {
@@ -1943,7 +1943,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .admTopbar {
     height: auto;
     padding: 8px 12px;
@@ -1970,7 +1970,7 @@
   }
 }
 
-@media (max-width: 850px) {
+@media (max-width: 1023px) {
   .admin .reviewDetail .admDetailHead .admSegTabs {
     max-width: 100%;
     overflow-x: auto;

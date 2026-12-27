@@ -17,6 +17,7 @@ import "./learning.css";
 import "./dashboard.css";
 import "./fit.css";
 import "./entry.css";
+import "./theme.css";
 window.addEventListener("pageshow", (event) => {
   if (
     event.persisted &&

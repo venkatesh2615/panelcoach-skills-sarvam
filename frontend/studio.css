@@ -7,7 +7,7 @@
   --edge: #e3e4ec;
   --soft: #fafafe;
   --mint: #5046cd;
-  color: #212330;
+  color: var(--pc-text);
 }
 .coachApp header,
 .coachNav,
@@ -83,25 +83,25 @@
   gap: 10px;
   font-size: 12px;
   white-space: nowrap;
-  color: #697187;
+  color: var(--pc-muted);
 }
 .journeySteps b + b::before {
   content: "›";
-  color: #7791a2;
+  color: var(--pc-muted);
   margin-right: 10px;
 }
 .journeySteps .reached {
   color: var(--mint);
 }
 .journeySteps [aria-current] {
-  background: #eeedff;
+  background: var(--pc-raised);
   padding: 3px 8px;
   border-radius: 9px;
 }
 .chatPane .chatTop {
   padding: 5px 12px;
 }
-@media (max-width: 760px), (min-width: 921px) and (max-width: 1020px) {
+@media (max-width: 1023px) {
   .journeySteps b:not([aria-current]) {
     display: none;
   }
@@ -109,12 +109,12 @@
     content: none;
   }
 }
-@media (max-width: 510px) {
+@media (max-width: 639px) {
   .chatPane .chatTop strong {
     display: none;
   }
 }
-@media (max-height: 700px) and (min-width: 691px) {
+@media (max-height: 700px) and (min-width: 640px) {
   .coachHeading small {
     display: none;
   }
@@ -129,7 +129,7 @@
 .sideProgress {
   border-radius: 18px;
   border: 1px solid var(--edge);
-  background: #fff;
+  background: var(--pc-surface);
   min-height: 0;
   overflow: hidden;
 }
@@ -169,7 +169,7 @@
   color: var(--mint);
 }
 .modeButtons {
-  background: #eeeef5;
+  background: var(--pc-raised);
   border-radius: 12px;
   padding: 3px;
   gap: 0;
@@ -178,15 +178,15 @@
   min-height: 30px;
   background: transparent;
   border: none;
-  color: #55586d;
+  color: var(--pc-muted);
 }
 .modeButtons button:disabled {
   opacity: 1;
   cursor: default;
 }
 .modeButtons [aria-pressed="true"] {
-  background: #fff;
-  color: #463cbb;
+  background: var(--pc-surface);
+  color: var(--pc-action);
 }
 .thread,
 .sideProgress,
@@ -215,7 +215,7 @@
 }
 .message.mine {
   margin-left: auto;
-  background: #eeedff;
+  background: var(--pc-raised);
   border-color: transparent;
   border-radius: 18px 4px 18px 18px;
 }
@@ -236,7 +236,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
-  color: #5c6076;
+  color: var(--pc-muted);
   font-size: 12px;
 }
 .speakerMeta small {
@@ -250,8 +250,8 @@
   place-items: center;
   flex: none;
   border-radius: 50%;
-  background: #5146cb;
-  color: #fff;
+  background: var(--pc-action);
+  color: var(--pc-on-action);
   font-weight: 700;
   letter-spacing: .02em;
 }
@@ -260,13 +260,13 @@
 }
 .liveThread .message.mine .speakerAvatar {
   order: 2;
-  background: #526984;
-  color: #f2f7fb;
+  background: var(--pc-action);
+  color: var(--pc-on-action);
 }
 .chatPane .composer {
   flex: none;
   padding: 0 clamp(10px, 2vw, 26px) 8px;
-  background: #fff;
+  background: var(--pc-surface);
 }
 .suggestions {
   display: flex;
@@ -279,7 +279,7 @@
 .coachApp .voiceDock button {
   background: transparent;
   border: 0;
-  color: #535670;
+  color: var(--pc-muted);
   padding: 5px 9px;
   font-size: 12px;
   border-radius: 20px;
@@ -287,8 +287,8 @@
 }
 .coachApp .suggestions button:hover,
 .coachApp .voiceDock button:hover {
-  background: #f2f2fb;
-  color: #463cbb;
+  background: var(--pc-raised);
+  color: var(--pc-action);
 }
 .suggestions svg {
   width: 15px;
@@ -298,8 +298,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  background: #fff;
-  border: 1px solid #d2d3df;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
   border-radius: 30px;
   padding: 7px 9px;
   box-shadow:
@@ -335,20 +335,20 @@
   padding: 0;
 }
 .coachApp .inputLine .circle:hover {
-  background: #e3e3f7;
+  background: var(--pc-raised);
 }
 .coachApp .inputLine .circle svg {
   width: 20px;
   height: 20px;
 }
 .coachApp .inputLine .capturing {
-  background: #633244;
+  background: var(--pc-raised);
   color: #ffb6bb;
 }
 .coachApp .inputLine .sendQuestion,
 .coachApp .inputLine .exitVoice {
-  background: #272839;
-  color: white;
+  background: var(--pc-raised);
+  color: var(--pc-text);
 }
 .coachApp .inputLine button.primary {
   border-radius: 30px;
@@ -359,7 +359,7 @@
 .privacy label,
 .privacy button {
   font-size: 11px;
-  color: #62677b;
+  color: var(--pc-muted);
 }
 .privacy {
   padding: 3px 10px 0;
@@ -382,7 +382,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #515677;
+  color: var(--pc-muted);
   font-size: 12px;
   text-align: center;
 }
@@ -410,7 +410,7 @@
     inset 1px 1px 8px #fff6,
     0 0 36px #37d6bd45;
 }
-@media (max-width: 690px) {
+@media (max-width: 639px) {
   .chatPane .inputLine {
     flex-wrap: nowrap;
     border-radius: 24px;
@@ -463,7 +463,7 @@
 }
 .tracker p {
   margin: 0;
-  color: #474d64;
+  color: var(--pc-muted);
   overflow-wrap: anywhere;
 }
 .tracker hr {
@@ -481,7 +481,7 @@
   align-content: center;
   height: 100%;
   border-radius: 50%;
-  background: #fff;
+  background: var(--pc-surface);
   text-align: center;
 }
 .dial strong {
@@ -512,7 +512,7 @@
   border: 1px solid var(--edge);
   border-radius: 18px;
   color: inherit;
-  background: #fff;
+  background: var(--pc-surface);
   max-height: 86dvh;
   padding: 0 18px 18px;
 }
@@ -574,7 +574,7 @@
 .gapOptions small {
   font-weight: 400;
   letter-spacing: 0;
-  color: #656980;
+  color: var(--pc-muted);
 }
 .sqlLab textarea {
   height: 150px;
@@ -594,7 +594,7 @@
   border-bottom: 1px solid var(--edge);
   text-align: left;
 }
-@media (max-width: 920px) {
+@media (max-width: 1023px) {
   .coachGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -606,7 +606,7 @@
     display: flex;
   }
 }
-@media (max-width: 690px) {
+@media (max-width: 639px) {
   .coachApp header {
     padding: 5px 10px;
     font-size: 12px;
@@ -667,7 +667,6 @@
   }
 }
 @media (max-height: 560px) {
-  .coachApp header,
   .privacy,
   .coachHeading small {
     display: none;
@@ -704,14 +703,14 @@
     overflow: visible;
     display: block;
     color: black;
-    background: white;
+    background: var(--pc-surface);
   }
   .message {
-    background: white !important;
+    background: var(--pc-surface) !important;
   }
 }
 
-@media (min-width: 800px) {
+@media (min-width: 1024px) {
   .startScreen > div {
     width: min(100%, 900px);
   }
@@ -731,7 +730,7 @@
     gap: 6px;
   }
 }
-@media (min-width: 800px) and (max-height: 760px) {
+@media (min-width: 1024px) and (max-height: 760px) {
   .startScreen {
     padding: 8px 20px;
   }
@@ -776,18 +775,18 @@
 .topicTitle { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(14px,2vw,20px); margin:0; flex:1 }
 .liveControls { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; padding:12px; border-top:1px solid var(--edge) }
 .liveControls button[aria-pressed="true"] { background:#5a252c; border-color:#d96b76; color:#ffd9dd }
-.coachApp .liveOrb { background:radial-gradient(circle at 32% 25%,#9cffe7,#128675); border:0; color:#062d2a; width:44px; height:44px; border-radius:50%; transform:scale(var(--volume,1)) }
+.coachApp .liveOrb { background:radial-gradient(circle at 32% 25%,#9cffe7,#128675); border:0; color:var(--pc-text); width:44px; height:44px; border-radius:50%; transform:scale(var(--volume,1)) }
 .thread pre { white-space:pre-wrap; overflow-wrap:anywhere }
-.learningResult { margin:14px 0; padding:18px; border:1px solid #d6d5ff; border-radius:18px; background:#f6f6ff; color:#202333 }
-.learningResult small { color:#5046cd; font-weight:700; letter-spacing:.08em }
+.learningResult { margin:14px 0; padding:18px; border:1px solid var(--pc-line); border-radius:18px; background:var(--pc-surface); color:var(--pc-text) }
+.learningResult small { color:var(--pc-action); font-weight:700; letter-spacing:.08em }
 .learningResult h2 { margin:8px 0; font-size:clamp(24px,3vw,36px) }
-.learningResult p { margin:8px 0 14px; color:#414762 }
+.learningResult p { margin:8px 0 14px; color:var(--pc-muted) }
 .learningCompare { display:grid; gap:8px; margin-bottom:14px }
-.learningCompare>div { display:grid; grid-template-columns:minmax(130px,1fr) auto auto; align-items:center; gap:12px; padding:9px 0; border-top:1px solid #deddf1 }
-.learningCompare span { color:#515572; font-size:.86rem }
-.learningCompare .newEvidence { color:#463cbb; font-weight:700 }
-@media(max-width:620px){.learningCompare>div{grid-template-columns:1fr 1fr}.learningCompare b{grid-column:1/-1}}
-@media (max-width:480px){.tutorBadge{font-size:.72rem}.chatTop{gap:4px}.chatTop .modeButtons button{padding-inline:6px}}
+.learningCompare>div { display:grid; grid-template-columns:minmax(130px,1fr) auto auto; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--pc-line) }
+.learningCompare span { color:var(--pc-muted); font-size:.86rem }
+.learningCompare .newEvidence { color:var(--pc-action); font-weight:700 }
+@media(max-width: 639px){.learningCompare>div{grid-template-columns:1fr 1fr}.learningCompare b{grid-column:1/-1}}
+@media (max-width: 639px){.tutorBadge{font-size:.72rem}.chatTop{gap:4px}.chatTop .modeButtons button{padding-inline:6px}}
 
 /* Tutor workspace */
 .dark.coachApp {
@@ -798,14 +797,14 @@
   --wash: #efefff;
   --bg: #f6f6fa;
   background: var(--bg);
-  color-scheme: light;
+  color-scheme: inherit;
 }
 .coachApp header {
-  background: white;
+  background: var(--pc-surface);
   flex-wrap: nowrap;
   gap: 8px;
 }
-.coachApp .brand { color: #232434 }
+.coachApp .brand { color: var(--pc-text) }
 .coachApp .brand small { color: var(--sub) }
 .coachApp .langPill svg { color: currentColor !important }
 .coachApp .brand i { background: var(--mint); box-shadow: none }
@@ -814,17 +813,17 @@
 .coachApp button.citePill,
 .coachApp .chunkRef,
 .coachApp .quizScorePill {
-  color: #453cbc;
+  color: var(--pc-action);
   background: var(--wash);
-  border-color: #dcdafa;
+  border-color: var(--pc-line);
 }
 .coachApp button.citePill { padding: 1px 7px; min-height: 0; font-size: 12px }
 .coachApp .coachNav { margin-left: auto }
 .coachApp .coachNav a { color: var(--mint); font-weight: 600 }
-.coachApp button:hover { border-color: #bbb7fb }
+.coachApp button:hover { border-color: var(--pc-line) }
 .coachApp :focus-visible { outline-color: var(--mint) }
 .coachApp input[type=checkbox] { accent-color: var(--mint) }
-.dark.coachApp button.primary { color: white; background: var(--mint) }
+.dark.coachApp button.primary { color: var(--pc-on-action); background: var(--mint) }
 .coachApp .coachBody { padding-block: clamp(6px, 1.6dvh, 18px); grid-template-columns: minmax(0, 1fr) }
 .coachApp .coachGrid { grid-template-rows: minmax(0, 1fr) }
 .coachApp .chatPane { min-width: 0; container-type: inline-size }
@@ -839,9 +838,9 @@
   scrollbar-width: thin;
 }
 .coachApp .modeChipsRow button {
-  background: #fff !important;
-  border-color: #dcdde9 !important;
-  color: #434665 !important;
+  background: var(--pc-surface) !important;
+  border-color: var(--pc-line) !important;
+  color: var(--pc-muted) !important;
   padding-block: 6px !important;
 }
 .coachApp .modeChipsRow button:hover { background: var(--wash) !important }
@@ -864,60 +863,60 @@
 .coachApp .tracker { grid-template-columns: minmax(0, 1fr) }
 
 /* Source material scrolls separately from the conversation. */
-.coachApp .coachLeftSource { margin: 0; background: white; border-color: var(--edge); overflow-y: auto }
+.coachApp .coachLeftSource { margin: 0; background: var(--pc-surface); border-color: var(--edge); overflow-y: auto }
 .coachApp .coachLeftSource .sourceVideoPreview { flex: none; max-height: none; overflow: visible; margin-bottom: 28px }
 .coachApp .coachLeftSource .sourceChunkPreview { min-height: 82px }
 .coachApp .chunkRow, .coachApp .evidenceBubble { border-color: var(--edge); background: var(--soft) }
-.coachApp .chunkRow p, .coachApp .evidenceA, .coachApp .evidenceQ { color: #404357 }
+.coachApp .chunkRow p, .coachApp .evidenceA, .coachApp .evidenceQ { color: var(--pc-text) }
 .coachApp .coachLeftHead small, .coachApp .evidenceHead, .coachApp .ytExternalLink { color: var(--mint) }
 .coachApp .ideaRow:hover, .coachApp .ideaRow.highlighted, .coachApp .ideaQuote {
   background: var(--wash) !important;
-  border-color: #aca6f9 !important;
-  color: #383659;
+  border-color: var(--pc-line) !important;
+  color: var(--pc-text);
 }
 
 /* Interactive cards share the transcript's reading width. */
 .coachApp .aguiCard {
   grid-template-columns: minmax(0, 1fr);
-  background: white;
-  border-color: #dedfec;
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
   box-shadow: 0 4px 16px #292a5510;
   margin: 16px 0;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.coachApp :is(.quizPrompt,.quizSummaryTitle,.diagramHeaderClean h3) { color: #232538 }
+.coachApp :is(.quizPrompt,.quizSummaryTitle,.diagramHeaderClean h3) { color: var(--pc-text) }
 .coachApp :is(.quizSummaryNote,.quizPager,.quizAnsweredMeta,.diagramCaptionClean) { color: var(--sub) }
 .coachApp :is(.quizInlineCode,.quizKicker) { color: var(--mint); max-width: 100% }
-.coachApp .aguiCard :is(.quizPager button,.quizIconBtn,.quizGhostBtn,.quizNextBtn) { color: #484c68 !important }
+.coachApp .aguiCard :is(.quizPager button,.quizIconBtn,.quizGhostBtn,.quizNextBtn) { color: var(--pc-muted) !important }
 .coachApp :is(.quizGhostBtn,.quizNextBtn) { border-color: var(--edge) !important }
-.coachApp .aguiCard .quizNextBtn.ready { background: var(--mint) !important; color: white !important }
-.coachApp .quizRadioRow { color: #303346 !important; border-color: var(--edge) !important }
+.coachApp .aguiCard .quizNextBtn.ready { background: var(--mint) !important; color: var(--pc-on-action) !important }
+.coachApp .quizRadioRow { color: var(--pc-text) !important; border-color: var(--edge) !important }
 .coachApp .quizRadioRow:disabled { opacity: 1 }
 .coachApp .quizRadioRow.dimmed { opacity: .72 }
-.coachApp .quizRadioRow:hover:not(:disabled) { background: var(--wash) !important; border-color: #bdb9f9 !important }
-.coachApp .quizHintBox { color: #85510a }
-.coachApp :is(.quizRadioRow.correct,.correct .radioCircle,.quizExplain.ok,.quizDotBtn.ok) { color: #08654e !important }
-.coachApp :is(.quizRadioRow.wrong,.wrong .radioCircle,.quizExplain.err,.quizDotBtn.err) { color: #a02039 !important }
+.coachApp .quizRadioRow:hover:not(:disabled) { background: var(--wash) !important; border-color: var(--pc-line) !important }
+.coachApp .quizHintBox { color: var(--pc-muted) }
+.coachApp :is(.quizRadioRow.correct,.correct .radioCircle,.quizExplain.ok,.quizDotBtn.ok) { color: var(--pc-success) !important }
+.coachApp :is(.quizRadioRow.wrong,.wrong .radioCircle,.quizExplain.err,.quizDotBtn.err) { color: var(--pc-danger) !important }
 .coachApp .stepDot:not(.ok,.err) { background: #d5d6e2 }
 .coachApp .stepDot.current:not(.ok,.err) { background: var(--mint) }
 .coachApp .quizStepDots { flex-wrap: wrap }
 .coachApp .mermaidViewport { padding-top: 54px; background: #202332 }
 .coachApp .mermaidModalCard { overflow: auto; max-height: 92dvh; grid-template-columns: minmax(0,1fr) }
 
-@container (max-width: 720px) {
+@container (max-width: 640px) {
   .chatPane .journeySteps b:not([aria-current]) { display: none }
   .chatPane .journeySteps b::before { content: none }
   .chatPane .privacy small { display: none }
 }
-@container (max-width: 510px) {
+@container (max-width: 640px) {
   .coachApp .chatTop { padding: 5px 8px; flex-wrap: wrap }
   .chatPane .topicTitle { flex-basis: 100% }
   .chatPane .quizTopBar { flex-direction: column; gap: 4px }
   .chatPane .quizMetaTools { align-self: end }
   .chatPane .aguiCard { padding: 12px; gap: 10px }
 }
-@media (max-width: 980px) {
+@media (max-width: 1023px) {
   .coachApp .coachGrid.hasSource {
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: min(30dvh, 260px) minmax(0, 1fr);
@@ -925,7 +924,7 @@
     overflow: hidden;
   }
 }
-@media (max-width: 690px) {
+@media (max-width: 639px) {
   .coachApp .coachBody { width: 100%; padding: 0 }
   .coachApp .chatPane { border: none; border-radius: 0 }
   .coachApp .coachModeBadge { display: none }
@@ -948,13 +947,13 @@
   .coachApp .chatPane { container-type: normal }
 }
 
-.coachApp .message.tutor .citePill.verified {color:#4037ae;background:#efedff;border:1px solid #d7d1fa;vertical-align:baseline;}
+.coachApp .message.tutor .citePill.verified {color:var(--pc-action);background:var(--pc-raised);border:1px solid var(--pc-line);vertical-align:baseline;}
 .coachApp .aguiCard {scroll-margin-top:8px;}
-@media (max-width: 690px) {
+@media (max-width: 639px) {
   .coachApp .modeChipsRow {flex-wrap:wrap; gap:4px; max-height:78px; overflow:auto;}
   .coachApp .mermaidCanvasClean svg, .coachApp .mermaidModalBody svg {max-height:none;}
   .coachApp .mermaidCanvasClean, .coachApp .mermaidModalBody {align-items:start;}
   .coachApp .modeChipsRow button {font-size:11px;padding:5px 7px;min-height:30px;}
   .coachApp .chatPane .privacy {flex-wrap:wrap;gap:3px;}
-  .coachApp .chatPane .privacy small {display:block;flex:1 0 100%;text-align:center;color:#61647b;font-size:10px;}
+  .coachApp .chatPane .privacy small {display:block;flex:1 0 100%;text-align:center;color:var(--pc-muted);font-size:10px;}
 }

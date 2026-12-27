@@ -1,3 +1,4 @@
+import { ThemePicker } from "./ThemePicker";
 import AskAI from "./AskAI";
 import {StudyLink} from "./studio"
 import { Learning, Breakdown, Preparing } from "./learning";
@@ -157,6 +158,7 @@ export default function Candidate() {
       <div className="dark">
         <header>
           <Brand />
+        <ThemePicker />
         </header>
         <main>{error || "Validating your invitation…"}</main>
       </div>
@@ -165,10 +167,11 @@ export default function Candidate() {
     <div className={live ? "dark liveRoom" : "dark"}>
       <header>
         <Brand />
+        <ThemePicker />
         <b>
           {info.title} · {info.name}
         </b>
-        {!live && <AskAI surface="lobby" token={info.token} record={info.id}/>}
+        {!live && !busy && <AskAI surface="lobby" token={info.token} record={info.id}/>}
         {info.recording && <span className="badge">Recording · 5 days</span>}
       </header>
       {live ? (
@@ -288,11 +291,17 @@ export default function Candidate() {
                 </p>
                 <button
                   className="primary full"
+                  aria-describedby="join-blocker"
                   disabled={!valid || !agree || rtt <= 0 || rtt >= 1500 || busy}
                   onClick={start}
                 >
-                  Accept rules & start AI panel interview <ArrowRight />
+                  {busy ? "Joining…" : "Join interview"} <ArrowRight />
                 </button>
+                <small id="join-blocker" role="status">
+                  {!valid ? "Enable the camera and microphone to join." :
+                    rtt <= 0 || rtt >= 1500 ? "Check your connection and retry the network test." :
+                    !agree ? "Accept the rules to join." : ""}
+                </small>
                 {error && <p role="alert">{error}</p>}
               </div>
             </div>
@@ -699,7 +708,7 @@ function Studio({
               {on && active.is_intervention && (
                 <span className="badge">Raised hand · Intervening</span>
               )}
-              <Face p={p} size={112} />
+              <Face p={p} size={on ? 60 : 112} />
               <h2>{p.name}</h2>
               <p>{p.role}</p>
               <small>{p.skills}</small>
@@ -830,6 +839,7 @@ function Complete() {
     <div className="dark">
       <header>
         <Brand />
+        <ThemePicker />
         <span className="badge">Interview ended</span>
         {r && <AskAI surface="report" record={id} token={sessionStorage.getItem(id)||""}/>}
       </header>

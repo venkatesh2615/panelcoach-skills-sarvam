@@ -4,7 +4,9 @@ import { handleSources } from "./sources.js";
 import { chargeBurst, ipBucket } from "./burst.js";
 import {exercise,reviewer} from "./reviewer.js"
 import {current,google,learners,origin} from "./learners.js"
-import { tutor } from "./tutor.js";
+import { reviewerEnv } from "./review-quota.js";
+import { tutorUsage } from "./tutor-usage.js";
+import { tutor, resolveTutorSource } from "./tutor.js";
 import { invitation } from "./invitation.js";
 import { SignJWT, jwtVerify } from "jose";
 import { parse, sarvam, SarvamError } from "./sarvam.js";
@@ -87,6 +89,9 @@ export default {
               { status: 502 },
             );
     }
+    if (r.status === 429 && !r.headers.has("Retry-After"))
+      headers["Retry-After"] = String(86400 - Math.floor(Date.now()/1000)%86400);
+    headers["Access-Control-Expose-Headers"] = "Retry-After";
     return new Response(r.body, {
       status: r.status,
       headers: { ...Object.fromEntries(r.headers), ...headers },
@@ -99,6 +104,7 @@ async function handle(req, e, ctx) {
     now = Date.now(),
     sec = Math.floor(now / 1000);
   const sql = (s, ...a) => e.DB.prepare(s).bind(...a);
+  e = await reviewerEnv(req, e, path, sql, now);
   const token = req.headers.get("Authorization")?.replace(/^Bearer /, "");
   const sign = (body, expires = sec + 7200, key = e.JWT_SECRET) =>
     new SignJWT(body)
@@ -137,7 +143,7 @@ async function handle(req, e, ctx) {
     check(req.method === "GET" || (req.method === "POST" && writable.includes(path)), "Method not allowed", 405);
   }
   if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews" || path.startsWith("sources/"))) {
-    await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, quotaLimit(e, 20));
+    await chargeBurst(sql, e.reviewPrincipal || await ipBucket(req,e.JWT_SECRET,now), now, quotaLimit(e, 20));
   }
   if (path === "ask") {
     const read = async route => {
@@ -206,7 +212,7 @@ async function handle(req, e, ctx) {
       origin(req,e,check);
       const p=await req.json();
       check(voices[p.lang]?.includes(p.voice),"Select a listed speaker",400);
-      const key="preview:"+await ipBucket(req,e.JWT_SECRET,now);
+      const key="preview:"+(e.reviewPrincipal || await ipBucket(req,e.JWT_SECRET,now));
       const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,Math.floor(now/86400000)).first();
       check(usage.count<=quotaLimit(e,12),"Daily preview limit reached",429);
       return json(await sarvam(e.SARVAM_API_KEY,"text-to-speech",{model:"bulbul:v4-flash",speaker:p.voice,target_language_code:p.lang,text:"Welcome. Tell me about a project you worked on."}));
@@ -270,17 +276,22 @@ async function handle(req, e, ctx) {
     if (req.method !== "GET" && req.method !== "OPTIONS") {
       origin(req, e, check);
     }
-    const ipHash = await ipBucket(req, e.JWT_SECRET, now);
+    const ipHash = e.reviewPrincipal || await ipBucket(req, e.JWT_SECRET, now);
     const out = await handleSources(req, e, sql, check, path, today, user?.id || null, ipHash);
     if (out) return out;
   }
   if (path === "studio") {
     const user = await current(req, sql);
-    return json(
-      await tutor(req, e, sql, check, today, interviewEvidence, {
-        owner: isOwner(user) ? user.id : null,
-      }),
-    );
+    const usage = tutorUsage(), trace = uuid();
+    const scoped = {...e, SARVAM_API_KEY:e.SARVAM_API_KEY && {apiKey:e.SARVAM_API_KEY,record:usage.record}};
+    try {
+      const result = await tutor(req, scoped, sql, check, today, interviewEvidence, {
+        owner: isOwner(user) ? user.id : null, principal:user?.id,
+      });
+      return json({...result, usage:usage.summary(), trace});
+    } finally {
+      if (e.COACH_METRICS === "1") console.info(JSON.stringify({agent:"tutor",trace,...usage.summary()}));
+    }
   }
   if (path === "studio/room") {
     origin(req,e,check);
@@ -289,14 +300,25 @@ async function handle(req, e, ctx) {
     check(typeof b.skill==="string" && b.skill.trim() && b.skill.length<=120 && Object.hasOwn(voices,b.lang),"Choose a skill and language",400);
     const user=await current(req,sql);
     const evidence=b.interview ? await interviewEvidence(b.interview) : null;
+    const turn=Number.isSafeInteger(b.turn)?b.turn:undefined;
+    if (evidence && turn !== undefined) {
+      check(turn>0 && evidence.turns?.[turn-1],"Choose an available report question.",400);
+      evidence.turns=[{...evidence.turns[turn-1],turn}];
+      delete evidence.jd;
+      delete evidence.gaps;
+      delete evidence.priorities;
+      delete evidence.drills;
+    }
     const ownerId=isOwner(user)?user.id:null;
-    const key=ownerId?"owner-voice-room:"+ownerId:"voice-room:"+await ipBucket(req,e.JWT_SECRET,now);
+    const key=ownerId?"owner-voice-room:"+ownerId:"voice-room:"+(e.reviewPrincipal || await ipBucket(req,e.JWT_SECRET,now));
     const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,today).first();
     check(usage.count<=(quotaLimit(e, ownerId ? 50 : 8)),"Daily voice tutor limit reached",429);
     const room="tutor-"+uuid();
+    if (b.source) b.source = await resolveTutorSource(b.source,user?.id,sql,check);
     const safeSource =
       b.source && Array.isArray(b.source.chunks)
         ? {
+            storedId:b.source.storedId, version:b.source.version,
             kind: ["document", "video", "interview"].includes(b.source.kind) ? b.source.kind : "document",
             title: String(b.source.title || "").slice(0, 120),
             videoId: typeof (b.source.meta?.videoId || b.source.videoId) === "string"
@@ -311,7 +333,7 @@ async function handle(req, e, ctx) {
         : null;
     const recentDialogue = Array.isArray(b.dialogue) ? b.dialogue.slice(-8) : [];
     const cfg={difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:recentDialogue,attempts:(b.attempts||[]).slice(-2),skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
-      interview:b.interview||null,evidence,source:safeSource,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
+      interview:b.interview||null,turn,evidence,source:safeSource,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
     check(JSON.stringify(cfg).length<=48000,"Start a new drill before opening voice",400);
     await sql("DELETE FROM tutor_rooms WHERE expires < ?",now).run();
     await sql("INSERT INTO tutor_rooms(id,owner,expires,config) VALUES(?,?,?,?)",room,user?.id||null,now+900000,JSON.stringify(cfg)).run();
@@ -356,9 +378,12 @@ async function handle(req, e, ctx) {
     if(req.method==="GET") return json(c);
     check(req.method==="POST");
     await chargeBurst(sql,"agent:"+id,now,quotaLimit(e, 8));
-    const {answer,question}=await req.json();
-    const body={action:"review",skill:c.skill,lang:c.lang,goal:c.goal,interview:c.interview,sourcePacket:c.source,question:question||c.question||c.goal||c.skill,answer};
-    const result=await tutor(new Request(req.url,{method:"POST",body:JSON.stringify(body)}),e,sql,check,today,async()=>c.evidence,{agent:true});
+    const {answer,question,action="review"}=await req.json();
+    check(["review","quiz","diagram"].includes(action),"Unsupported voice tutor action",400);
+    const body={action,turn:c.turn,skill:c.skill,lang:c.lang,goal:c.goal,interview:c.interview,sourcePacket:c.source,question:question||c.question||c.goal||c.skill,answer};
+    const report=async()=>c.evidence;
+    const result=await tutor(new Request(req.url,{method:"POST",body:JSON.stringify(body)}),e,sql,check,today,report,{agent:true,principal:row.owner});
+    if(action!=="review") return json(result);
     await sql("UPDATE tutor_rooms SET result=? WHERE id=?",JSON.stringify(result),id).run();
     if(row.owner) {
       const entry={id,skill:c.skill,goal:c.goal,interview:c.interview,date:new Date(now).toISOString(),scores:[result.score],lesson:result.lesson,next:result.example,days:[],links:[]};
@@ -518,7 +543,7 @@ async function handle(req, e, ctx) {
       const day = Math.floor(now / 86400000);
       const hash = await crypto.subtle.digest(
         "SHA-256",
-        bytes(e.JWT_SECRET + day + req.headers.get("CF-Connecting-IP")),
+        bytes(e.JWT_SECRET + day + (e.reviewPrincipal || req.headers.get("CF-Connecting-IP"))),
       );
       const row = await sql(
         "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",

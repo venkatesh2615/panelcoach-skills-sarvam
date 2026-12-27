@@ -22,5 +22,5 @@ export async function chargeBurst(sql, identity, now, limit) {
 
 // Explicit opt-in for isolated load tests. Public requests cannot change quotas.
 export function quotaLimit(env, normal) {
-  return env.TEST_HIGH_QUOTAS === "1" ? normal * 50 : normal;
+  return env.TEST_HIGH_QUOTAS === "1" ? normal * 50 : env.reviewPrincipal ? normal * 3 : normal;
 }

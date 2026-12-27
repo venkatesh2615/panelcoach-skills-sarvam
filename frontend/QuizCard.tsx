@@ -116,9 +116,9 @@ export function QuizCard({
         </div>
         <p className="quizSummaryNote">
           {correct === total
-            ? "Perfect recall! You nailed every question."
+            ? "All questions answered correctly."
             : correct >= Math.ceil(total * 0.66)
-              ? "Strong understanding — review any missed question below."
+              ? "Review any missed question below."
               : "Good practice — revisit the cited passages and try again."}
         </p>
         <div className="quizReviewDots">
@@ -191,6 +191,7 @@ export function QuizCard({
             type="button"
             className={"quizIconBtn" + (showHint ? " active" : "")}
             onClick={() => setShowHint((v) => !v)}
+            aria-pressed={showHint}
             title="Show hint"
             aria-label="Show hint"
           >
@@ -219,7 +220,7 @@ export function QuizCard({
         </div>
       )}
 
-      <div className="quizRadioList" role="radiogroup" aria-label={item.q}>
+      <div className="quizRadioList" role="group" aria-label={item.q}>
         {item.options.slice(0, 4).map((opt, optIdx) => {
           const isCorrect = optIdx === item.correctIndex;
           const isPicked = picked === optIdx;
@@ -234,8 +235,7 @@ export function QuizCard({
             <button
               key={optIdx}
               type="button"
-              role="radio"
-              aria-checked={isPicked}
+              aria-pressed={isPicked}
               disabled={isAnswered}
               className={"quizRadioRow" + cls}
               onClick={() => choose(optIdx)}
@@ -254,8 +254,8 @@ export function QuizCard({
       </div>
 
       {isAnswered && (
-        <p className={"quizExplain" + (picked === item.correctIndex ? " ok" : " err")}>
-          {item.explanation}
+        <p role="status" className={"quizExplain" + (picked === item.correctIndex ? " ok" : " err")}>
+          {picked === item.correctIndex ? "Correct. " : "Correct answer · " + item.options[item.correctIndex] + ". "}{item.explanation}
         </p>
       )}
 
@@ -291,6 +291,7 @@ export function QuizCard({
           <button
             type="button"
             className={"quizNextBtn" + (isAnswered || answered === total ? " ready" : "")}
+            disabled={answered !== total}
             onClick={() => setShowSummary(true)}
           >
             See score

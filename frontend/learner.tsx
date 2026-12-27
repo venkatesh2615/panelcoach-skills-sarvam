@@ -1,7 +1,7 @@
 import AskAI from "./AskAI";
 import { useI18n } from "./i18n/I18nProvider";
 import { LanguagePicker } from "./i18n/LanguagePicker";
-import { Entry, Welcome } from "./entry";
+import { Entry } from "./entry";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -11,12 +11,12 @@ import {
   Target,
   History,
   LogOut,
-  Users,
+  UserRound,
   FileText,
   PlaySquare,
   Trash2,
 } from "lucide-react";
-import { api, Brand } from "./shared";
+import { api, Brand, Face } from "./shared";
 import { voices } from "../worker/catalog.js";
 import { studyLanguages } from "../worker/languages.js";
 import { languageLabel } from "./languageLabels";
@@ -261,12 +261,33 @@ export function Learner() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+  const tabs = [
+                ["Overview", t("dash.tabOverview")],
+                ["Sources", t("dash.tabSources")],
+                ["Skills", t("dash.tabProgress")],
+                ["Interviews", t("dash.tabInterviews")],
+                ["Resources", "Resources"],
+                ["Settings", t("dash.tabSettings")],
+              ];
+  const nextLesson = recent || (priority && {
+    skill: priority.skill,
+    goal: priority.study,
+    links: priority.resources,
+    days: last.drills,
+    interview: reports[0].id,
+    day: -1,
+  });
   if (data === null && !isGuest) return <Entry />;
   return (
-    <div className="dark journey">
+    <div className="dark journey dashboardPage">
       <header>
         <Brand />
         <LanguagePicker />
+        <details className="accountMenu">
+          <summary aria-label="Account"><UserRound size={18} /></summary>
+          <div>
+            <strong>{p?.name}</strong>
+            <a href="/tour">{t("home.watchDemo")}</a>
         {isGuest && (
           <>
             <span className="guestModePill">{t("dash.guestPill")}</span>
@@ -283,6 +304,8 @@ export function Learner() {
             {t("common.signOut")}
           </button>
         )}
+          </div>
+        </details>
         {p && <AskAI surface={isGuest?"guide":"learner"} owner={isGuest?undefined:p.id}/>}
       </header>
       <main>
@@ -297,53 +320,48 @@ export function Learner() {
           <Entry />
         ) : (
           <>
-            {!isGuest && !history.length && !interviews.length && !pendingId && !sources.length && (
-              <Welcome id={p.id} />
-            )}
             <div className="welcome dashWelcome">
-              {p.picture && (
-                <img referrerPolicy="no-referrer" src={p.picture} alt="" />
-              )}
-              <div>
-                <small>{t("dash.welcomeEyebrow")}</small>
-                <h1>{t("home.welcomePrefix", { name: p.name.split(" ")[0] })}</h1>
-              </div>
-              <a className="button" href="/tour">
-                {t("home.watchDemo")}
-              </a>
+              {nextLesson ? <>
+                <div>
+                  <h1>Continue · {nextLesson.skill}</h1>
+                  <p>{recent ? `First attempt · ${recent.scores[0]}%` : priority.study}</p>
+                </div>
+                <button className="primary" onClick={() => resume(nextLesson, ownerId)}>Resume <ArrowRight size={16} /></button>
+              </> : <h1>{t("dash.choose")}</h1>}
             </div>
             <section className="coachHub" aria-label={t("dash.welcomeSub")}>
               <a className="coachCard tone-teal" href="/practice">
-                <div className="coachCardIcon"><Users size={20} /></div>
-                <small>{t("dash.heroBadgePanel")}</small>
+                <div className="coachArt portraits" aria-hidden="true">
+                  {["p0", "p1", "p3"].map(id => <Face key={id} p={{ id }} size={48} />)}
+                </div>
                 <h2>{t("dash.heroTitlePanel")}</h2>
                 <p>{t("dash.heroDescPanel")}</p>
                 <span className="coachCta">{t("dash.heroCtaPanel")} <ArrowRight size={15} /></span>
               </a>
               <a className="coachCard tone-amber" href="/docs/new">
-                <div className="coachCardIcon"><FileText size={20} /></div>
-                <small>{t("dash.heroBadgeDoc")}</small>
+                <div className="coachArt pageArt" aria-hidden="true">
+                  <span><i /><i /><i /><i /></span>
+                </div>
                 <h2>{t("dash.heroTitleDoc")}</h2>
                 <p>{t("dash.heroDescDoc")}</p>
                 <span className="coachCta">{t("dash.heroCtaDoc")} <ArrowRight size={15} /></span>
               </a>
               <a className="coachCard tone-emerald" href="/video/new">
-                <div className="coachCardIcon"><PlaySquare size={20} /></div>
-                <small>{t("dash.heroBadgeVideo")}</small>
+                <div className="coachArt waveformArt" aria-hidden="true">
+                  {[12,22,34,18,25,12,28,40,30,14,21,32,16,24,12,30,24,16,10].map((height,i) =>
+                    <i key={i} style={{height}} />)}
+                  <span>02:14</span>
+                </div>
                 <h2>{t("dash.heroTitleVideo")}</h2>
                 <p>{t("dash.heroDescVideo")}</p>
                 <span className="coachCta">{t("dash.heroCtaVideo")} <ArrowRight size={15} /></span>
               </a>
             </section>
-            <nav>
-              {[
-                ["Overview", t("dash.tabOverview")],
-                ["Sources", t("dash.tabSources")],
-                ["Skills", t("dash.tabProgress")],
-                ["Interviews", t("dash.tabInterviews")],
-                ["Resources", "Resources"],
-                ["Settings", t("dash.tabSettings")],
-              ].map(([tabKey, tabLabel]) => (
+            <select className="sectionPicker" aria-label="Dashboard section" value={tab} onChange={e => select(e.target.value)}>
+              {tabs.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+            <nav aria-label="Dashboard sections">
+              {tabs.map(([tabKey, tabLabel]) => (
                 <button
                   key={tabKey}
                   aria-pressed={tab === tabKey}
@@ -419,7 +437,7 @@ export function Learner() {
                     </div>
                   </section>
                 )}
-                <div className="metrics">
+                {(reports.length + sources.length + history.length > 0) && <div className="metrics">
                   {[
                     [History, reports.length + sources.length, t("dash.kpiSources")],
                     [Target, completed.length, t("dash.kpiDrills")],
@@ -436,7 +454,7 @@ export function Learner() {
                       {label}
                     </section>
                   ))}
-                </div>
+                </div>}
                 {(reports.length > 0 || sources.length > 0) && (
                   <section aria-label="Learning mix">
                     <small>COACHING MIX</small>
@@ -452,7 +470,7 @@ export function Learner() {
                             {nDoc > 0 && <div style={{ width: `${(nDoc / tot) * 100}%`, background: "#fbbf24" }} title={`Document: ${nDoc}`} />}
                             {nVid > 0 && <div style={{ width: `${(nVid / tot) * 100}%`, background: "#34d399" }} title={`Video: ${nVid}`} />}
                           </div>
-                          <div className="row" style={{ gap: 16, fontSize: 12.5, color: "#cbd5e1", flexWrap: "wrap" }}>
+                          <div className="row" style={{ gap: 16, fontSize: 12.5, color: "var(--pc-muted)", flexWrap: "wrap" }}>
                             <span><b style={{ color: "#2dd4bf" }}>●</b> Panel ({nPanel})</span>
                             <span><b style={{ color: "#fbbf24" }}>●</b> Document ({nDoc})</span>
                             <span><b style={{ color: "#34d399" }}>●</b> Video ({nVid})</span>

@@ -26,5 +26,5 @@ jobs:
         run: |
           node --test worker/schema.test.mjs worker/learners.test.mjs worker/invites.test.mjs \
             worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs \
-            worker/sarvam.test.mjs worker/burst.test.mjs worker/languages.test.mjs \
+            worker/sarvam.test.mjs worker/burst.test.mjs worker/review-quota.test.mjs worker/languages.test.mjs \
             worker/admin-crud.test.mjs worker/mcp.test.mjs worker/ask.test.mjs worker/sources.test.mjs

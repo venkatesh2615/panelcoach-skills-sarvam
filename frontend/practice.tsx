@@ -71,8 +71,8 @@ function useRoles(admin = false) {
   useEffect(() => {
     api(admin ? "admin/panels" : "panels")
       .then((rows) => {
-        setList(rows);
-        if (!rows.length)
+        setList(Array.isArray(rows) ? rows : []);
+        if (!Array.isArray(rows) || !rows.length)
           fail("There are no practice roles available right now.");
       })
       .catch((e) => fail(e.message));
@@ -90,8 +90,10 @@ export function Practice() {
   const [busy, wait] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [editIdentity, setEditIdentity] = useState(true);
+  const [guided, setGuided] = useState(false);
   const [account,identify]=useState(null)
-  useEffect(()=>{api("learner/me",undefined,"").then(p=>{const user=p||JSON.parse(sessionStorage.getItem("pc.guest")||"null");if(user){identify(p);setName(user.name);setEmail(user.email)}}).catch(()=>{})},[])
+  useEffect(()=>{api("learner/me",undefined,"").then(p=>{const user=p||JSON.parse(sessionStorage.getItem("pc.guest")||"null");if(user){identify(p);setName(user.name);setEmail(user.email);setEditIdentity(!user.name || !validEmail(user.email))}}).catch(()=>{})},[])
   useEffect(()=>{if(!account||!list.length||id)return;let prefRole="";try{prefRole=JSON.parse(account.preferences||"{}").role||"";}catch{}choose(list.find(r=>r.title===prefRole)?.id||"")},[account,list])
   const [profile, setProfile] = useState("");
   const [consent, agree] = useState(false);
@@ -161,7 +163,7 @@ export function Practice() {
                       required
                     >
                       <option value="" disabled>
-                        {list.length ? "Choose a role" : "Loading roles…"}
+                        {list.length ? "Choose a role" : error ? "No roles available" : "Loading roles…"}
                       </option>
                       {list.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -172,7 +174,11 @@ export function Practice() {
                   </label>
                   <CoachingLanguage />
                 </div>
-                <div className="identity">
+                {!editIdentity && <div className="identitySummary">
+                  <span>{name} · {email}</span>
+                  <button type="button" onClick={() => setEditIdentity(true)}>Edit</button>
+                </div>}
+                <div className="identity" hidden={!editIdentity}>
                   <label>
                     Full name
                     <input
@@ -255,16 +261,19 @@ export function Practice() {
                   </small>
                 )}
                 <label>
-                  Specialist intervention mode
-                  <select name="interviewMode" defaultValue="adaptive">
+                  Interview style
+                  <select name="interviewMode" defaultValue="adaptive" onChange={e => setGuided(e.target.value === "guided")} aria-describedby="styleHint">
                     <option value="adaptive">
-                      Adaptive interview (live 70% 105B + 30% Prism ≥ 0.80)
+                      Adaptive interview
                     </option>
                     <option value="guided">
-                      Guided demonstration (predictable specialist handoff)
+                      Guided demonstration
                     </option>
                   </select>
                 </label>
+                <small id="styleHint">{guided
+                  ? "The specialist steps in at a planned point in the demonstration."
+                  : "The panel adapts to your answers. A specialist may ask a follow-up."}</small>
                 <label className="agreement">
                   <input
                     type="checkbox"
@@ -279,6 +288,12 @@ export function Practice() {
                   only.
                 </label>
                 {error && <p role="alert">{error}</p>}
+                {!ready && !error && <small role="status">
+                  {!role ? "Choose a role to continue." : !name.trim() || !validEmail(email.trim()) ?
+                    "Enter your name and a valid email." : !(pdf ? pdfValid : profile.trim()) ?
+                    (pdf ? "Choose a résumé PDF." : "Add your résumé or background.") :
+                    "Confirm consent to continue."}
+                </small>}
                 <button
                   className="primary full"
                   disabled={!ready || busy}
@@ -288,7 +303,7 @@ export function Practice() {
                     ? pdf
                       ? "Reading your résumé…"
                       : "Preparing your lobby…"
-                    : "Continue to device checks"}
+                    : "Continue to device check"}
                   <ArrowRight />
                 </button>
               </fieldset>

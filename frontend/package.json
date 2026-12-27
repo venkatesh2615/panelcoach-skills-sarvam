@@ -15,6 +15,7 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@ag-ui/core": "1.0.8",
     "@fontsource/inter": "^5",
     "@livekit/components-react": "^2",
     "@types/react": "18",

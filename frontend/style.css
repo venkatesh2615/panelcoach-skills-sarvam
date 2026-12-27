@@ -587,7 +587,7 @@ video {
 [role="alert"] {
   color: #ffa9a9;
 }
-@media (max-width: 760px) {
+@media (max-width: 1023px) {
   .home .hero {
     grid-template-columns: 1fr;
     max-width: 670px;
@@ -596,7 +596,7 @@ video {
     font-size: clamp(32px, 6.5vw, 55px);
   }
 }
-@media (max-width: 1050px) {
+@media (max-width: 1023px) {
   .columns {
     grid-template-columns: 1fr;
   }
@@ -626,7 +626,7 @@ video {
     margin: 0;
   }
 }
-@media (max-width: 730px) {
+@media (max-width: 639px) {
   .split,
   .console {
     grid-template-columns: 1fr;

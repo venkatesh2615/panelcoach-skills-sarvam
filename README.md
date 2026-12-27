@@ -25,6 +25,49 @@ Three connected learning modes — **Mock Panel Interviews**, **Document Coach (
 
 ---
 
+## One coach across three starting points
+
+Choose a panel, document or lecture from the learner dashboard. Start from an interview turn, page, timestamp or untimed segment. Explain the concept in your own words, then retry the same question. The comparison shows which criteria changed and links credited phrases to your answers. The original interview result remains unchanged.
+
+### What Ask AI can do
+
+| Workspace | Tools and limits |
+| --- | --- |
+| Home, tour, practice and lobby | Product guidance, setup and device help. Lobby access ends when the interview starts. |
+| Learner and report | Read authorized progress and answers, suggest resources, create a practice plan and open the tutor. Resource search uses a topic and language with search-link fallback. |
+| Tutor | Explain a selected passage, give hints, make a quiz or diagram, and compare attempts. Stored sources are checked against owner and version. Voice tools use the authorized room context. |
+| Admin | Draft personas, panels and invitations. Review evidence and usage. Cohort rankings require at least three eligible learners. Editing and sending stay under user control. |
+
+The signed-in learner uses an [AG-UI](https://docs.ag-ui.com/introduction) event stream for progress, validated text and cards. The client accepts snapshots and can reload a stored turn after an interrupted stream. Owner invitation previews use an interrupt and a five-minute, single-use approval tied to the saved fields and panel version. Approval releases fields to the editor. The administrator still confirms the final send. Set `ASK_STREAM=0` on the Worker or `VITE_ASK_STREAM=0` at frontend build time to use the JSON and manual form paths.
+
+### Context, memory and observability
+
+The server authorizes the role, surface and selected record before preparing a model request. Ask AI includes up to six recent complete exchanges plus the requested reply reference, trimming whole low-priority items when needed. New chat starts fresh. Threads are capped at 40 questions. Signed-in threads expire after 30 inactive days, with 24-hour windows for guests, lobby and report. D1 stores threads, turns, run metrics, saved plans and invitation receipts. Guest learning materials use browser storage.
+
+The tutor uses task-specific instructions and bounded source excerpts. Grading isolates the current answer from prior scores and coaching. A valid anchor confirms that the selected reference exists. It cannot guarantee every model interpretation is correct. Check the original material.
+
+Ask AI exposes per-turn and conversation usage. The tutor receipt reports provider calls, retries, elapsed time and estimated rupees where available. Missing usage remains visible. `COACH_METRICS=1` enables structured tutor summaries with a trace ID and no transcript. The estimates use the rates in `worker/cost.js` and may differ from invoices.
+
+### Temporary reviewer capacity
+
+Production uses ordinary limits by default. A time-boxed review can triple eligible request limits with `REVIEW_UNTIL` (UTC timestamp), `REVIEW_IDS` (comma-separated learner IDs), `REVIEW_DAILY_PAISE` and `REVIEW_RESERVE_PAISE` (positive integers). Configure the reservation conservatively for the most expensive allowed request. It caps reserved capacity and does not enforce an upstream billing limit. Configure provider spending controls separately. Optional guest tickets require a separate `REVIEW_TICKET_SECRET` and a signed, short-lived, secure `__Host-pc-review` cookie. A ticket grants no workspace privileges. Keep `TEST_HIGH_QUOTAS` disabled on public deployments.
+
+### Repeatable release checks
+
+Use the pinned Node version, install both lockfiles and build the frontend. The local preview uses an in-memory database and synthetic identities. It never needs production account credentials. The viewport suite checks 16 routes across 12 sizes, including 1366×620 and 1280×620. Studio, live interview and admin workspaces use bounded panes. Reading and setup pages can grow vertically. Pick System, Light or Dark in the header.
+
+```sh
+node --experimental-strip-types --test worker/*.test.mjs frontend/AskStream.test.mjs tests/config.test.mjs
+python evals/run_all_offline.py
+node tests/coach_preview.mjs
+# In another terminal with Playwright and Chromium installed
+python tests/coach_viewports.py
+python tests/tutor_retry_browser.py http://127.0.0.1:5277
+```
+
+The opt-in `node --env-file=.env tests/coach_live.mjs --live` exercises real paid Sarvam calls with synthetic interview answers, a one-page PDF, a timestamped transcript and speech synthesis/transcription. Run the viewport suite first to generate the PDF. Keep local session files and screenshots out of source control.
+
+
 ## 60-Second Judge Walkthrough (No Login, No Microphone)
 
 1. **Try the Home Screen:** Open [sarvam-panelcoach.pages.dev](https://sarvam-panelcoach.pages.dev). Switch the top-center language selector (`EN`) to **தமிழ்**, **हिन्दी**, **ଓଡ଼ିଆ**, or any of **11 languages** — the full UI updates instantly.
@@ -61,7 +104,7 @@ flowchart LR
 
 ## One App, Eleven Languages (Real Live Screenshots)
 
-All **11 locales × 134 UI keys = 100.0% key completeness** ([`evals/results/grounding_and_injection.json`](evals/results/grounding_and_injection.json)). Voice tutors understand all 11 spoken languages and stay sticky on your language (including Tanglish/Hinglish and tech terms) until you switch.
+All **11 locales × 135 UI keys = 100.0% key completeness** ([`evals/results/grounding_and_injection.json`](evals/results/grounding_and_injection.json)). Voice tutors understand all 11 spoken languages and stay sticky on your language (including Tanglish/Hinglish and tech terms) until you switch.
 
 <table>
 <tr>
@@ -105,7 +148,7 @@ Full tables, failure disclosures & live logs: **[`docs/RESULTS.md`](docs/RESULTS
 | **Zero-network offline verifier** (sockets & DNS blocked via `sys.addaudithook`) | **`16 / 16` pass (`9.5 ms`)** | [`checks/verify_offline.py`](checks/verify_offline.py) |
 | **Prompt-injection & spoof guardrails** (adversarial + benign tech cases) | **`12 / 12` pass** | [`evals/results/grounding_and_injection.json`](evals/results/grounding_and_injection.json) |
 | **Multilingual sticky switching** (11 languages + Hinglish/Tanglish) | **`19 / 20`** *(1 disclosed miss)* | [`evals/results/grounding_and_injection.json`](evals/results/grounding_and_injection.json) |
-| **11-language UI JSON completeness** | **`11 × 134` keys (`100.0%`)** | [`evals/results/grounding_and_injection.json`](evals/results/grounding_and_injection.json) |
+| **11-language UI JSON completeness** | **`11 × 135` keys (`100.0%`)** | [`evals/results/grounding_and_injection.json`](evals/results/grounding_and_injection.json) |
 | **11-lang speech eval (WER → `llm_wer` / Intent / Entity)** | **`83.5% → 38.0%` · `100%` / `93.2%`** | [`evals/results/latest.json`](evals/results/latest.json) |
 | **22-language translation coverage** (`sarvam-translate:v1`) | **`22 / 22` OK** | [`evals/results/latest.json`](evals/results/latest.json) |
 | **Live 39-min Tamil YouTube import** (`xNzuRnFZx9Q` via `Supadata`) | **`HTTP 200`, `5.88 s`, `64` chapters** | [`docs/RESULTS.md`](docs/RESULTS.md) |

@@ -109,7 +109,7 @@
 .voiceSession button {
   margin: 5px 6px 0 0;
 }
-@media (max-width: 800px) {
+@media (max-width: 1023px) {
   .languageWall { grid-template-columns: repeat(3, 1fr); font-size: 26px; gap: 22px 0; }
   .entry main {
     grid-template-columns: minmax(0, 1fr);
@@ -138,7 +138,7 @@
     padding: 8px;
   }
 }
-@media (min-width: 821px) and (max-height: 700px) {
+@media (min-width: 1024px) and (max-height: 700px) {
   .dark.lab textarea {
     height: clamp(56px, calc(55svh - 235px), 120px);
   }
@@ -170,7 +170,7 @@
   font-size: 13px;
 }
 
-@media (max-width: 510px) {
+@media (max-width: 639px) {
   .journey header:has(.googleLogin) {
     flex-wrap: wrap;
     height: auto;
@@ -250,7 +250,7 @@
   padding: 5px 11px;
 }
 
-@media (min-width: 821px) and (max-height: 760px) {
+@media (min-width: 1024px) and (max-height: 760px) {
   .publicEntry header { padding-block: 10px; }
   .publicEntry main {
     min-height: calc(100dvh - 64px);
@@ -275,12 +275,12 @@
   .publicEntry .entryCard .guestBtn { min-height: 40px; font-size: 13.5px; }
 }
 
-@media (min-width: 821px) and (min-height: 761px) and (max-height: 860px) {
+@media (min-width: 1024px) and (min-height: 761px) and (max-height: 860px) {
   .publicEntry main { padding-block: 24px; }
   .publicEntry section.entryCard { padding: 28px 30px; gap: 14px; }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 1023px) {
   .entry.publicEntry section.entryCard { order: 0; }
   .publicEntry main { padding-top: 14px; }
   .publicEntry .introActions { margin-top: 18px; }
