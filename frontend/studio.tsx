@@ -106,7 +106,7 @@ export default function Studio() {
   const { lang: uiLang, setLang: setUiLang, t } = useI18n();
   const [plan, start] = useState(
     () =>
-      (location.search.includes("lesson") &&
+      ((location.search.includes("lesson") || location.search.includes("source")) &&
         JSON.parse(sessionStorage.getItem("pc.lesson") || "null")) || {
         skill: "",
         day: -1,
@@ -179,12 +179,34 @@ export default function Studio() {
       if (local) {
         setActiveSource(local);
         setSourceOpen(true);
+        start((prev: any) =>
+          prev?.skill
+            ? prev
+            : {
+                ...prev,
+                skill: local.title,
+                goal: `Explain key ideas from ${local.title} using exact citations (${local.kind === "video" ? "timestamps" : "pages"}).`,
+                sourceId: local.id,
+                sourceKind: local.kind,
+              },
+        );
       } else {
         api("sources/" + encodeURIComponent(srcId), undefined, "")
           .then((row: SourcePacket) => {
             if (row?.chunks?.length) {
               setActiveSource(row);
               setSourceOpen(true);
+              start((prev: any) =>
+                prev?.skill
+                  ? prev
+                  : {
+                      ...prev,
+                      skill: row.title,
+                      goal: `Explain key ideas from ${row.title} using exact citations (${row.kind === "video" ? "timestamps" : "pages"}).`,
+                      sourceId: row.id,
+                      sourceKind: row.kind,
+                    },
+              );
             }
           })
           .catch(() => {});
