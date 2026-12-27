@@ -220,8 +220,203 @@
   display: grid;
   gap: 8px;
 }
+.sourceDropZone.dragging {
+  border-color: #2dd4bf;
+  background: rgba(20, 74, 68, 0.28);
+}
+.docPreviewThumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #355269;
+}
+.sampleChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(16, 40, 48, 0.55);
+  border: 1px solid rgba(76, 225, 189, 0.22);
+}
+.sampleChipLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #7eead0;
+  font-weight: 600;
+}
+.sampleChipBtn {
+  min-height: 0 !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  background: #132c36 !important;
+  border: 1px solid #2e606b !important;
+  color: #d6f7ef !important;
+}
+.sampleChipBtn:hover {
+  border-color: #4ce1bd !important;
+}
+.ytLivePreview {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: #0d1823;
+  border: 1px solid #2b475d;
+}
+.ytLivePreview img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.ytLivePreview b {
+  display: block;
+  font-size: 13.5px;
+  margin-top: 4px;
+  color: #f1f5f9;
+}
+.ytLivePreview small {
+  color: #94a3b8;
+  font-size: 12px;
+}
+.ytTypeBadge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+.ingestTimeline {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(20, 74, 68, 0.25);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+}
+.ingestStatusLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #99f6e4;
+  font-weight: 600;
+}
+.ingestSteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ingestStep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8aa2b5;
+  font-size: 11.5px;
+}
+.ingestStep span {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid #355061;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  flex-shrink: 0;
+}
+.ingestStep.active { color: #5eead4; font-weight: 600; }
+.ingestStep.active span { border-color: #5eead4; }
+.ingestStep.done { color: #34d399; }
+.recoveryCard {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  font-size: 13px;
+}
+.recoveryCard p { margin: 0; }
+.recoveryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.recoveryActions button {
+  min-height: 0;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.recoveryActions small { color: #cbd5e1; }
+.spin {
+  animation: pcSpin 1s linear infinite;
+}
+@keyframes pcSpin {
+  to { transform: rotate(360deg); }
+}
+.citePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  margin: 0 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  background: rgba(20, 74, 68, 0.55);
+  color: #7ef7dc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 0;
+}
+.citePill.verified {
+  border-color: #34d399;
+}
+.studioChunkSearch {
+  width: 100%;
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+  min-height: 0 !important;
+}
+.studioSourcePersistent {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0e1d2b;
+  border: 1px solid #2b4459;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.studioSourcePersistent .chunkRow {
+  cursor: pointer;
+}
+.studioSourcePersistent .chunkRow:hover {
+  border-color: #4ce1bd;
+}
 @media (max-width: 720px) {
   .sourceMetaRow {
+    grid-template-columns: 1fr;
+  }
+  .ingestSteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ytLivePreview {
     grid-template-columns: 1fr;
   }
 }

@@ -1,0 +1,166 @@
+{
+  "multilingual_switch_passed": 20,
+  "multilingual_switch_total": 20,
+  "code_mapping_passed": 2,
+  "code_mapping_total": 2,
+  "video_ingest_passed": 6,
+  "video_ingest_total": 6,
+  "lang_cases": [
+    {
+      "case": "Hindi Devanagari",
+      "expected": "hi-IN",
+      "got": "hi-IN",
+      "pass": true
+    },
+    {
+      "case": "Tamil script",
+      "expected": "ta-IN",
+      "got": "ta-IN",
+      "pass": true
+    },
+    {
+      "case": "Telugu script",
+      "expected": "te-IN",
+      "got": "te-IN",
+      "pass": true
+    },
+    {
+      "case": "Kannada script",
+      "expected": "kn-IN",
+      "got": "kn-IN",
+      "pass": true
+    },
+    {
+      "case": "Malayalam script",
+      "expected": "ml-IN",
+      "got": "ml-IN",
+      "pass": true
+    },
+    {
+      "case": "Bengali script",
+      "expected": "bn-IN",
+      "got": "bn-IN",
+      "pass": true
+    },
+    {
+      "case": "Gujarati script",
+      "expected": "gu-IN",
+      "got": "gu-IN",
+      "pass": true
+    },
+    {
+      "case": "Punjabi script",
+      "expected": "pa-IN",
+      "got": "pa-IN",
+      "pass": true
+    },
+    {
+      "case": "Odia script",
+      "expected": "od-IN",
+      "got": "od-IN",
+      "pass": true
+    },
+    {
+      "case": "Marathi tokens",
+      "expected": "mr-IN",
+      "got": "mr-IN",
+      "pass": true
+    },
+    {
+      "case": "Marathi ळ marker",
+      "expected": "mr-IN",
+      "got": "mr-IN",
+      "pass": true
+    },
+    {
+      "case": "Odia or-IN event",
+      "expected": "od-IN",
+      "got": "od-IN",
+      "pass": true
+    },
+    {
+      "case": "Hinglish sticky",
+      "expected": "hi-IN",
+      "got": "hi-IN",
+      "pass": true
+    },
+    {
+      "case": "Tanglish sticky",
+      "expected": "ta-IN",
+      "got": "ta-IN",
+      "pass": true
+    },
+    {
+      "case": "Tech jargon sticky",
+      "expected": "ta-IN",
+      "got": "ta-IN",
+      "pass": true
+    },
+    {
+      "case": "Short ack sticky",
+      "expected": "ml-IN",
+      "got": "ml-IN",
+      "pass": true
+    },
+    {
+      "case": "Switch to Tamil cmd",
+      "expected": "ta-IN",
+      "got": "ta-IN",
+      "pass": true
+    },
+    {
+      "case": "Switch to Hindi cmd",
+      "expected": "hi-IN",
+      "got": "hi-IN",
+      "pass": true
+    },
+    {
+      "case": "Switch to English cmd",
+      "expected": "en-IN",
+      "got": "en-IN",
+      "pass": true
+    },
+    {
+      "case": "Clear English switch",
+      "expected": "en-IN",
+      "got": "en-IN",
+      "pass": true
+    }
+  ],
+  "code_checks": [
+    {
+      "case": "od-IN -> STT",
+      "pass": true
+    },
+    {
+      "case": "or-IN -> TTS",
+      "pass": true
+    }
+  ],
+  "video_checks": [
+    {
+      "case": "watch URL",
+      "pass": true
+    },
+    {
+      "case": "youtu.be short",
+      "pass": true
+    },
+    {
+      "case": "playlist rejected",
+      "pass": true
+    },
+    {
+      "case": "host SSRF rejected",
+      "pass": true
+    },
+    {
+      "case": "timestamp > 1h",
+      "pass": true
+    },
+    {
+      "case": "bracket strip & dedup",
+      "pass": true
+    }
+  ]
+}

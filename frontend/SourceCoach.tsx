@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   FileText,
+  Loader2,
   Mic,
   PlaySquare,
+  Sparkles,
   Square,
   Upload,
 } from "lucide-react";
@@ -13,12 +16,21 @@ import { useI18n } from "./i18n/I18nProvider";
 import { LanguagePicker } from "./i18n/LanguagePicker";
 import { voices } from "../worker/catalog.js";
 import { studyLanguages } from "../worker/languages.js";
+import { extractYouTubeId } from "../worker/sourceChunks.js";
 import { languageLabel } from "./languageLabels";
 import { saveGuestSource, type SourcePacket } from "./sourceStore";
 import { isSilentAudio } from "./sourceCommands";
+import { SAMPLE_DOC_SOURCES, SAMPLE_VIDEO_SOURCES } from "./sampleSources";
 import "./source-coach.css";
 
 const LANG_KEYS = Object.keys(voices);
+
+function detectUrlBadge(raw: string): string {
+  if (/playlist\?.*list=/i.test(raw)) return "Playlist (paste 1 video)";
+  if (/\/shorts\//i.test(raw)) return "YouTube Short";
+  if (/\/live\//i.test(raw)) return "Live stream";
+  return "Public video";
+}
 
 export function SourceCoach({ mode }: { mode: "document" | "video" }) {
   const { lang: uiLang, setLang: setUiLang, t } = useI18n();
@@ -31,10 +43,15 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
   const [url, setUrl] = useState("");
   const [consent, setConsent] = useState(true);
   const [busy, setBusy] = useState("");
+  const [step, setStep] = useState(0);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
   const [packet, setPacket] = useState<SourcePacket | null>(null);
   const [reused, setReused] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [filePreview, setFilePreview] = useState<{ name: string; size: string; img?: string } | null>(null);
+  const [ytPreview, setYtPreview] = useState<{ id: string; title: string; author?: string } | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
@@ -46,16 +63,48 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       .then((me) => setSignedIn(Boolean(me)))
       .catch(() => setSignedIn(false));
     return () => {
-      recorderRef.current?.stream.getTracks().forEach((t) => t.stop());
+      recorderRef.current?.stream.getTracks().forEach((tr) => tr.stop());
     };
   }, []);
 
+  // Instant YouTube oEmbed thumbnail preview as soon as a valid URL is pasted
+  useEffect(() => {
+    if (isDoc) return;
+    const vid = extractYouTubeId(url);
+    if (!vid) {
+      setYtPreview(null);
+      return;
+    }
+    let cancelled = false;
+    setYtPreview({ id: vid, title: "Fetching lecture preview…" });
+    fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (!cancelled) {
+          setYtPreview({
+            id: vid,
+            title: info?.title || `YouTube lecture (${vid})`,
+            author: info?.author_name,
+          });
+          if (info?.title && !title.trim()) setTitle(String(info.title).slice(0, 100));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setYtPreview({ id: vid, title: `YouTube lecture (${vid})` });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url, isDoc]);
+
   function finishPacket(p: SourcePacket & { reused?: boolean }) {
+    setStep(4);
     setReused(Boolean(p.reused));
     setPacket(p);
     if (!signedIn) saveGuestSource(p);
     setBusy("");
     setError("");
+    setErrorCode("");
   }
 
   function startCoaching(p: SourcePacket) {
@@ -73,6 +122,10 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
     location.assign("/learn?source=" + encodeURIComponent(p.id));
   }
 
+  function loadSample(s: SourcePacket) {
+    finishPacket({ ...s, lang });
+  }
+
   async function handleDocUpload(file: File | null) {
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
@@ -83,18 +136,31 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       setError("Please confirm document processing consent first.");
       return;
     }
-    setBusy("Reading pages with Sarvam Document AI…");
+    const isImg = file.type.startsWith("image/");
+    setFilePreview({
+      name: file.name,
+      size: `${(file.size / 1024).toFixed(0)} KB`,
+      img: isImg ? URL.createObjectURL(file) : undefined,
+    });
+    setStep(1);
+    setBusy("Checking file & deduplication hash…");
     setError("");
+    setErrorCode("");
     try {
       const fd = new FormData();
       fd.set("file", file);
       fd.set("lang", lang);
       if (title.trim()) fd.set("title", title.trim());
+      setTimeout(() => setStep((s) => (s === 1 ? 2 : s)), 350);
+      setBusy("Reading pages with Sarvam Document AI…");
       const res = await api("sources/document", fd);
+      setStep(3);
       finishPacket(res);
     } catch (e: any) {
       setBusy("");
+      setStep(0);
       setError(e.message || "Could not process document. Try pasting notes instead.");
+      setErrorCode("DOC_FAILED");
     }
   }
 
@@ -103,8 +169,10 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       setError("Enter at least a short paragraph of notes (20+ characters).");
       return;
     }
-    setBusy("Indexing study notes…");
+    setStep(2);
+    setBusy("Indexing study notes & building Int8 vectors…");
     setError("");
+    setErrorCode("");
     try {
       const res = await api("sources/note", {
         title: title.trim() || (dictated ? "Voice Note" : "Study Notes"),
@@ -115,6 +183,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       finishPacket(res);
     } catch (e: any) {
       setBusy("");
+      setStep(0);
       setError(e.message || "Could not save note.");
     }
   }
@@ -124,27 +193,39 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       setError("Paste a public YouTube link.");
       return;
     }
+    setStep(1);
     setBusy("Fetching captions (with Gemini Lite audio fallback)…");
     setError("");
+    setErrorCode("");
     try {
+      setTimeout(() => setStep((s) => (s === 1 ? 2 : s)), 450);
       const res = await fetch("/api/sources/video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url.trim(), lang }),
       });
-      const data = await res.json().catch(() => null);
+      const raw = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = raw ? { reason: raw } : null;
+      }
       if (!res.ok) {
         setBusy("");
+        setStep(0);
         if (data?.title && !title) setTitle(data.title);
+        setErrorCode(data?.code || (res.status === 429 ? "RATE_LIMITED" : "VIDEO_NEEDS_TRANSCRIPT"));
         setError(data?.reason || "Could not load this YouTube video. Paste its transcript or upload an .srt file.");
-        if (data?.code === "VIDEO_NEEDS_TRANSCRIPT") setTab("transcript");
         return;
       }
+      setStep(3);
       finishPacket(data);
     } catch {
       setBusy("");
+      setStep(0);
+      setErrorCode("NETWORK");
       setError("Network error loading video. Paste its transcript or .srt file to continue.");
-      setTab("transcript");
     }
   }
 
@@ -153,11 +234,13 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       setError("Paste a transcript or upload an .srt/.vtt file (20+ characters).");
       return;
     }
-    setBusy("Building timestamped chapters…");
+    setStep(2);
+    setBusy("Building timestamped chapters & Int8 search index…");
     setError("");
+    setErrorCode("");
     try {
       const res = await api("sources/transcript", {
-        title: title.trim() || "Lecture Transcript",
+        title: title.trim() || ytPreview?.title || "Lecture Transcript",
         url: url.trim(),
         text: text.trim(),
         lang,
@@ -166,6 +249,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       finishPacket(res);
     } catch (e: any) {
       setBusy("");
+      setStep(0);
       setError(e.message || "Could not parse transcript.");
     }
   }
@@ -180,6 +264,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
     setText(content.slice(0, 40000));
     if (!title.trim()) setTitle(file.name.replace(/\.(srt|vtt|txt)$/i, ""));
     setError("");
+    setErrorCode("");
   }
 
   async function handleAudioFile(file: File | null) {
@@ -188,8 +273,10 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       setError("Audio clip must be under 1.8 MB (~90s). Trim it or paste a transcript.");
       return;
     }
+    setStep(2);
     setBusy("Transcribing audio with Saaras v4…");
     setError("");
+    setErrorCode("");
     try {
       const fd = new FormData();
       fd.set("file", file);
@@ -199,8 +286,10 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       if (!title.trim()) setTitle(file.name.replace(/\.[^.]+$/, ""));
       setTab("transcript");
       setBusy("");
+      setStep(0);
     } catch (e: any) {
       setBusy("");
+      setStep(0);
       setError(e.message || "Could not transcribe audio.");
     }
   }
@@ -215,11 +304,11 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
       const rec = new MediaRecorder(stream);
       const chunks: BlobPart[] = [];
       recorderRef.current = rec;
-      rec.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) chunks.push(e.data);
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
       };
       rec.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream.getTracks().forEach((tr) => tr.stop());
         setRecording(false);
         const type = chunks[0] instanceof Blob ? chunks[0].type || "audio/webm" : "audio/webm";
         const blob = new Blob(chunks, { type });
@@ -252,6 +341,11 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
     }
   }
 
+  const timelineSteps = isDoc
+    ? ["Check file & hash", "Document AI OCR", "Chunk by page", "Int8 hybrid index"]
+    : ["Validate URL", "Captions / Gemini audio", "Chunk MM:SS", "Int8 hybrid index"];
+  const samples = isDoc ? SAMPLE_DOC_SOURCES : SAMPLE_VIDEO_SOURCES;
+
   return (
     <div className="dark sourceCoachShell">
       <header>
@@ -275,28 +369,37 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
 
           {!packet ? (
             <>
+              <div className="sampleChipsRow" aria-label="Try an instant sample">
+                <span className="sampleChipLabel"><Sparkles size={13} /> Try instant sample:</span>
+                {samples.map((s) => (
+                  <button key={s.id} type="button" className="sampleChipBtn" onClick={() => loadSample(s)}>
+                    {s.title}
+                  </button>
+                ))}
+              </div>
+
               <div className="sourceTabs" role="tablist">
                 {isDoc ? (
                   <>
-                    <button type="button" role="tab" aria-selected={tab === "upload"} onClick={() => { setTab("upload"); setError(""); }}>
+                    <button type="button" role="tab" aria-selected={tab === "upload"} onClick={() => { setTab("upload"); setError(""); setErrorCode(""); }}>
                       {t("source.tabUpload")}
                     </button>
-                    <button type="button" role="tab" aria-selected={tab === "paste"} onClick={() => { setTab("paste"); setError(""); }}>
+                    <button type="button" role="tab" aria-selected={tab === "paste"} onClick={() => { setTab("paste"); setError(""); setErrorCode(""); }}>
                       {t("source.tabPaste")}
                     </button>
-                    <button type="button" role="tab" aria-selected={tab === "dictate"} onClick={() => { setTab("dictate"); setError(""); }}>
+                    <button type="button" role="tab" aria-selected={tab === "dictate"} onClick={() => { setTab("dictate"); setError(""); setErrorCode(""); }}>
                       {t("source.tabSpeak")}
                     </button>
                   </>
                 ) : (
                   <>
-                    <button type="button" role="tab" aria-selected={tab === "youtube"} onClick={() => { setTab("youtube"); setError(""); }}>
+                    <button type="button" role="tab" aria-selected={tab === "youtube"} onClick={() => { setTab("youtube"); setError(""); setErrorCode(""); }}>
                       {t("source.tabYouTube")}
                     </button>
-                    <button type="button" role="tab" aria-selected={tab === "transcript"} onClick={() => { setTab("transcript"); setError(""); }}>
+                    <button type="button" role="tab" aria-selected={tab === "transcript"} onClick={() => { setTab("transcript"); setError(""); setErrorCode(""); }}>
                       {t("source.tabTranscript")}
                     </button>
-                    <button type="button" role="tab" aria-selected={tab === "audio"} onClick={() => { setTab("audio"); setError(""); }}>
+                    <button type="button" role="tab" aria-selected={tab === "audio"} onClick={() => { setTab("audio"); setError(""); setErrorCode(""); }}>
                       {t("source.tabAudio")}
                     </button>
                   </>
@@ -326,9 +429,23 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
               </div>
 
               {isDoc && tab === "upload" && (
-                <div className="sourceDropZone">
-                  <Upload size={26} />
-                  <b>Drop PDF, PNG, or JPG (max 12 pages · 8 MB)</b>
+                <div
+                  className={"sourceDropZone" + (dragging ? " dragging" : "")}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    const file = e.dataTransfer.files?.[0] || null;
+                    handleDocUpload(file);
+                  }}
+                >
+                  {filePreview?.img ? (
+                    <img src={filePreview.img} alt={filePreview.name} className="docPreviewThumb" />
+                  ) : (
+                    <Upload size={26} />
+                  )}
+                  <b>{filePreview ? `${filePreview.name} · ${filePreview.size}` : "Drop PDF, PNG, or JPG (max 12 pages · 8 MB)"}</b>
                   <p>Extracted text is indexed by page (<code>p.1</code>, <code>p.2</code>, …) with cross-lingual search. Raw file is not stored.</p>
                   <label className="button primary" style={{ cursor: "pointer" }}>
                     Choose file
@@ -388,8 +505,18 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                       onChange={(e) => setUrl(e.target.value)}
                     />
                   </label>
+                  {ytPreview && (
+                    <div className="ytLivePreview">
+                      <img src={`https://i.ytimg.com/vi/${ytPreview.id}/hqdefault.jpg`} alt={ytPreview.title} />
+                      <div>
+                        <span className="ytTypeBadge">{detectUrlBadge(url)}</span>
+                        <b>{ytPreview.title}</b>
+                        {ytPreview.author && <small>{ytPreview.author}</small>}
+                      </div>
+                    </div>
+                  )}
                   <p className="sourceHint">
-                    Uses public captions first, then Gemini Lite audio transcription (up to 60 min) if captions are unavailable.
+                    Multi-tier pipeline: <code>youtube-transcript-api</code> → YouTube captions → Gemini Lite audio (up to 2 hr, 2-pass retry). Agents reply in any of 11 spoken languages.
                   </p>
                   <button type="button" className="primary" disabled={!!busy || !url.trim()} onClick={handleLoadYouTube}>
                     Load &amp; Index Lecture <ArrowRight size={15} />
@@ -419,7 +546,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                   <textarea
                     rows={7}
                     maxLength={40000}
-                    placeholder="Paste lecture transcript or SRT/VTT captions…"
+                    placeholder="Paste lecture transcript or SRT/VTT captions (supports rolling auto-captions & BOM)…"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                   />
@@ -447,8 +574,39 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                 </div>
               )}
 
-              {busy && <p className="sourceStatus" role="status">{busy}</p>}
-              {error && <p className="sourceError" role="alert">{error}</p>}
+              {busy && (
+                <div className="ingestTimeline" role="status" aria-live="polite">
+                  <div className="ingestStatusLine">
+                    <Loader2 size={15} className="spin" /> {busy}
+                  </div>
+                  <div className="ingestSteps">
+                    {timelineSteps.map((label, i) => {
+                      const idx = i + 1;
+                      const done = step > idx;
+                      const active = step === idx;
+                      return (
+                        <div key={label} className={"ingestStep" + (done ? " done" : active ? " active" : "")}>
+                          {done ? <CheckCircle2 size={14} /> : <span>{idx}</span>}
+                          <small>{label}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <div className="recoveryCard" role="alert">
+                  <p>{error}</p>
+                  {!isDoc && errorCode && (
+                    <div className="recoveryActions">
+                      <button type="button" onClick={() => setTab("transcript")}>Paste / Upload SRT</button>
+                      <button type="button" onClick={() => setTab("audio")}>Upload Audio Clip</button>
+                      <small>On YouTube: click “⋯” → Show transcript → Copy</small>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <div className="sourceReady">
@@ -456,6 +614,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                 <b>{packet.title}</b>
                 <span>
                   {packet.chunks.length} passages · {packet.meta?.ingestMethod || packet.kind}
+                  {packet.meta?.truncated ? " · First 64 chapters indexed" : ""}
                   {reused ? " · Reused existing index (₹0)" : ""}
                 </span>
               </div>
@@ -470,7 +629,7 @@ export function SourceCoach({ mode }: { mode: "document" | "video" }) {
                 </div>
               )}
               <div className="sourceChunkPreview">
-                {packet.chunks.slice(0, 6).map((c) => (
+                {packet.chunks.slice(0, 8).map((c) => (
                   <div className="chunkRow" key={c.ref + c.text.slice(0, 12)}>
                     <span className="chunkRef">{c.ref}</span>
                     <p>{c.text.slice(0, 220)}{c.text.length > 220 ? "…" : ""}</p>

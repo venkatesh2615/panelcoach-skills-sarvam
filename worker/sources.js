@@ -260,6 +260,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     }
     check(chunks.length > 0, "No passages available", 400);
     const qVec = vectorsB64 ? await embedQuery(e.SARVAM_API_KEY, query) : null;
+    await bump("studio:source_retrieve");
     return json({ hits: hybridRetrieve(chunks, vectorsB64, qVec, query, 4) });
   }
 
@@ -300,8 +301,26 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     }
 
     let pages;
+    let docPages = 0;
     try {
-      pages = await parsePages(e.SARVAM_API_KEY, file, () => {}, lang);
+      pages = await parsePages(
+        e.SARVAM_API_KEY,
+        file,
+        (u) => {
+          docPages = Number(u?.pages || 0);
+        },
+        lang,
+      );
+      await bump("studio:doc_ai");
+      if (docPages > 0) {
+        await sql(
+          "INSERT INTO limits VALUES(?,?,?) ON CONFLICT(ip,day) DO UPDATE SET count=count+?",
+          "studio:doc_pages",
+          day,
+          docPages,
+          docPages,
+        ).first().catch(() => {});
+      }
     } catch (err) {
       const msg = String(err?.message || "");
       throw new Response(
@@ -342,6 +361,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     const chunks = chunkText(text, "p.", 900);
     const sha256 = await sha256Hex("note|" + title + "|" + text);
     const vectorsB64 = await embedChunks(e.SARVAM_API_KEY, chunks);
+    if (vectorsB64) await bump("studio:embed_chunks");
+    await bump("studio:source_note");
     const nowIso = new Date().toISOString();
     const packet = {
       id: crypto.randomUUID(),
@@ -387,10 +408,20 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/video" && req.method === "POST") {
     const limitKey = owner ? `yt-src:${owner}` : `yt-src-ip:${ipHash}`;
-    check((await bump(limitKey)).count <= (owner ? 10 : 3), "Daily YouTube import limit reached. Paste transcript or SRT instead.", 429);
+    if ((await bump(limitKey)).count > (owner ? 50 : 15)) {
+      return json({
+        code: "RATE_LIMITED",
+        reason: "Daily YouTube import limit reached on this browser/IP. Paste the transcript or upload an .srt/.vtt file to continue right away.",
+      }, 429);
+    }
     const b = await safeJson(req, check);
     const videoId = extractYouTubeId(b.url || "");
-    check(videoId, "Paste a valid YouTube link (youtube.com/watch?v=... or youtu.be/...).", 400);
+    if (!videoId) {
+      return json({
+        code: "INVALID_URL",
+        reason: "Paste a valid public YouTube link (youtube.com/watch?v=... or youtu.be/...).",
+      }, 400);
+    }
     const lang = Object.hasOwn(voices, b.lang) ? b.lang : "en-IN";
 
     const backend = String(e.HF_PYTHON_BACKEND_URL || "").replace(/\/+$/, "");
@@ -442,6 +473,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     const title = String(ingest.title || `YouTube ${videoId}`).slice(0, 100);
     const sha256 = await sha256Hex("yt|" + videoId + "|" + (ingest.method || ""));
     const vectorsB64 = await embedChunks(e.SARVAM_API_KEY, chunks);
+    if (vectorsB64) await bump("studio:embed_chunks");
+    await bump(String(ingest.method || "").includes("Gemini") ? "studio:yt_gemini" : "studio:yt_captions");
     const nowIso = new Date().toISOString();
     const packet = {
       id: crypto.randomUUID(),
@@ -453,6 +486,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
         videoId,
         durationSec: ingest.durationSec || undefined,
         ingestMethod: ingest.method || "YouTube captions",
+        truncated: Boolean(ingest.truncated) || undefined,
       },
       chunks,
       createdAt: nowIso,

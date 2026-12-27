@@ -56,7 +56,7 @@ export async function parsePages(key, file, onUsage = () => {}, language = "en-I
   for (let i = 0; i < 16; i++) {
     await sleep(5000);
     const { status, usage } = await sarvam(key, base + job_id + "/status");
-    if (status === "completed") {
+    if (status === "completed" || status === "partially_completed") {
       const result = await sarvam(key, base + job_id + "/results");
       const pages = [];
       const rawPages = Array.isArray(result?.pages)
@@ -83,10 +83,10 @@ export async function parsePages(key, file, onUsage = () => {}, language = "en-I
         if (!blocks.length) throw Error("No text detected");
         pages.push({ page: 1, text: blocks.join("\n") });
       }
-      onUsage({ request_id: job_id, pages: usage?.pages_processed ?? pages.length });
+      onUsage({ request_id: job_id, pages: usage?.pages_processed ?? pages.length, partial: status === "partially_completed" });
       return pages;
     }
-    if (["failed", "rejected", "partially_completed"].includes(status)) break;
+    if (["failed", "rejected"].includes(status)) break;
   }
   throw Error("Document processing failed or timed out");
 }

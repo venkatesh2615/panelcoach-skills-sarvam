@@ -132,11 +132,13 @@ async def run_tutor(ctx):
         )
 
         lang_lock = asyncio.Lock()
+        lang_seq = 0
+        pending_lang_task: asyncio.Task | None = None
 
-        async def apply_language(next_lang: str):
+        async def apply_language(next_lang: str, seq: int):
             nonlocal active_lang, active_voice
             async with lang_lock:
-                if next_lang == active_lang:
+                if seq < lang_seq or next_lang == active_lang:
                     return
                 prev_lang = active_lang
                 active_lang = next_lang
@@ -202,6 +204,7 @@ async def run_tutor(ctx):
 
         @session.on("user_input_transcribed")
         def recognized(event):
+            nonlocal lang_seq, pending_lang_task
             if event.is_final:
                 guarded = inspect_user_input(event.transcript)
                 if guarded["flags"]:
@@ -211,7 +214,8 @@ async def run_tutor(ctx):
                 event_lang = getattr(event, "language", None) or getattr(event, "language_code", None)
                 next_lang = detect_spoken_language(guarded["text"], event_lang, active_lang)
                 if next_lang != active_lang:
-                    asyncio.create_task(apply_language(next_lang))
+                    lang_seq += 1
+                    pending_lang_task = asyncio.create_task(apply_language(next_lang, lang_seq))
 
         @session.on("conversation_item_added")
         def transcript(event):

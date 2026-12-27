@@ -299,9 +299,12 @@ async function handle(req, e, ctx) {
         ? {
             kind: ["document", "video", "interview"].includes(b.source.kind) ? b.source.kind : "document",
             title: String(b.source.title || "").slice(0, 120),
-            videoId: typeof b.source.videoId === "string" ? b.source.videoId.slice(0, 20) : undefined,
-            chunks: b.source.chunks.slice(0, 12).map((ch) => ({
+            videoId: typeof (b.source.meta?.videoId || b.source.videoId) === "string"
+              ? String(b.source.meta?.videoId || b.source.videoId).slice(0, 20)
+              : undefined,
+            chunks: b.source.chunks.slice(0, 24).map((ch) => ({
               ref: String(ch?.ref || "").slice(0, 24),
+              ...(typeof ch?.startSec === "number" ? { startSec: ch.startSec } : {}),
               text: String(ch?.text || "").slice(0, 900),
             })),
           }

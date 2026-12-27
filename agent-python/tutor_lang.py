@@ -1,8 +1,11 @@
-"""Sticky auto-language detection for the live Sarvam voice tutor.
+"""Sticky auto-language detection for live Sarvam voice agents (panel & tutor).
 
-Matches worker/catalog.js (11 spoken voice languages) and keeps the active
-language sticky across short acknowledgements and mixed technical terms until
-the learner clearly speaks a different language.
+Supports all 11 spoken voice languages in worker/catalog.js:
+- Always listens in auto/multilingual mode.
+- Replies in the SAME language the user speaks, even if the UI default differs.
+- Stays sticky on short acknowledgements, technical jargon, and code-mixed
+  Hinglish/Tanglish speech instead of snapping back to English prematurely.
+- Separates STT codes (Odia = or-IN) from TTS/Translate codes (Odia = od-IN).
 """
 import re
 
@@ -20,18 +23,18 @@ LANGUAGE_NAMES: dict[str, str] = {
     "od-IN": "Odia",
 }
 
-DEFAULT_VOICES: dict[str, str] = {
-    "en-IN": "simran_en_customer",
-    "hi-IN": "amit_hi_conversational",
-    "ta-IN": "gokul_ta_narration",
-    "te-IN": "dev_en_conversational",
-    "kn-IN": "dev_en_conversational",
-    "ml-IN": "dev_en_conversational",
-    "mr-IN": "dev_en_conversational",
-    "bn-IN": "dev_en_conversational",
-    "gu-IN": "dev_en_conversational",
-    "pa-IN": "dev_en_conversational",
-    "od-IN": "dev_en_conversational",
+DEFAULT_VOICES: dict[str, tuple[str, str]] = {
+    "en-IN": ("simran_en_customer", "dev_en_conversational"),
+    "hi-IN": ("kavya_hi_conversational", "amit_hi_conversational"),
+    "ta-IN": ("gokul_ta_narration", "vijay_ta_narration"),
+    "te-IN": ("simran_en_customer", "dev_en_conversational"),
+    "kn-IN": ("simran_en_customer", "dev_en_conversational"),
+    "ml-IN": ("simran_en_customer", "dev_en_conversational"),
+    "mr-IN": ("simran_en_customer", "dev_en_conversational"),
+    "bn-IN": ("simran_en_customer", "dev_en_conversational"),
+    "gu-IN": ("simran_en_customer", "dev_en_conversational"),
+    "pa-IN": ("simran_en_customer", "dev_en_conversational"),
+    "od-IN": ("simran_en_customer", "dev_en_conversational"),
 }
 
 # Non-Devanagari Indic scripts map unambiguously to one voice code.
@@ -49,6 +52,57 @@ _SCRIPT_RANGES: tuple[tuple[str, int, int], ...] = (
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 _LATIN_WORD_RE = re.compile(r"[A-Za-z]+")
 
+_MR_TOKENS = {"आहे", "आहेत", "नाही", "मध्ये", "आणि", "मला", "तुम्ही", "कसे", "त्यामुळे", "कारण", "पण", "करा", "होईल"}
+_HI_TOKENS = {"है", "हैं", "नहीं", "और", "मैं", "क्या", "कैसे", "लेकिन", "क्योंकि", "करें", "होगा", "मेरा", "आप"}
+
+_TECH_TERMS = {
+    "api", "apis", "sql", "nosql", "postgres", "postgresql", "mysql", "redis", "mongo", "mongodb",
+    "kafka", "docker", "kubernetes", "k8s", "react", "node", "nodejs", "python", "java", "javascript",
+    "typescript", "http", "https", "rest", "grpc", "json", "xml", "yaml", "csv", "pdf", "srt", "vtt",
+    "cache", "caching", "ttl", "index", "indexing", "query", "join", "group", "replica", "replication",
+    "failover", "sharding", "lock", "locking", "mutex", "idempotency", "idempotent", "retry", "retries",
+    "timeout", "latency", "throughput", "rps", "qps", "sla", "slo", "jwt", "oauth", "oidc", "rbac",
+    "aws", "gcp", "azure", "cloud", "cdn", "dns", "tls", "ssl", "tcp", "udp", "ci", "cd", "git", "github",
+    "llm", "rag", "stt", "tts", "ocr", "mcp", "webrtc", "livekit", "worker", "queue", "webhook", "database",
+    "db", "table", "row", "column", "primary", "standby", "backup", "transaction", "commit", "rollback",
+    "server", "client", "service", "microservice", "endpoint", "status", "code", "error", "log", "metrics",
+    "ok", "okay", "yes", "no", "hmm", "uh", "um", "hi", "hello", "thanks", "thank", "please",
+}
+
+_ROMANIZED_INDIC: dict[str, set[str]] = {
+    "hi-IN": {"hai", "hain", "nahi", "kya", "kaise", "aur", "mein", "karna", "karke", "liye", "mera", "apna", "matlab", "kyunki", "batao", "samjhao", "bolna", "bolo", "achha", "theek", "acha"},
+    "ta-IN": {"naan", "illa", "illai", "enna", "eppadi", "idhu", "adhu", "pannalam", "sollunga", "sollu", "pesunga", "puriyala", "purinjuthu", "irukku", "aagum", "varum", "la", "da", "pa"},
+    "te-IN": {"nenu", "ledu", "enti", "ela", "idi", "adi", "cheppandi", "cheppu", "avunu", "kadu", "untundi", "chestamu", "valla"},
+    "kn-IN": {"naanu", "illa", "enu", "hege", "idu", "adu", "heli", "maadi", "aagutte", "ide", "matladi"},
+    "ml-IN": {"njan", "illa", "entha", "engane", "ithu", "athu", "parayu", "parayamo", "cheyyam", "undu", "aakum"},
+    "mr-IN": {"ahe", "nahi", "kase", "ani", "mala", "tumhi", "kara", "hoil", "madhe", "karun", "sanga"},
+    "bn-IN": {"ami", "na", "ki", "kemon", "kivabe", "eta", "ota", "bolun", "korte", "hobe", "ache"},
+    "gu-IN": {"hu", "nathi", "shu", "kevi", "rite", "aa", "te", "kaho", "karvu", "thay", "che"},
+    "pa-IN": {"main", "nahi", "ki", "kivein", "eh", "oh", "dasso", "karna", "hove", "hai", "sada"},
+    "od-IN": {"mu", "nahi", "kana", "kemiti", "eita", "seita", "kuhantu", "kariba", "heba", "achi"},
+}
+
+_EN_FUNCTION_WORDS = {
+    "the", "is", "are", "was", "were", "have", "has", "had", "would", "could", "should",
+    "because", "when", "where", "which", "that", "this", "with", "from", "into", "about",
+    "before", "after", "while", "then", "than", "also", "very", "just", "only", "first",
+    "second", "verify", "check", "using", "store", "send", "return", "prevent", "avoid",
+}
+
+_SWITCH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("en-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in|talk in)\s+english\b|\benglish\s+(?:please|only|mein)\b", re.I)),
+    ("hi-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+hindi\b|\bhindi\s+(?:mein|me|la)\s+(?:bolo|batao|samjhao|pesunga)\b", re.I)),
+    ("ta-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+tamil\b|\btamil\s*[-]?\s*(?:la|il)\s+(?:sollunga|pesunga|sollu)\b", re.I)),
+    ("te-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+telugu\b|\btelugu\s*[-]?\s*(?:lo)\s+(?:cheppandi|matladandi)\b", re.I)),
+    ("kn-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+kannada\b|\bkannada\s*[-]?\s*(?:dalli|alli)\s+(?:heli|matladi)\b", re.I)),
+    ("ml-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+malayalam\b|\bmalayalam\s*[-]?\s*(?:il)\s+(?:parayu|parayamo)\b", re.I)),
+    ("mr-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+marathi\b|\bmarathi\s+(?:madhe|t)\s+(?:sanga|bola)\b", re.I)),
+    ("bn-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+(?:bengali|bangla)\b|\bbangla(?:y|te)\s+bolun\b", re.I)),
+    ("gu-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+gujarati\b|\bgujarati\s+ma\s+kaho\b", re.I)),
+    ("pa-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+punjabi\b|\bpunjabi\s+(?:vich|ch)\s+dasso\b", re.I)),
+    ("od-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+(?:odia|oriya)\b", re.I)),
+)
+
 
 def normalize_lang_code(code: str | None) -> str | None:
     if not code or not isinstance(code, str):
@@ -62,7 +116,35 @@ def normalize_lang_code(code: str | None) -> str | None:
     return None
 
 
-def _script_lang(text: str) -> str | None:
+def to_stt_lang(code: str | None) -> str:
+    """LiveKit Saaras v4 streaming & Dictate v1 expect or-IN for Odia."""
+    norm = normalize_lang_code(code) or "en-IN"
+    return "or-IN" if norm == "od-IN" else norm
+
+
+def to_tts_lang(code: str | None) -> str:
+    """Bulbul v4 Flash TTS & Translate v1 expect od-IN for Odia."""
+    return normalize_lang_code(code) or "en-IN"
+
+
+def _devanagari_lang(text: str, detected_event: str | None, cur: str) -> str:
+    if "ळ" in text:
+        return "mr-IN"
+    words = set(re.findall(r"[\u0900-\u097F]+", text))
+    mr_hits = len(words & _MR_TOKENS)
+    hi_hits = len(words & _HI_TOKENS)
+    if mr_hits > hi_hits:
+        return "mr-IN"
+    if hi_hits > mr_hits:
+        return "hi-IN"
+    if detected_event in ("mr-IN", "hi-IN"):
+        return detected_event
+    if cur == "mr-IN":
+        return "mr-IN"
+    return "hi-IN"
+
+
+def _script_lang(text: str, detected_event: str | None, cur: str) -> str | None:
     counts: dict[str, int] = {}
     for ch in text:
         cp = ord(ch)
@@ -73,7 +155,7 @@ def _script_lang(text: str) -> str | None:
     if counts:
         return max(counts, key=counts.get)
     if _DEVANAGARI_RE.search(text):
-        return "hi-IN"
+        return _devanagari_lang(text, detected_event, cur)
     return None
 
 
@@ -88,31 +170,56 @@ def detect_spoken_language(
     if not clean:
         return cur
 
-    detected_event = normalize_lang_code(event_lang)
-    detected_script = _script_lang(clean)
+    # 1. Explicit voice command overrides everything immediately.
+    for lang_code, pat in _SWITCH_PATTERNS:
+        if pat.search(clean):
+            return lang_code
 
-    # Clear Indic script wins when present (preserving mr-IN if STT identified Marathi).
+    detected_event = normalize_lang_code(event_lang)
+
+    # 2. Clear Indic script wins immediately (with Marathi/Hindi disambiguation).
+    detected_script = _script_lang(clean, detected_event, cur)
     if detected_script:
-        if detected_script == "hi-IN" and detected_event == "mr-IN":
-            return "mr-IN"
         return detected_script
 
-    # Explicit non-English language code from Saaras v4 (e.g. romanized speech).
+    # 3. Explicit non-English language tag from Saaras v4 (e.g., romanized speech).
     if detected_event and detected_event != "en-IN":
         return detected_event
 
-    # Stay sticky on short acknowledgements or isolated technical words (e.g. "ok", "SQL", "Redis").
-    latin_words = _LATIN_WORD_RE.findall(clean)
-    if len(latin_words) >= 3:
-        return "en-IN"
+    # 4. Romanized Indic particle check (prevents snapping Hinglish/Tanglish to English).
+    latin_words = [w.lower() for w in _LATIN_WORD_RE.findall(clean)]
+    non_tech = [w for w in latin_words if w not in _TECH_TERMS]
+    if cur != "en-IN":
+        cur_markers = sum(1 for w in non_tech if w in _ROMANIZED_INDIC.get(cur, set()))
+        if cur_markers >= 1:
+            return cur
+        # Check if user spoke another romanized Indic language.
+        for lang_code, markers in _ROMANIZED_INDIC.items():
+            if sum(1 for w in non_tech if w in markers) >= 2:
+                return lang_code
+        # Only snap back to English with strong English signal (not just tech words).
+        en_func = sum(1 for w in non_tech if w in _EN_FUNCTION_WORDS)
+        if len(non_tech) >= 4 and (en_func >= 2 or (detected_event == "en-IN" and en_func >= 1)):
+            return "en-IN"
+        return cur
 
+    # Currently English: stay English unless we saw >=2 clear romanized Indic markers.
+    best_lang, best_hits = cur, 0
+    for lang_code, markers in _ROMANIZED_INDIC.items():
+        hits = sum(1 for w in non_tech if w in markers)
+        if hits > best_hits:
+            best_lang, best_hits = lang_code, hits
+    if best_hits >= 2:
+        return best_lang
     return cur
 
 
-def voice_for(lang_code: str, initial_lang: str, initial_voice: str) -> str:
-    """Use the learner's original voice when returning to their initial language."""
-    norm = normalize_lang_code(lang_code) or "en-IN"
-    init = normalize_lang_code(initial_lang) or "en-IN"
-    if norm == init and initial_voice:
+def voice_for(lang_code: str, initial_lang: str, initial_voice: str, slot: int = 0) -> str:
+    """Pick a valid Bulbul v4 Flash speaker while preserving voice slot diversity."""
+    norm = to_tts_lang(lang_code)
+    if norm == normalize_lang_code(initial_lang) and initial_voice:
         return initial_voice
-    return DEFAULT_VOICES.get(norm, DEFAULT_VOICES["en-IN"])
+    pair = DEFAULT_VOICES.get(norm, DEFAULT_VOICES["en-IN"])
+    if initial_voice and any(tag in initial_voice for tag in ("amit", "dev", "gokul", "vijay", "kalpit")):
+        return pair[1]
+    return pair[slot % 2]

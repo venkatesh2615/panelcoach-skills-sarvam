@@ -1,30 +1,53 @@
-"""YouTube lecture ingestion with public captions + optional Gemini Lite fallback.
+"""YouTube lecture ingestion with multi-tier no-key captions + Gemini Lite fallback.
 
-Design principles (100% original PanelCoach implementation):
+Tier order (100% original PanelCoach implementation):
 1. Strict 11-char YouTube ID validation (rejects arbitrary hosts / SSRF).
-2. Tier 1: Fetch public captions via YouTube ANDROID player endpoint (free).
-3. Tier 2: When YouTube bot-blocks datacenter IPs or video has no captions AND
-   GEMINI_API_KEY is configured, use YouTube oEmbed + Gemini countTokens (<=60m cap)
-   + parallel chunked transcription with strict timestamp bounds checking.
-4. Tier 3: Return structured VIDEO_NEEDS_TRANSCRIPT so the UI offers instant
-   Paste / .srt / .vtt / audio upload fallback with zero dead ends.
+   Detects playlists cleanly (PLAYLIST_DETECTED) instead of failing generically.
+2. Tier 1a: Optional `youtube-transcript-api` (handles WEB/ANDROID quirks across
+   all 11 Indic languages + English, zero API key).
+3. Tier 1b: Direct YouTube ANDROID player endpoint (`fmt=json3` + XML/SRV1 fallback).
+4. Tier 2: When captions are unavailable or bot-blocked AND GEMINI_API_KEY is set,
+   use YouTube oEmbed + Gemini countTokens (<=2h cap) + parallel chunked
+   transcription with 2-pass retryDelay backoff (`[FIRST, SECOND, FIRST, SECOND]`)
+   and strict timestamp bounds checking.
+5. Tier 3: Structured VIDEO_NEEDS_TRANSCRIPT response so the UI shows thumbnail +
+   instant .srt/.vtt/audio/paste recovery with zero dead ends.
 """
 import asyncio
 import json
 import os
 import re
+import xml.etree.ElementTree as ET
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 
+try:
+    from youtube_transcript_api import YouTubeTranscriptApi  # type: ignore
+except Exception:
+    YouTubeTranscriptApi = None  # optional graceful fallback
+
 YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 ANDROID_UA = "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"
 GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
-MAX_DURATION_SEC = 3600  # 60 min cap to protect free-tier quota
+PREFERRED_LANGS = ("en", "en-IN", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu", "pa", "or", "od")
+MAX_DURATION_SEC = 7200  # 2-hour cap (matches chunked safety bound)
 CHUNK_SEC = 240
-MAX_CHUNKS_PARALLEL = 6
+MAX_CHUNKS_PARALLEL = 8
 AUDIO_TOKENS_PER_SEC = 32
 MAX_TOTAL_CHARS = 40000
+MAX_CHUNKS = 64
+
+
+def is_playlist_only_url(raw: str) -> bool:
+    if not raw or not isinstance(raw, str):
+        return False
+    try:
+        parsed = urlparse(raw.strip() if raw.strip().lower().startswith(("http://", "https://")) else "https://" + raw.strip())
+    except ValueError:
+        return False
+    host = re.sub(r"^(www|m|music)\.", "", (parsed.hostname or "").lower())
+    return host in ("youtube.com", "youtube-nocookie.com") and parsed.path.startswith("/playlist") and bool(parse_qs(parsed.query).get("list"))
 
 
 def extract_youtube_id(raw: str) -> str | None:
@@ -65,37 +88,45 @@ def parse_mmss(val: str) -> int | None:
     return int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
 
 
-def group_segments_to_chunks(segments: list[dict], max_chunk_chars: int = 680) -> list[dict]:
-    """Merge short caption segments into clean MM:SS study chunks."""
+def group_segments_to_chunks(segments: list[dict], max_chunk_chars: int = 680) -> tuple[list[dict], bool]:
+    """Merge short caption segments into clean MM:SS study chunks. Returns (chunks, truncated)."""
     out: list[dict] = []
     cur_start: float | None = None
     cur_parts: list[str] = []
     cur_len = 0
     total = 0
+    truncated = False
 
     for seg in sorted(segments, key=lambda x: x.get("start", 0)):
         txt = re.sub(r"\[[^\]]*\]", " ", str(seg.get("text", "")))
+        txt = re.sub(r"<[^>]+>", " ", txt)
         txt = re.sub(r"\s+", " ", txt).strip()
         if not txt:
             continue
         start = max(0.0, float(seg.get("start", 0)))
-        if total >= MAX_TOTAL_CHARS or len(out) >= 64:
+        if total >= MAX_TOTAL_CHARS or len(out) >= MAX_CHUNKS:
+            truncated = True
             break
         if cur_start is None:
             cur_start, cur_parts, cur_len = start, [txt], len(txt)
         elif cur_len + len(txt) + 1 <= max_chunk_chars and (start - cur_start) < 95:
-            cur_parts.append(txt)
-            cur_len += len(txt) + 1
+            # Skip exact consecutive rolling caption duplicate
+            if cur_parts[-1] != txt:
+                cur_parts.append(txt)
+                cur_len += len(txt) + 1
         else:
             joined = " ".join(cur_parts)
             out.append({"ref": format_mmss(cur_start), "startSec": int(cur_start), "text": joined})
             total += len(joined)
             cur_start, cur_parts, cur_len = start, [txt], len(txt)
 
-    if cur_start is not None and cur_parts and len(out) < 64 and total < MAX_TOTAL_CHARS:
-        joined = " ".join(cur_parts)
-        out.append({"ref": format_mmss(cur_start), "startSec": int(cur_start), "text": joined})
-    return out
+    if cur_start is not None and cur_parts:
+        if len(out) < MAX_CHUNKS and total < MAX_TOTAL_CHARS:
+            joined = " ".join(cur_parts)
+            out.append({"ref": format_mmss(cur_start), "startSec": int(cur_start), "text": joined})
+        else:
+            truncated = True
+    return out, truncated
 
 
 async def _fetch_oembed_title(client: httpx.AsyncClient, video_id: str) -> str | None:
@@ -111,6 +142,59 @@ async def _fetch_oembed_title(client: httpx.AsyncClient, video_id: str) -> str |
     except Exception:
         pass
     return None
+
+
+def _try_transcript_api_sync(video_id: str) -> list[dict] | None:
+    if YouTubeTranscriptApi is None:
+        return None
+    try:
+        # Support both youtube-transcript-api v1.x instance API and legacy static API
+        api = YouTubeTranscriptApi()
+        if hasattr(api, "list"):
+            tlist = api.list(video_id)
+            try:
+                transcript = tlist.find_transcript(list(PREFERRED_LANGS))
+            except Exception:
+                transcript = next(iter(tlist), None)
+            if transcript is None:
+                return None
+            rows = transcript.fetch()
+            out = []
+            for row in rows:
+                start = getattr(row, "start", None)
+                text = getattr(row, "text", None)
+                if start is None and isinstance(row, dict):
+                    start = row.get("start", 0)
+                    text = row.get("text", "")
+                if text and str(text).strip():
+                    out.append({"start": float(start or 0), "text": str(text).strip()})
+            return out or None
+        rows = YouTubeTranscriptApi.get_transcript(video_id, languages=list(PREFERRED_LANGS))
+        return [{"start": float(r.get("start", 0)), "text": str(r.get("text", "")).strip()} for r in rows if r.get("text")] or None
+    except Exception:
+        return None
+
+
+def _parse_xml_captions(xml_text: str) -> list[dict]:
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    out = []
+    for elem in root.iter():
+        if elem.tag.endswith(("text", "p")):
+            txt = "".join(elem.itertext()).strip()
+            if not txt:
+                continue
+            start = elem.attrib.get("start") or elem.attrib.get("t")
+            if start is None:
+                continue
+            try:
+                sec = float(start) / (1000.0 if elem.tag.endswith("p") else 1.0)
+                out.append({"start": sec, "text": txt})
+            except ValueError:
+                pass
+    return out
 
 
 async def _try_public_captions(client: httpx.AsyncClient, video_id: str) -> tuple[str | None, list[dict] | None, str]:
@@ -139,7 +223,10 @@ async def _try_public_captions(client: httpx.AsyncClient, video_id: str) -> tupl
     data = r.json()
     play = data.get("playabilityStatus") or {}
     reason = str(play.get("reason") or "")
-    title = (data.get("videoDetails") or {}).get("title")
+    details = data.get("videoDetails") or {}
+    title = details.get("title")
+    if details.get("isLiveContent") and details.get("isLive"):
+        return title, None, "live_stream"
     if re.search(r"not a bot|sign in to confirm", reason, re.I):
         return title, None, "bot_block"
     if play.get("status") != "OK":
@@ -166,47 +253,75 @@ async def _try_public_captions(client: httpx.AsyncClient, video_id: str) -> tupl
         return title, None, "bad_caption_url"
     sep = "&" if "?" in base_url else "?"
     cap_res = await client.get(base_url + sep + "fmt=json3", headers={"User-Agent": ANDROID_UA}, timeout=20)
-    if cap_res.status_code != 200:
-        return title, None, "caption_fetch_failed"
-    try:
-        cap_json = cap_res.json()
-    except Exception:
-        return title, None, "caption_parse_failed"
-    events = cap_json.get("events") or []
-    segments = []
-    for ev in events:
-        segs = ev.get("segs")
-        if not segs:
-            continue
-        text = "".join(s.get("utf8", "") for s in segs).strip()
-        if text:
-            segments.append({"start": float(ev.get("tStartMs", 0)) / 1000.0, "text": text})
-    return title, segments or None, "ok" if segments else "no_captions"
+    if cap_res.status_code == 200:
+        try:
+            cap_json = cap_res.json()
+            events = cap_json.get("events") or []
+            segments = []
+            for ev in events:
+                segs = ev.get("segs")
+                if not segs:
+                    continue
+                text = "".join(s.get("utf8", "") for s in segs).strip()
+                if text:
+                    segments.append({"start": float(ev.get("tStartMs", 0)) / 1000.0, "text": text})
+            if segments:
+                return title, segments, "ok"
+        except Exception:
+            pass
+    # Fallback: XML / SRV1 format
+    xml_res = await client.get(base_url, headers={"User-Agent": ANDROID_UA}, timeout=20)
+    if xml_res.status_code == 200 and xml_res.text.strip():
+        segs = _parse_xml_captions(xml_res.text)
+        if segs:
+            return title, segs, "ok"
+    return title, None, "caption_parse_failed"
 
 
-async def _gemini_request(client: httpx.AsyncClient, key: str, model: str, action: str, body: dict) -> dict | None:
+class _GeminiRetryLater(Exception):
+    def __init__(self, wait: float, why: str):
+        super().__init__(why)
+        self.wait = wait
+
+
+async def _gemini_request(client: httpx.AsyncClient, key: str, model: str, action: str, body: dict) -> dict:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:{action}"
-    r = await client.post(url, headers={"x-goog-api-key": key, "Content-Type": "application/json"}, json=body, timeout=65)
+    try:
+        r = await client.post(url, headers={"x-goog-api-key": key, "Content-Type": "application/json"}, json=body, timeout=65)
+    except Exception as exc:
+        raise _GeminiRetryLater(1.5, str(exc))
     if r.status_code == 200:
         return r.json()
     if r.status_code in (429, 500, 502, 503):
-        return None
+        m = re.search(r'"retryDelay":\s*"([\d.]+)s"', r.text or "")
+        delay = float(m.group(1)) if m else 2.0
+        raise _GeminiRetryLater(delay, f"gemini_{r.status_code}")
     raise RuntimeError(f"gemini_{r.status_code}")
+
+
+async def _try_with_backoff(fn):
+    """2-pass retry alternating between GEMINI_MODELS with retryDelay wait."""
+    wait = 0.0
+    schedule = (GEMINI_MODELS[0], GEMINI_MODELS[1], GEMINI_MODELS[0], GEMINI_MODELS[1])
+    for idx, model in enumerate(schedule):
+        if idx == 2:
+            await asyncio.sleep(min(20.0, wait + 1.0))
+        try:
+            return await fn(model)
+        except _GeminiRetryLater as exc:
+            wait = max(wait, exc.wait)
+    raise RuntimeError("gemini_unavailable")
 
 
 async def _try_gemini_fallback(client: httpx.AsyncClient, video_id: str, gemini_key: str) -> tuple[str | None, list[dict], int | None]:
     uri = f"https://www.youtube.com/watch?v={video_id}"
     title = await _fetch_oembed_title(client, video_id)
-    tok_data = None
-    for model in GEMINI_MODELS:
-        tok_data = await _gemini_request(
-            client, gemini_key, model, "countTokens",
+    tok_data = await _try_with_backoff(
+        lambda m: _gemini_request(
+            client, gemini_key, m, "countTokens",
             {"contents": [{"parts": [{"fileData": {"fileUri": uri}}]}]},
         )
-        if tok_data:
-            break
-    if not tok_data:
-        raise RuntimeError("gemini_unavailable")
+    )
 
     details = tok_data.get("promptTokensDetails") or []
     audio_tokens = next((int(d.get("tokenCount", 0)) for d in details if d.get("modality") == "AUDIO"), 0)
@@ -250,12 +365,9 @@ async def _try_gemini_fallback(client: httpx.AsyncClient, video_id: str, gemini_
                 },
             },
         }
-        data = None
-        for model in GEMINI_MODELS:
-            data = await _gemini_request(client, gemini_key, model, "generateContent", payload)
-            if data:
-                break
-        if not data:
+        try:
+            data = await _try_with_backoff(lambda m: _gemini_request(client, gemini_key, m, "generateContent", payload))
+        except RuntimeError:
             return []
         cand = (data.get("candidates") or [{}])[0]
         if cand.get("finishReason") != "STOP":
@@ -266,7 +378,6 @@ async def _try_gemini_fallback(client: httpx.AsyncClient, video_id: str, gemini_
         for row in rows:
             t_sec = parse_mmss(str(row.get("at", "")))
             txt = str(row.get("text", "")).strip()
-            # Reject hallucinated out-of-window timestamps
             if t_sec is not None and txt and (start_s - 2) <= t_sec <= (end_s + 2):
                 valid.append({"start": t_sec, "text": txt})
         return valid
@@ -277,24 +388,55 @@ async def _try_gemini_fallback(client: httpx.AsyncClient, video_id: str, gemini_
 
 
 async def ingest_youtube(url_or_id: str, gemini_key: str | None = None) -> dict:
-    """Ingest a YouTube video into timestamped MM:SS chunks with graceful fallbacks."""
+    """Ingest a YouTube video into timestamped MM:SS chunks with multi-tier fallbacks."""
+    if is_playlist_only_url(url_or_id):
+        return {
+            "ok": False,
+            "code": "PLAYLIST_DETECTED",
+            "reason": "Paste a single video link instead of a playlist URL.",
+        }
     video_id = extract_youtube_id(url_or_id)
     if not video_id:
         return {"ok": False, "code": "INVALID_URL", "reason": "Provide a valid public YouTube URL."}
 
     async with httpx.AsyncClient(timeout=30) as client:
+        # Tier 1a: optional youtube-transcript-api (no API key required)
+        tapi_segs = await asyncio.to_thread(_try_transcript_api_sync, video_id)
+        if tapi_segs:
+            chunks, truncated = group_segments_to_chunks(tapi_segs)
+            if chunks:
+                title = await _fetch_oembed_title(client, video_id)
+                return {
+                    "ok": True,
+                    "videoId": video_id,
+                    "title": title or f"YouTube {video_id}",
+                    "method": "YouTube transcript API",
+                    "truncated": truncated,
+                    "chunks": chunks,
+                }
+
+        # Tier 1b: direct YouTube ANDROID player endpoint (json3 + XML fallback)
         title, segments, tag = await _try_public_captions(client, video_id)
         if segments:
-            chunks = group_segments_to_chunks(segments)
-            if len(chunks) >= 1:
+            chunks, truncated = group_segments_to_chunks(segments)
+            if chunks:
                 return {
                     "ok": True,
                     "videoId": video_id,
                     "title": title or f"YouTube {video_id}",
                     "method": "YouTube captions",
+                    "truncated": truncated,
                     "chunks": chunks,
                 }
 
+        if tag == "live_stream":
+            return {
+                "ok": False,
+                "videoId": video_id,
+                "title": title,
+                "code": "LIVE_STREAM",
+                "reason": "Live streams aren't supported yet. Wait until the recording finishes or paste a transcript.",
+            }
         if tag == "unavailable":
             return {
                 "ok": False,
@@ -304,11 +446,12 @@ async def ingest_youtube(url_or_id: str, gemini_key: str | None = None) -> dict:
                 "reason": "This video is private, age-gated, or unavailable. Paste its transcript or upload an .srt file.",
             }
 
+        # Tier 2: Gemini Lite audio transcription with 2-pass retryDelay backoff
         key = (gemini_key or os.environ.get("GEMINI_API_KEY", "")).strip()
         if key:
             try:
                 g_title, g_segments, duration = await _try_gemini_fallback(client, video_id, key)
-                chunks = group_segments_to_chunks(g_segments)
+                chunks, truncated = group_segments_to_chunks(g_segments)
                 if chunks:
                     return {
                         "ok": True,
@@ -316,6 +459,7 @@ async def ingest_youtube(url_or_id: str, gemini_key: str | None = None) -> dict:
                         "title": g_title or title or f"YouTube {video_id}",
                         "durationSec": duration,
                         "method": "Gemini Lite audio",
+                        "truncated": truncated,
                         "chunks": chunks,
                     }
             except RuntimeError as exc:
@@ -325,15 +469,15 @@ async def ingest_youtube(url_or_id: str, gemini_key: str | None = None) -> dict:
                         "ok": False,
                         "videoId": video_id,
                         "title": title,
-                        "code": "VIDEO_NEEDS_TRANSCRIPT",
-                        "reason": "This video is longer than 60 minutes. Paste the transcript or .srt file for instant study.",
+                        "code": "TOO_LONG",
+                        "reason": "This video is longer than 2 hours. Paste the transcript or .srt file for instant study.",
                     }
                 if msg == "no_audio":
                     return {
                         "ok": False,
                         "videoId": video_id,
                         "title": title,
-                        "code": "VIDEO_NEEDS_TRANSCRIPT",
+                        "code": "NO_SPEECH",
                         "reason": "No speech track detected in this video. Paste notes or try a different lecture.",
                     }
 

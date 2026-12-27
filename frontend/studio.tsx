@@ -5,6 +5,7 @@ import { LiveTutor } from "./LiveTutor";
 import { TeachingDiagrams } from "./TeachingDiagrams";
 import { ProgressCardButton } from "./ProgressCard";
 import { getGuestSource, type SourcePacket } from "./sourceStore";
+import { SAMPLE_DOC_SOURCES, SAMPLE_VIDEO_SOURCES } from "./sampleSources";
 import { detectCoachCommand, isSilentAudio } from "./sourceCommands";
 import "./source-coach.css";
 import { useState, useRef, useEffect } from "react";
@@ -118,6 +119,7 @@ export default function Studio() {
     [keep, remember] = useState(false),
     [activeSource, setActiveSource] = useState<SourcePacket | null>(null),
     [sourceOpen, setSourceOpen] = useState(false),
+    [sourceFilter, setSourceFilter] = useState(""),
     [videoSeek, setVideoSeek] = useState(0);
   const [lang, language] = useState(() => (languages[uiLang] ? uiLang : "en-IN")),
     [answer, write] = useState(""),
@@ -172,7 +174,8 @@ export default function Studio() {
   useEffect(() => {
     const srcId = new URLSearchParams(location.search).get("source") || plan.sourceId;
     if (srcId) {
-      const local = getGuestSource(srcId);
+      const sample = [...SAMPLE_DOC_SOURCES, ...SAMPLE_VIDEO_SOURCES].find((s) => s.id === srcId);
+      const local = getGuestSource(srcId) || sample;
       if (local) {
         setActiveSource(local);
         setSourceOpen(true);
@@ -844,48 +847,62 @@ export default function Studio() {
                   </button>
                 </div>
               </div>
-              {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,source:activeSource,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>
-                {activeSource && (
-                  <div className="studioSourceBar">
-                    <div className="row" style={{ justifyContent: "space-between", width: "100%", gap: 8 }}>
-                      <small>
-                        Grounded in {activeSource.kind === "video" ? "Video" : "Document"} · <b>{activeSource.title}</b> ({activeSource.chunks.length} passages)
-                      </small>
-                      <button type="button" onClick={() => setSourceOpen((v) => !v)}>
-                        {sourceOpen ? "Hide source" : "Show source"}
-                      </button>
-                    </div>
-                    {sourceOpen && (
-                      <div className="studioSourceDrawer">
-                        {activeSource.meta?.videoId && (
-                          <div className="sourceVideoPreview" style={{ maxHeight: 190 }}>
-                            <iframe
-                              src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}`}
-                              title={activeSource.title}
-                              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          </div>
-                        )}
-                        <div className="sourceChunkPreview" style={{ maxHeight: 165 }}>
-                          {activeSource.chunks.slice(0, 10).map((c) => (
+              {activeSource && (
+                <div className="studioSourcePersistent">
+                  <div className="row" style={{ justifyContent: "space-between", width: "100%", gap: 8 }}>
+                    <small>
+                      Grounded in {activeSource.kind === "video" ? "Video" : "Document"} · <b>{activeSource.title}</b> ({activeSource.chunks.length} passages)
+                    </small>
+                    <button type="button" onClick={() => setSourceOpen((v) => !v)}>
+                      {sourceOpen ? "Hide source" : "Show source"}
+                    </button>
+                  </div>
+                  {sourceOpen && (
+                    <div className="studioSourceDrawer">
+                      {activeSource.meta?.videoId && (
+                        <div className="sourceVideoPreview" style={{ maxHeight: 190 }}>
+                          <iframe
+                            src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}`}
+                            title={activeSource.title}
+                            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      )}
+                      {activeSource.chunks.length > 4 && (
+                        <input
+                          className="studioChunkSearch"
+                          placeholder="Filter passages by keyword, page (p.2), or timestamp (02:15)…"
+                          value={sourceFilter}
+                          onChange={(e) => setSourceFilter(e.target.value)}
+                        />
+                      )}
+                      <div className="sourceChunkPreview" style={{ maxHeight: 165 }}>
+                        {activeSource.chunks
+                          .filter((c) => {
+                            const q = sourceFilter.trim().toLowerCase();
+                            return !q || c.ref.toLowerCase().includes(q) || c.text.toLowerCase().includes(q);
+                          })
+                          .map((c) => (
                             <div
                               className="chunkRow"
                               key={c.ref + c.text.slice(0, 8)}
-                              style={{ cursor: activeSource.meta?.videoId ? "pointer" : "default" }}
                               onClick={() => {
                                 if (typeof c.startSec === "number") setVideoSeek(c.startSec);
+                                else write((prev) => prev || `Explain [${c.ref}]: `);
                               }}
+                              title={typeof c.startSec === "number" ? "Jump video to " + c.ref : "Ask tutor about " + c.ref}
                             >
                               <span className="chunkRef">{c.ref}</span>
-                              <p>{c.text.slice(0, 200)}{c.text.length > 200 ? "…" : ""}</p>
+                              <p>{c.text.slice(0, 210)}{c.text.length > 210 ? "…" : ""}</p>
                             </div>
                           ))}
-                        </div>
                       </div>
-                    )}
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,source:activeSource,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>
                 {plan.interview && (
                   <small>Based on your interview · {goal || skill}</small>
                 )}
@@ -903,7 +920,29 @@ export default function Studio() {
                         .map((m, j) => (
                           <div key={j}>
                             <div className="message mine">{m.ask}</div>
-                            <div className="message tutor">{m.lesson}</div>
+                            <div className="message tutor">
+                              {activeSource ? m.lesson.split(/(\[(?:p\.\d+|\d{1,2}:\d{2}(?::\d{2})?)\])/gi).map((part: string, pi: number) => {
+                                const refMatch = part.match(/^\[(p\.\d+|\d{1,2}:\d{2}(?::\d{2})?)\]$/i);
+                                if (!refMatch) return part;
+                                const ref = refMatch[1];
+                                const hit = activeSource.chunks.find((c) => c.ref.toLowerCase() === ref.toLowerCase());
+                                return (
+                                  <button
+                                    key={pi}
+                                    type="button"
+                                    className={"citePill" + (hit ? " verified" : "")}
+                                    onClick={() => {
+                                      setSourceOpen(true);
+                                      if (hit && typeof hit.startSec === "number") setVideoSeek(hit.startSec);
+                                      else setSourceFilter(ref);
+                                    }}
+                                    title={hit ? "Verified passage in source — click to jump" : "Citation"}
+                                  >
+                                    {hit ? "✓ " : ""}{ref}
+                                  </button>
+                                );
+                              }) : m.lesson}
+                            </div>
                           </div>
                         ))}
                       {a && (

@@ -5,6 +5,7 @@ import { api } from "./shared";
 import { VoiceOrb, type OrbState } from "./VoiceHud";
 import { TeachingDiagrams } from "./TeachingDiagrams";
 import { languageLabel } from "./languageLabels";
+import { studyLanguages } from "../worker/languages.js";
 
 export function LiveTutor({ config, onClose, onAssessment }) {
   const [status, setStatus] = useState("Connecting…");
@@ -167,7 +168,7 @@ export function LiveTutor({ config, onClose, onAssessment }) {
         className="badge"
         title="Auto-matches your spoken language and stays on it until you switch"
       >
-        {languageLabel(activeLang) || activeLang}
+        {languageLabel((studyLanguages as Record<string, string>)[activeLang] || activeLang)}
       </span>
       <button type="button" aria-pressed={showBoard} onClick={() => setShowBoard((v) => !v)}>
         <GitBranch size={15}/>{showBoard ? "Hide diagram" : "Draw it"}

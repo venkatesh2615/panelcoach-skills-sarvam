@@ -18,6 +18,7 @@ from report import render
 from answers import Draft
 from guardrails import inspect_user_input, sanitize_spoken_output
 from token_factory import gemma4_verify_score, rank_jd_evidence
+from tutor_lang import LANGUAGE_NAMES, detect_spoken_language, to_tts_lang, voice_for
 
 load_dotenv()
 if sys.platform == 'win32':
@@ -153,8 +154,9 @@ async def run_panel(ctx, endpoint, headers, trace):
     shared.plan = await ask("planner")
     trace.emit("roadmap", roadmap=shared.plan)
     await emit_hud('AGENT_TRACE', label='Planner ready', detail=f"{len(shared.plan.get('keyterms', []))} domain keyterms loaded", tone='emerald')
-    tts = sarvam.TTS(model="bulbul:v4-flash", speaker=panel[0]['voice'], target_language_code=panel[0]['lang'])
+    tts = sarvam.TTS(model="bulbul:v4-flash", speaker=panel[0]['voice'], target_language_code=to_tts_lang(panel[0]['lang']))
     stt = sarvam.STTRealtime(model="saaras:v4", language="auto", keyterms=shared.plan['keyterms'][:10])
+    active_lang = to_tts_lang(panel[0].get("lang", "en-IN"))
     # Only the graph can ask the LLM. Session handles speech and the turn hook.
     session = AgentSession(conn_options=VOICE_CONNECT, stt=stt, tts=tts, vad=None, turn_detection="stt", preemptive_generation=False)
     audio_seconds = 0.0
@@ -180,7 +182,7 @@ async def run_panel(ctx, endpoint, headers, trace):
 
     @session.on('user_input_transcribed')
     def transcript(ev):
-        nonlocal last_activity
+        nonlocal last_activity, active_lang
         if not listening or not ev.transcript.strip():
             return
         last_activity = time.monotonic()
@@ -188,11 +190,20 @@ async def run_panel(ctx, endpoint, headers, trace):
         if guarded["flags"]:
             trace.emit("guardrail", turn=current, scope="input", flags=guarded["flags"])
             jobs.append(asyncio.create_task(emit_hud("AGENT_TRACE", label="Guardrail", detail="Input sanitized (" + ", ".join(guarded["flags"]) + ")", tone="amber")))
+        if ev.is_final:
+            event_lang = getattr(ev, "language", None) or getattr(ev, "language_code", None)
+            next_lang = detect_spoken_language(guarded["text"], event_lang, active_lang)
+            if next_lang != active_lang:
+                prev_lang = active_lang
+                active_lang = next_lang
+                trace.emit("language_switch", turn=current, from_lang=prev_lang, to_lang=active_lang, source="interview_room")
+                jobs.append(asyncio.create_task(send('ACTIVE_LANGUAGE', lang=active_lang, label=LANGUAGE_NAMES.get(active_lang, active_lang))))
+                jobs.append(asyncio.create_task(emit_hud("AGENT_TRACE", label="Language", detail=f"Switched to {LANGUAGE_NAMES.get(active_lang, active_lang)}", tone="teal")))
         command = draft.update(guarded["text"], ev.is_final)
         if command:
             request(command, "voice")
         jobs.append(asyncio.create_task(send('TRANSCRIPT_UPDATE', turn=current,
-            text=draft.text[-2500:], is_final=ev.is_final)))
+            text=draft.text[-2500:], is_final=ev.is_final, lang=active_lang)))
 
     started = time.monotonic()
 
@@ -264,7 +275,7 @@ async def run_panel(ctx, endpoint, headers, trace):
             trace.emit("chair", turn=n, action=chair.stage, persona=person["name"],
                        intervention=chair.intervention, used=dict(chair.used))
             try:
-                result = await ask(chair.stage, active_persona=person, focus_turn=n, intervention=chair.intervention)
+                result = await ask(chair.stage, active_persona=person, focus_turn=n, intervention=chair.intervention, reply_lang=active_lang)
             except Exception:
                 trace.emit("question_fallback", turn=n, status="error")
                 result = dict(question=reserve_question(person, turns, chair.intervention if topic else None))
@@ -273,18 +284,41 @@ async def run_panel(ctx, endpoint, headers, trace):
                     break
             question = result["question"]
             if topic:
-                lang = person.get("lang", "en-IN")
-                intro = {"en-IN":"Let me pitch in with one question. ", "hi-IN":"मैं एक सवाल पूछना चाहूँगा। ", "ta-IN":"நான் ஒரு கேள்வி கேட்க விரும்புகிறேன். "}
-                hint_map = {"en-IN": "Try grounding your answer in one concrete example.",
-                            "hi-IN": "एक ठोस उदाहरण देकर समझाएँ।",
-                            "ta-IN": "ஒரு உதாரணத்துடன் விளக்குங்கள்."}
+                lang = active_lang
+                intro = {
+                    "en-IN": "Let me pitch in with one question. ",
+                    "hi-IN": "मैं एक सवाल पूछना चाहूँगा। ",
+                    "ta-IN": "நான் ஒரு கேள்வி கேட்க விரும்புகிறேன். ",
+                    "te-IN": "నేను ఒక ప్రశ్న అడగాలనుకుంటున్నాను. ",
+                    "kn-IN": "ನಾನು ಒಂದು ಪ್ರಶ್ನೆ ಕೇಳಲು ಬಯಸುತ್ತೇನೆ. ",
+                    "ml-IN": "ഞാൻ ഒരു ചോദ്യം ചോദിക്കാം. ",
+                    "mr-IN": "मी एक प्रश्न विचारू इच्छितो. ",
+                    "bn-IN": "আমি একটি প্রশ্ন করতে চাই। ",
+                    "gu-IN": "હું એક પ્રશ્ન પૂછવા માંગું છું. ",
+                    "pa-IN": "ਮੈਂ ਇੱਕ ਸਵਾਲ ਪੁੱਛਣਾ ਚਾਹੁੰਦਾ ਹਾਂ। ",
+                    "od-IN": "ମୁଁ ଗୋଟିଏ ପ୍ରଶ୍ନ ପଚାରିବାକୁ ଚାହୁଁଛି। ",
+                }
+                hint_map = {
+                    "en-IN": "Try grounding your answer in one concrete example.",
+                    "hi-IN": "एक ठोस उदाहरण देकर समझाएँ।",
+                    "ta-IN": "ஒரு உதாரணத்துடன் விளக்குங்கள்.",
+                    "te-IN": "ఒక స్పష్టమైన ఉదాహరణతో వివరించండి.",
+                    "kn-IN": "ಒಂದು ಸ್ಪಷ್ಟ ಉದಾಹರಣೆಯೊಂದಿಗೆ ವಿವರಿಸಿ.",
+                    "ml-IN": "ഒരു ഉദാഹരണം നൽകി വിശദീകരിക്കൂ.",
+                    "mr-IN": "एका ठोस उदाहरणासह स्पष्ट करा.",
+                    "bn-IN": "একটি বাস্তব উদাহরণ দিয়ে ব্যাখ্যা করুন।",
+                    "gu-IN": "એક સ્પષ્ટ ઉદાહરણ આપી સમજાવો.",
+                    "pa-IN": "ਇੱਕ ਠੋਸ ਉਦਾਹਰਨ ਦੇ ਕੇ ਸਮਝਾਓ।",
+                    "od-IN": "ଗୋଟିଏ ବାସ୍ତବ ଉଦାହରଣ ଦେଇ ବୁଝାନ୍ତୁ।",
+                }
                 hint = result.get("hint")
                 if not isinstance(hint, str) or not hint.strip() or hint.strip().lower().startswith(("ask ", "probe ", "request ", "prompt ", "the candidate")):
                     hint = hint_map.get(lang, hint_map["en-IN"])
                 question = intro.get(lang, intro["en-IN"]) + hint.strip() + " " + question
         if ending.is_set():
             break
-        tts.update_options(speaker=person['voice'], target_language_code=person['lang'])
+        spoken_voice = voice_for(active_lang, person.get("lang", "en-IN"), person.get("voice", ""))
+        tts.update_options(speaker=spoken_voice, target_language_code=to_tts_lang(active_lang))
         safe_q = sanitize_spoken_output(question, max_chars=900)
         if safe_q["flags"]:
             trace.emit("guardrail", turn=n, scope="output", flags=safe_q["flags"])

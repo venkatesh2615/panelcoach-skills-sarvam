@@ -55,13 +55,17 @@ function parseTimestamp(str) {
 /** Parse .srt, .vtt, or timestamped plain text into merged MM:SS study chunks. */
 export function parseSrtOrVtt(raw) {
   const clean = String(raw || "")
+    .replace(/^\uFEFF/, "")
     .replace(/\r\n/g, "\n")
     .replace(/^WEBVTT[^\n]*\n?/i, "")
     .trim();
   if (!clean) return [];
 
-  const blocks = clean.split(/\n{2,}/);
+  // Normalize single-newline separated cues (missing blank line before cue timestamp).
+  const normalized = clean.replace(/\n(?=(?:\d+\n)?\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}\s*-->)/g, "\n\n");
+  const blocks = normalized.split(/\n{2,}/);
   const moments = [];
+  let lastLine = "";
   for (const blk of blocks) {
     const lines = blk.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) continue;
@@ -72,17 +76,26 @@ export function parseSrtOrVtt(raw) {
       const text = lines
         .slice(arrowIdx + 1)
         .join(" ")
+        .replace(/<\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}>/g, "")
+        .replace(/<\/?c[^>]*>/g, "")
         .replace(/<[^>]+>/g, "")
         .replace(/\[[^\]]*\]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
-      if (startSec !== null && text) moments.push({ startSec, text });
+      if (startSec !== null && text && text !== lastLine) {
+        moments.push({ startSec, text });
+        lastLine = text;
+      }
     } else {
       // Plain timestamped line like "[02:15] ..." or "02:15 ..."
       const lineMatch = lines.join(" ").match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s+(.+)$/);
       if (lineMatch) {
         const startSec = parseTimestamp(lineMatch[1]);
-        if (startSec !== null) moments.push({ startSec, text: lineMatch[2].trim() });
+        const t = lineMatch[2].trim();
+        if (startSec !== null && t && t !== lastLine) {
+          moments.push({ startSec, text: t });
+          lastLine = t;
+        }
       }
     }
   }

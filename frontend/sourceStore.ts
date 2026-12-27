@@ -19,6 +19,7 @@ export type SourcePacket = {
     durationSec?: number;
     ingestMethod?: string;
     docName?: string;
+    truncated?: boolean;
   };
   chunks: SourceChunk[];
   createdAt: string;

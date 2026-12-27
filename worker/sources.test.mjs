@@ -81,3 +81,12 @@ test("parseGradioComplete extracts JSON payload from Gradio SSE complete event",
   const errSse = `event: error\ndata: "boom"\n\n`;
   assert.equal(parseGradioComplete(errSse), null);
 });
+
+test("parseSrtOrVtt handles UTF-8 BOM, inline VTT tags, and rolling duplicates", () => {
+  const vtt = "\uFEFFWEBVTT\n\n00:00:01.000 --> 00:00:04.000\n<c>Hello</c> <00:00:02.000>world\n00:00:04.000 --> 00:00:06.000\nHello world\n00:00:06.000 --> 00:00:09.000\nNext concept.";
+  const chunks = parseSrtOrVtt(vtt);
+  assert.equal(chunks.length, 1);
+  assert.equal(chunks[0].ref, "00:01");
+  assert.equal((chunks[0].text.match(/Hello world/g) || []).length, 1);
+  assert.ok(chunks[0].text.includes("Next concept."));
+});

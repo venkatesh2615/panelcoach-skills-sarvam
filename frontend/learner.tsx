@@ -683,14 +683,27 @@ export function Learner() {
                   </div>
                 )}
                 {sources.map((s) => (
-                  <article key={s.id}>
-                    <div>
-                      <b>{s.title}</b>
-                      <p>
-                        {s.kind === "document" ? "Document" : "Video"} ·{" "}
-                        {s.chunks?.length || 0} passages ·{" "}
-                        {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : ""}
-                      </p>
+                  <article key={s.id} style={{ alignItems: "center" }}>
+                    <div className="row" style={{ gap: 12, alignItems: "center" }}>
+                      {s.meta?.videoId ? (
+                        <img
+                          src={`https://i.ytimg.com/vi/${s.meta.videoId}/default.jpg`}
+                          alt=""
+                          style={{ width: 72, height: 48, objectFit: "cover", borderRadius: 8, flexShrink: 0 }}
+                        />
+                      ) : (
+                        <div className="coachCardIcon" style={{ width: 42, height: 42, flexShrink: 0 }}>
+                          {s.kind === "document" ? <FileText size={18} /> : <PlaySquare size={18} />}
+                        </div>
+                      )}
+                      <div>
+                        <b>{s.title}</b>
+                        <p>
+                          {s.kind === "document" ? "Document" : "Video"} ·{" "}
+                          {s.chunks?.length || 0} passages ·{" "}
+                          {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : ""}
+                        </p>
+                      </div>
                     </div>
                     <div className="sourceKindTag">{s.meta?.ingestMethod || s.kind}</div>
                     <div className="row" style={{ gap: 6 }}>

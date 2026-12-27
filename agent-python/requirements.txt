@@ -6,6 +6,7 @@ uharfbuzz>=0.45
 httpx>=0.28,<1
 python-dotenv>=1,<2
 truststore>=0.10,<1
+youtube-transcript-api>=1.0,<2
 
 spaces
 torch
