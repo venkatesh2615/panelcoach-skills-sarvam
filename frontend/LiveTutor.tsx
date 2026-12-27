@@ -4,12 +4,14 @@ import { AudioLines, GitBranch, Mic, MicOff, PhoneOff } from "lucide-react";
 import { api } from "./shared";
 import { VoiceOrb, type OrbState } from "./VoiceHud";
 import { TeachingDiagrams } from "./TeachingDiagrams";
+import { languageLabel } from "./languageLabels";
 
 export function LiveTutor({ config, onClose, onAssessment }) {
   const [status, setStatus] = useState("Connecting…");
   const [muted, setMuted] = useState(false);
   const [speakerState, setSpeakerState] = useState<OrbState>("idle");
   const [showBoard, setShowBoard] = useState(false);
+  const [activeLang, setActiveLang] = useState<string>(config.lang || "en-IN");
   const [messages, setMessages] = useState<any[]>([]);
   const roomRef = useRef<Room | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -102,6 +104,10 @@ export function LiveTutor({ config, onClose, onAssessment }) {
       if (!from?.isAgent || topic!=="tutor") return;
       const m = JSON.parse(new TextDecoder().decode(bytes));
       if (m.type === "transcript") setMessages(old => mergeTranscript(old, m, "agent"));
+      if (m.type === "language" && m.lang) {
+        setActiveLang(m.lang);
+        setStatus(`Replying in ${m.label || m.lang}`);
+      }
       if (m.type === "ready") { clearTimeout(timeout); setStatus("Listening"); setSpeakerState("listening"); }
       if (m.type === "ended") { setSpeakerState("idle"); fail("Session complete"); }
       if (["card","assessment","resources"].includes(m.type)) {
@@ -157,6 +163,12 @@ export function LiveTutor({ config, onClose, onAssessment }) {
         ariaLabel="End live voice session"
       />
       <span role="status">{muted ? "Mic muted" : status}</span>
+      <span
+        className="badge"
+        title="Auto-matches your spoken language and stays on it until you switch"
+      >
+        {languageLabel(activeLang) || activeLang}
+      </span>
       <button type="button" aria-pressed={showBoard} onClick={() => setShowBoard((v) => !v)}>
         <GitBranch size={15}/>{showBoard ? "Hide diagram" : "Draw it"}
       </button>
