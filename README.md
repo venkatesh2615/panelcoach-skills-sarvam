@@ -127,8 +127,8 @@ Full tables, failure disclosures & live logs: **[`docs/RESULTS.md`](docs/RESULTS
 ## Quick Verification & Local Run
 
 ```bash
-# 1. Zero-network deterministic verifier (no API key required)
-python checks/verify_offline.py
+# 1. Zero-network offline gate + ALL offline agent evals (no API key required)
+python evals/run_all_offline.py
 
 # 2. Expanded guardrails / multilingual / i18n eval (no API key required)
 python evals/grounding_and_injection_eval.py

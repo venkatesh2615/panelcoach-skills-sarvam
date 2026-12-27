@@ -1,0 +1,49 @@
+{
+  "schema": "panelcoach-offline-eval-summary/1",
+  "generated_at": "2026-12-27T12:46:02Z",
+  "network_used": false,
+  "duration_ms": 2066.9,
+  "suites_passed": 4,
+  "suites_total": 4,
+  "suites": [
+    {
+      "suite": "checks_offline_gate",
+      "ok": true,
+      "ms": 891.0,
+      "cmd": "checks/verify_offline.py"
+    },
+    {
+      "suite": "agent_chair_ablation",
+      "ok": true,
+      "ms": 169.2,
+      "cmd": "evals/ablation_chair.py"
+    },
+    {
+      "suite": "agent_source_multilingual",
+      "ok": true,
+      "ms": 808.8,
+      "cmd": "evals/source_multilingual_eval.py"
+    },
+    {
+      "suite": "agent_grounding_injection",
+      "ok": true,
+      "ms": 196.6,
+      "cmd": "evals/grounding_and_injection_eval.py"
+    }
+  ],
+  "headlines": {
+    "injection_guardrails": "12/12",
+    "multilingual_switching": "19/20",
+    "multilingual_switch_misses": [
+      "en_full_sentence"
+    ],
+    "i18n_locales_100pct": "11 x 134",
+    "source_multilingual_switch": "20/20",
+    "odia_code_mapping": "2/2",
+    "video_ingest_cases": "6/6",
+    "chair_ablation_f1": {
+      "105B only": 0.5455,
+      "70% 105B + 30% Prism": 1.0
+    }
+  }
+}
