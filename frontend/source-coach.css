@@ -410,6 +410,93 @@
 .studioSourcePersistent .chunkRow:hover {
   border-color: #4ce1bd;
 }
+.coachGrid.hasSource {
+  grid-template-columns: minmax(320px, 43%) minmax(0, 57%) !important;
+  gap: 14px !important;
+  height: 100%;
+  min-height: 0;
+}
+.coachGrid.hasSource > .sideProgress {
+  display: none;
+}
+.coachLeftSource {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  background: #101d2b;
+  border: 1px solid #2b4459;
+  overflow: hidden;
+}
+.coachLeftSource .sourceChunkPreview {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+.coachLeftHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.coachLeftHead small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+.coachModeBadge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(76, 225, 189, 0.45);
+  background: rgba(20, 74, 68, 0.45);
+  color: #8df5da;
+}
+.coachModeBadge.document {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(120, 53, 15, 0.35);
+  color: #fde68a;
+}
+.coachModeBadge.video {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(6, 78, 59, 0.35);
+  color: #a7f3d0;
+}
+.modeChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px 0;
+}
+.modeChipsRow button {
+  min-height: 0 !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  background: #142736 !important;
+  border: 1px solid #2e4b61 !important;
+  color: #dcebf5 !important;
+}
+.modeChipsRow button:hover {
+  border-color: #4ce1bd !important;
+}
+@media (max-width: 980px) {
+  .coachGrid.hasSource {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto;
+  }
+  .coachLeftSource {
+    height: auto;
+    max-height: 300px;
+  }
+}
 @media (max-width: 720px) {
   .sourceMetaRow {
     grid-template-columns: 1fr;

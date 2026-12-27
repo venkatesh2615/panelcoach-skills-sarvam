@@ -437,6 +437,31 @@ export function Learner() {
                     </section>
                   ))}
                 </div>
+                {(reports.length > 0 || sources.length > 0) && (
+                  <section aria-label="Learning mix">
+                    <small>COACHING MIX</small>
+                    {(() => {
+                      const nPanel = reports.length;
+                      const nDoc = sources.filter((s) => s.kind === "document").length;
+                      const nVid = sources.filter((s) => s.kind === "video").length;
+                      const tot = Math.max(1, nPanel + nDoc + nVid);
+                      return (
+                        <>
+                          <div style={{ display: "flex", height: 10, borderRadius: 999, overflow: "hidden", background: "#0e1d2b", marginBlock: "10px 8px" }}>
+                            {nPanel > 0 && <div style={{ width: `${(nPanel / tot) * 100}%`, background: "#2dd4bf" }} title={`Panel: ${nPanel}`} />}
+                            {nDoc > 0 && <div style={{ width: `${(nDoc / tot) * 100}%`, background: "#fbbf24" }} title={`Document: ${nDoc}`} />}
+                            {nVid > 0 && <div style={{ width: `${(nVid / tot) * 100}%`, background: "#34d399" }} title={`Video: ${nVid}`} />}
+                          </div>
+                          <div className="row" style={{ gap: 16, fontSize: 12.5, color: "#cbd5e1", flexWrap: "wrap" }}>
+                            <span><b style={{ color: "#2dd4bf" }}>●</b> Panel ({nPanel})</span>
+                            <span><b style={{ color: "#fbbf24" }}>●</b> Document ({nDoc})</span>
+                            <span><b style={{ color: "#34d399" }}>●</b> Video ({nVid})</span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </section>
+                )}
                 <div className="studyGrid">
                   <section className="feature">
                     <small>YOUR NEXT STEP</small>

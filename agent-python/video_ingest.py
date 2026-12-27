@@ -17,7 +17,10 @@ import asyncio
 import json
 import os
 import re
+import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -142,6 +145,74 @@ async def _fetch_oembed_title(client: httpx.AsyncClient, video_id: str) -> str |
     except Exception:
         pass
     return None
+
+
+def _try_ytdlp_sync(video_id: str) -> tuple[str | None, list[dict] | None]:
+    """Tier 1c: yt-dlp subtitle-only fallback (no video download, no API key)."""
+    uri = f"https://www.youtube.com/watch?v={video_id}"
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            proc = subprocess.run(
+                [
+                    "yt-dlp",
+                    "--no-playlist",
+                    "--skip-download",
+                    "--write-auto-subs",
+                    "--write-subs",
+                    "--sub-langs",
+                    "en.*,hi.*,ta.*,te.*,kn.*,ml.*,mr.*,bn.*,gu.*,pa.*,or.*",
+                    "--sub-format",
+                    "json3/vtt",
+                    "--socket-timeout",
+                    "15",
+                    "--print-json",
+                    "-o",
+                    f"{tmpdir}/sub.%(ext)s",
+                    uri,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=35,
+            )
+            title = None
+            if proc.stdout.strip():
+                try:
+                    meta = json.loads(proc.stdout.strip().splitlines()[-1])
+                    title = meta.get("title")
+                except Exception:
+                    pass
+            # Look for downloaded json3 subtitle files
+            for sub_path in sorted(Path(tmpdir).glob("*.json3")):
+                try:
+                    cap_json = json.loads(sub_path.read_text(encoding="utf-8", errors="ignore"))
+                    segs = []
+                    for ev in cap_json.get("events") or []:
+                        raw = "".join(s.get("utf8", "") for s in (ev.get("segs") or [])).strip()
+                        if raw:
+                            segs.append({"start": float(ev.get("tStartMs", 0)) / 1000.0, "text": raw})
+                    if segs:
+                        return title, segs
+                except Exception:
+                    pass
+            # Fallback: VTT cues
+            for sub_path in sorted(Path(tmpdir).glob("*.vtt")):
+                txt = sub_path.read_text(encoding="utf-8", errors="ignore")
+                segs = []
+                cur_start = None
+                for line in txt.splitlines():
+                    m = re.match(r"^(?:(\d{1,2}):)?(\d{2}):(\d{2})\.\d+\s*-->", line.strip())
+                    if m:
+                        cur_start = int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+                    elif cur_start is not None and line.strip() and not line.strip().startswith("WEBVTT"):
+                        clean = re.sub(r"<[^>]+>", "", line).strip()
+                        if clean:
+                            segs.append({"start": float(cur_start), "text": clean})
+                        cur_start = None
+                if segs:
+                    return title, segs
+            return title, None
+    except Exception:
+        return None, None
 
 
 def _try_transcript_api_sync(video_id: str) -> list[dict] | None:
@@ -428,6 +499,21 @@ async def ingest_youtube(url_or_id: str, gemini_key: str | None = None) -> dict:
                     "truncated": truncated,
                     "chunks": chunks,
                 }
+
+        # Tier 1c: yt-dlp subtitle-only fallback (no video download, no API key)
+        if tag not in ("live_stream", "unavailable"):
+            yd_title, yd_segs = await asyncio.to_thread(_try_ytdlp_sync, video_id)
+            if yd_segs:
+                chunks, truncated = group_segments_to_chunks(yd_segs)
+                if chunks:
+                    return {
+                        "ok": True,
+                        "videoId": video_id,
+                        "title": yd_title or title or f"YouTube {video_id}",
+                        "method": "yt-dlp captions",
+                        "truncated": truncated,
+                        "chunks": chunks,
+                    }
 
         if tag == "live_stream":
             return {

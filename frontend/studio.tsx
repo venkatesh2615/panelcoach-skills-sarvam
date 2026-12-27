@@ -315,6 +315,7 @@ export default function Studio() {
         if (JSON.stringify(body).length > 31000)
           throw Error("Conversation limit reached. Start a new drill.");
       }
+      // Make sure action === "scenario" always receives sourcePacket & kind when active!
       if (body.action && body.action !== "read" && preferences.memory) {
         const previous = history.find((h) => h.skill === skill);
         body.studyContext = {
@@ -811,15 +812,49 @@ export default function Studio() {
       </button>
     </div>
   );
-  if (account === undefined)
+  const coachKind = activeSource?.kind || "interview";
+  const coachSteps =
+    coachKind === "document"
+      ? ["Explore", "Concepts", "Quick quiz"]
+      : coachKind === "video"
+        ? ["Watch & ask", "Chapters", "Teach back"]
+        : ["Gap check", "Teach back", "Compare"];
+  const coachBadgeLabel =
+    coachKind === "document"
+      ? "Document Tutor"
+      : coachKind === "video"
+        ? "Lecture Companion"
+        : "Interview Gap Coach";
+  const modeChips =
+    coachKind === "document"
+      ? [
+          ["Summarize", "Give me a crisp 3-bullet summary with page citations."],
+          ["Key terms", "List the 5 most important concepts in this document with [p.#]."],
+          ["Quiz me", "Ask me one friendly concept-check question from [p.1]."],
+          ["Draw diagram", "draw it"],
+        ]
+      : coachKind === "video"
+        ? [
+            ["Key takeaways", "Summarize the main takeaways of this lecture with [MM:SS] timestamps."],
+            ["Explain " + (activeSource?.chunks?.[0]?.ref || "00:00"), "Explain what happens at [" + (activeSource?.chunks?.[0]?.ref || "00:00") + "] simply with an example."],
+            ["Chapter check", "Ask me one quick recall question based on the lecture."],
+            ["Draw diagram", "draw it"],
+          ]
+        : [];
+  if (account === undefined && !activeSource)
     return <div className="dark coachApp">Opening studio…</div>;
   return (
     <div className="dark coachApp" data-role="tutor">
       <header>
         <Brand />
         <LanguagePicker compact />
-        <b className="tutorBadge">Sarvam Tutor</b><div className="coachNav">
-
+        <b className={"coachModeBadge " + coachKind}>{coachBadgeLabel}</b>
+        <div className="coachNav">
+          {activeSource && (
+            <button type="button" onClick={() => setSourceOpen((v) => !v)}>
+              {sourceOpen ? "Hide source" : "Show source"}
+            </button>
+          )}
           <a href="/learner">{t("studio.backDash")}</a>
         </div>
       </header>
@@ -839,7 +874,54 @@ export default function Studio() {
         </div>
       ) : (
         <main className="coachBody">
-          <div className="coachGrid">
+          <div className={"coachGrid" + (activeSource && sourceOpen ? " hasSource" : "")}>
+            {activeSource && sourceOpen && (
+              <section className="coachLeftSource" aria-label="Study source">
+                <div className="coachLeftHead">
+                  <small>{coachKind === "video" ? "Lecture chapters" : "Document passages"} · {activeSource.chunks.length}</small>
+                  <button type="button" onClick={() => show("diagram")}>Diagram</button>
+                </div>
+                {activeSource.meta?.videoId && (
+                  <div className="sourceVideoPreview">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}`}
+                      title={activeSource.title}
+                      allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+                {activeSource.chunks.length > 3 && (
+                  <input
+                    className="studioChunkSearch"
+                    placeholder="Filter by keyword, page (p.2), or timestamp (02:15)…"
+                    value={sourceFilter}
+                    onChange={(e) => setSourceFilter(e.target.value)}
+                  />
+                )}
+                <div className="sourceChunkPreview">
+                  {activeSource.chunks
+                    .filter((c) => {
+                      const q = sourceFilter.trim().toLowerCase();
+                      return !q || c.ref.toLowerCase().includes(q) || c.text.toLowerCase().includes(q);
+                    })
+                    .map((c) => (
+                      <div
+                        className="chunkRow"
+                        key={c.ref + c.text.slice(0, 8)}
+                        onClick={() => {
+                          if (typeof c.startSec === "number") setVideoSeek(c.startSec);
+                          else write((prev) => prev || `Explain [${c.ref}]: `);
+                        }}
+                        title={typeof c.startSec === "number" ? "Jump video to " + c.ref : "Ask tutor about " + c.ref}
+                      >
+                        <span className="chunkRef">{c.ref}</span>
+                        <p>{c.text}</p>
+                      </div>
+                    ))}
+                </div>
+              </section>
+            )}
             <div className="chatPane">
               <div className="chatTop">
                 <h1 className="topicTitle" title={skill}>{skill}</h1>
@@ -848,7 +930,7 @@ export default function Studio() {
                   aria-label="Lesson progress"
                   aria-live="polite"
                 >
-                  {["Gap check", "Teach back", "Compare"].map((s, i) => (
+                  {coachSteps.map((s, i) => (
                     <b
                       key={s}
                       aria-current={i === n ? "step" : undefined}
@@ -869,59 +951,21 @@ export default function Studio() {
                   </button>
                 </div>
               </div>
-              {activeSource && (
-                <div className="studioSourcePersistent">
-                  <div className="row" style={{ justifyContent: "space-between", width: "100%", gap: 8 }}>
-                    <small>
-                      Grounded in {activeSource.kind === "video" ? "Video" : "Document"} · <b>{activeSource.title}</b> ({activeSource.chunks.length} passages)
-                    </small>
-                    <button type="button" onClick={() => setSourceOpen((v) => !v)}>
-                      {sourceOpen ? "Hide source" : "Show source"}
+              {!live && modeChips.length > 0 && (
+                <div className="modeChipsRow" aria-label="Quick prompts">
+                  {modeChips.map(([label, promptText]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={locked}
+                      onClick={() => {
+                        if (promptText === "draw it") show("diagram");
+                        else chat(promptText, false);
+                      }}
+                    >
+                      {label}
                     </button>
-                  </div>
-                  {sourceOpen && (
-                    <div className="studioSourceDrawer">
-                      {activeSource.meta?.videoId && (
-                        <div className="sourceVideoPreview" style={{ maxHeight: 190 }}>
-                          <iframe
-                            src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}`}
-                            title={activeSource.title}
-                            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                          />
-                        </div>
-                      )}
-                      {activeSource.chunks.length > 4 && (
-                        <input
-                          className="studioChunkSearch"
-                          placeholder="Filter passages by keyword, page (p.2), or timestamp (02:15)…"
-                          value={sourceFilter}
-                          onChange={(e) => setSourceFilter(e.target.value)}
-                        />
-                      )}
-                      <div className="sourceChunkPreview" style={{ maxHeight: 165 }}>
-                        {activeSource.chunks
-                          .filter((c) => {
-                            const q = sourceFilter.trim().toLowerCase();
-                            return !q || c.ref.toLowerCase().includes(q) || c.text.toLowerCase().includes(q);
-                          })
-                          .map((c) => (
-                            <div
-                              className="chunkRow"
-                              key={c.ref + c.text.slice(0, 8)}
-                              onClick={() => {
-                                if (typeof c.startSec === "number") setVideoSeek(c.startSec);
-                                else write((prev) => prev || `Explain [${c.ref}]: `);
-                              }}
-                              title={typeof c.startSec === "number" ? "Jump video to " + c.ref : "Ask tutor about " + c.ref}
-                            >
-                              <span className="chunkRef">{c.ref}</span>
-                              <p>{c.text.slice(0, 210)}{c.text.length > 210 ? "…" : ""}</p>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  )}
+                  ))}
                 </div>
               )}
               {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,source:activeSource,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>

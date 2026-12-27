@@ -408,7 +408,8 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
 
   if (path === "sources/video" && req.method === "POST") {
     const limitKey = owner ? `yt-src:${owner}` : `yt-src-ip:${ipHash}`;
-    if ((await bump(limitKey)).count > (owner ? 50 : 15)) {
+    const existingCount = (await sql("SELECT count FROM limits WHERE ip=? AND day=?", limitKey, day).first())?.count || 0;
+    if (existingCount >= (owner ? 200 : 50)) {
       return json({
         code: "RATE_LIMITED",
         reason: "Daily YouTube import limit reached on this browser/IP. Paste the transcript or upload an .srt/.vtt file to continue right away.",
@@ -473,6 +474,7 @@ export async function handleSources(req, e, sql, check, path, day, owner, ipHash
     const title = String(ingest.title || `YouTube ${videoId}`).slice(0, 100);
     const sha256 = await sha256Hex("yt|" + videoId + "|" + (ingest.method || ""));
     const vectorsB64 = await embedChunks(e.SARVAM_API_KEY, chunks);
+    await bump(limitKey);
     if (vectorsB64) await bump("studio:embed_chunks");
     await bump(String(ingest.method || "").includes("Gemini") ? "studio:yt_gemini" : "studio:yt_captions");
     const nowIso = new Date().toISOString();
