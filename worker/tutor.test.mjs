@@ -138,7 +138,7 @@ test("ambiguous Devanagari preserves Marathi and clear language switches still w
 });
 
 test("independent drills cannot link to invented interview, page or video references", async t => {
-  const result = await mockLesson(t, "scenario", "What would you do? [seg 1] [Q4] [p.3] [02:15]", {}, {sourcePacket:null},
+  const result = await mockLesson(t, "scenario", "You mentioned using a replica. What would you do? [seg 1] [Q4] [p.3] [02:15]", {}, {sourcePacket:null},
     ({context})=>assert.equal(context.mode,"independent"));
   assert.equal(result.question,"What would you do?");
 });
