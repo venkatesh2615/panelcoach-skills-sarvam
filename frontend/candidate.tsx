@@ -162,7 +162,7 @@ export default function Candidate() {
       </div>
     );
   return (
-    <div className="dark">
+    <div className={live ? "dark liveRoom" : "dark"}>
       <header>
         <Brand />
         <b>
@@ -325,6 +325,7 @@ function Studio({
     [seconds, tick] = useState(0),
     [speaking, talk] = useState(false),
     [traceOpen, setTraceOpen] = useState(false),
+    [handOpen, setHandOpen] = useState(false),
     [traceLog, setTraceLog] = useState<TraceEntry[]>([]),
     [nudge, setNudge] = useState<{ text: string; tone?: "teal" | "amber" } | null>(null);
   const micMutedRef = useRef(false);
@@ -602,33 +603,50 @@ function Studio({
         </div>
       )}
       {hand && active.turn === hand.due - 1 && (
-        <section
-          role="status"
-          style={{
-            marginBottom: 10,
-            padding: "12px 16px",
-            borderRadius: 12,
-            border: "1px solid #14b8a6",
-            background: "rgba(13, 148, 136, 0.14)",
-          }}
-        >
-          <div className="spread" style={{ gap: 10, flexWrap: "wrap" }}>
-            <b>
-              <Hand size={14} style={{ display: "inline", marginRight: 6 }} />
-              {hand.name} approved for Q{hand.due} ({hand.interview_mode === "guided" ? "Guided Demo" : "Adaptive · Live Gate"})
-            </b>
-            {hand.combined_score != null && (
-              <small>
-                Supervisor {Number(hand.supervisor_score ?? 0).toFixed(2)} ·{" "}
-                {hand.prism_probability != null
-                  ? `Prism ${Number(hand.prism_probability).toFixed(2)} · `
-                  : ""}
-                Combined {Number(hand.combined_score).toFixed(3)} · Threshold{" "}
-                {Number(hand.threshold ?? 0.8).toFixed(2)}
-              </small>
-            )}
+        <section className="handBanner" role="status">
+          <div className="handBannerRow">
+            <span className="handBannerText">
+              <Hand size={13} aria-hidden />
+              <b>{hand.name}</b> joins at <b>Q{hand.due}</b>
+              {hand.topic ? ` · ${String(hand.topic).slice(0, 72)}` : ""}
+              <span className="handModeTag">
+                {hand.interview_mode === "guided" ? "Guided Demo" : "Adaptive Gate"}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="handWhyBtn"
+              aria-expanded={handOpen}
+              onClick={() => setHandOpen((v) => !v)}
+            >
+              {handOpen ? "Hide details" : "Why?"}
+            </button>
           </div>
-          {hand.reason && <p style={{ margin: "6px 0 0", fontSize: 13 }}>{hand.reason}</p>}
+          {handOpen && (
+            <div className="handPopover" role="dialog" aria-label="Specialist follow-up details">
+              <div className="handPopoverHead">
+                <b>Follow-up scheduled for Q{hand.due}</b>
+                <button type="button" onClick={() => setHandOpen(false)} aria-label="Close details">
+                  ×
+                </button>
+              </div>
+              {hand.combined_score != null && (
+                <p className="handScores">
+                  Supervisor <b>{Number(hand.supervisor_score ?? 0).toFixed(2)}</b>
+                  {hand.prism_probability != null ? (
+                    <> · Prism <b>{Number(hand.prism_probability).toFixed(2)}</b></>
+                  ) : null}
+                  {" "}· Combined <b>{Number(hand.combined_score).toFixed(2)}</b> · Gate{" "}
+                  <b>{Number(hand.threshold ?? 0.8).toFixed(2)}</b>
+                </p>
+              )}
+              <p className="handExplain">
+                {hand.interview_mode === "guided" && Number(hand.combined_score ?? 0) < Number(hand.threshold ?? 0.8)
+                  ? `Guided demo scheduled ${hand.name} to demonstrate a specialist follow-up on ${hand.topic || `Q${hand.source_turn}`}.`
+                  : `${hand.name} raised a hand to explore ${hand.topic || `your answer on Q${hand.source_turn}`} in more depth.`}
+              </p>
+            </div>
+          )}
         </section>
       )}
       <div className="row answer-controls">

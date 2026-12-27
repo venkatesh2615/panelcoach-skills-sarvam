@@ -228,7 +228,7 @@ async def run_panel(ctx, endpoint, headers, trace):
                        prism_probability=prism_prob, combined_score=combined_score,
                        threshold=Chair.THRESHOLD)
             await send("HAND_APPROVED", persona_id=target["id"], name=target["name"],
-                       source_turn=n, due=current+1, reason=decision.get("reason", ""),
+                       source_turn=n, due=current+1,
                        topic=decision.get("topic", ""), interview_mode=chair.mode,
                        supervisor_score=supervisor_score, prism_probability=prism_prob,
                        combined_score=combined_score, threshold=Chair.THRESHOLD)

@@ -153,9 +153,9 @@ export function MilestoneStepper({
       ? 4
       : isIntervention
         ? 3
-        : ratio <= 0.35
+        : currentTurn <= 2
           ? 1
-          : ratio <= 0.85
+          : ratio <= 0.75
             ? 2
             : 3;
 
