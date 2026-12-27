@@ -4,6 +4,9 @@ import { studyLanguages } from "../worker/languages.js";
 import { LiveTutor } from "./LiveTutor";
 import { TeachingDiagrams } from "./TeachingDiagrams";
 import { ProgressCardButton } from "./ProgressCard";
+import { getGuestSource, type SourcePacket } from "./sourceStore";
+import { detectCoachCommand, isSilentAudio } from "./sourceCommands";
+import "./source-coach.css";
 import { useState, useRef, useEffect } from "react";
 import { api, Brand } from "./shared";
 import {
@@ -109,7 +112,10 @@ export default function Studio() {
     [preferences, prefs] = useState<any>({});
   const [history, save] = useState([]),
     [reports, reportsSet] = useState<any[]>([]),
-    [keep, remember] = useState(false);
+    [keep, remember] = useState(false),
+    [activeSource, setActiveSource] = useState<SourcePacket | null>(null),
+    [sourceOpen, setSourceOpen] = useState(false),
+    [videoSeek, setVideoSeek] = useState(0);
   const [lang, language] = useState("en-IN"),
     [answer, write] = useState(""),
     [attempts, set] = useState([]),
@@ -158,6 +164,23 @@ export default function Studio() {
     scenario[Math.min(n, 1)] + (goal ? " • " + goal.slice(0, 800) : "");
   const locked = !!busy || mic || playing;
   useEffect(() => {
+    const srcId = new URLSearchParams(location.search).get("source") || plan.sourceId;
+    if (srcId) {
+      const local = getGuestSource(srcId);
+      if (local) {
+        setActiveSource(local);
+        setSourceOpen(true);
+      } else {
+        api("sources/" + encodeURIComponent(srcId), undefined, "")
+          .then((row: SourcePacket) => {
+            if (row?.chunks?.length) {
+              setActiveSource(row);
+              setSourceOpen(true);
+            }
+          })
+          .catch(() => {});
+      }
+    }
     api("learner/me", undefined, "")
       .then(async (p) => {
         if (plan.owner && plan.owner !== p?.id) {
@@ -232,7 +255,14 @@ export default function Studio() {
         body.goal = goal;
         body.previousAttempt = latest;
         body.dialogue = hints;
-        if (JSON.stringify(body).length > 27000)
+        if (activeSource?.chunks?.length) {
+          body.sourcePacket = {
+            kind: activeSource.kind,
+            title: activeSource.title,
+            chunks: activeSource.chunks.slice(0, 8),
+          };
+        }
+        if (JSON.stringify(body).length > 31000)
           throw Error("Conversation limit reached. Start a new drill.");
       }
       if (body.action && body.action !== "read" && preferences.memory) {
@@ -421,8 +451,12 @@ export default function Studio() {
           }
           const rec = new MediaRecorder(stream);
           recorder.current = rec;
-          rec.ondataavailable = (e) => {
+          rec.ondataavailable = async (e) => {
             if (!e.data || e.data.size === 0) return;
+            if (await isSilentAudio(e.data)) {
+              warn("Didn’t catch speech — move closer to the mic or type below.");
+              return;
+            }
             const form = new FormData();
             const type = (e.data.type || "audio/webm").split(";")[0];
             const ext = type.split("/")[1] || "webm";
@@ -516,6 +550,23 @@ export default function Studio() {
   }
   function chat(message: string, clear = false) {
     if (!message.trim() || locked) return;
+    const cmd = detectCoachCommand(message);
+    if (cmd === "pause") {
+      stop();
+      warn("Paused. Ask or type whenever you’re ready.");
+      if (clear) write("");
+      return;
+    }
+    if (cmd === "diagram") {
+      show("diagram");
+      if (clear) write("");
+      return;
+    }
+    if (cmd === "source" && activeSource) {
+      setSourceOpen(true);
+      if (clear) write("");
+      return;
+    }
     const token = turn.current;
     dialog.current?.close();
     call(
@@ -766,7 +817,48 @@ export default function Studio() {
                   </button>
                 </div>
               </div>
-              {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>
+              {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,source:activeSource,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>
+                {activeSource && (
+                  <div className="studioSourceBar">
+                    <div className="row" style={{ justifyContent: "space-between", width: "100%", gap: 8 }}>
+                      <small>
+                        Grounded in {activeSource.kind === "video" ? "Video" : "Document"} · <b>{activeSource.title}</b> ({activeSource.chunks.length} passages)
+                      </small>
+                      <button type="button" onClick={() => setSourceOpen((v) => !v)}>
+                        {sourceOpen ? "Hide source" : "Show source"}
+                      </button>
+                    </div>
+                    {sourceOpen && (
+                      <div className="studioSourceDrawer">
+                        {activeSource.meta?.videoId && (
+                          <div className="sourceVideoPreview" style={{ maxHeight: 190 }}>
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${activeSource.meta.videoId}?start=${videoSeek}`}
+                              title={activeSource.title}
+                              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                            />
+                          </div>
+                        )}
+                        <div className="sourceChunkPreview" style={{ maxHeight: 165 }}>
+                          {activeSource.chunks.slice(0, 10).map((c) => (
+                            <div
+                              className="chunkRow"
+                              key={c.ref + c.text.slice(0, 8)}
+                              style={{ cursor: activeSource.meta?.videoId ? "pointer" : "default" }}
+                              onClick={() => {
+                                if (typeof c.startSec === "number") setVideoSeek(c.startSec);
+                              }}
+                            >
+                              <span className="chunkRef">{c.ref}</span>
+                              <p>{c.text.slice(0, 200)}{c.text.length > 200 ? "…" : ""}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {plan.interview && (
                   <small>Based on your interview · {goal || skill}</small>
                 )}
