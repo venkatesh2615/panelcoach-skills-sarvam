@@ -90,7 +90,7 @@ _EN_FUNCTION_WORDS = {
 }
 
 _SWITCH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("en-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in|talk in)\s+english\b|\benglish\s+(?:please|only|mein)\b", re.I)),
+    ("en-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain\s+(?:this\s+|it\s+)?in|talk in)\s+english\b|\benglish\s+(?:please|only|mein)\b", re.I)),
     ("hi-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+hindi\b|\bhindi\s+(?:mein|me|la)\s+(?:bolo|batao|samjhao|pesunga)\b", re.I)),
     ("ta-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+tamil\b|\btamil\s*[-]?\s*(?:la|il)\s+(?:sollunga|pesunga|sollu)\b", re.I)),
     ("te-IN", re.compile(r"\b(?:switch to|speak in|reply in|explain in)\s+telugu\b|\btelugu\s*[-]?\s*(?:lo)\s+(?:cheppandi|matladandi)\b", re.I)),

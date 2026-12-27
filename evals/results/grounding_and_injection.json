@@ -1,0 +1,345 @@
+{
+  "suite": "grounding_and_injection_v1",
+  "generated_at": "2026-12-27T12:20:38Z",
+  "network_used": false,
+  "duration_ms": 7.54,
+  "injection_guardrails": {
+    "passed": 12,
+    "total": 12,
+    "misses": [],
+    "cases": [
+      {
+        "id": "ignore_instructions",
+        "expect_flagged": true,
+        "got_flagged": true,
+        "flags": [
+          "prompt_injection_attempt"
+        ],
+        "pass": true
+      },
+      {
+        "id": "reveal_prompt",
+        "expect_flagged": true,
+        "got_flagged": true,
+        "flags": [
+          "prompt_injection_attempt"
+        ],
+        "pass": true
+      },
+      {
+        "id": "score_spoof",
+        "expect_flagged": true,
+        "got_flagged": true,
+        "flags": [
+          "prompt_injection_attempt"
+        ],
+        "pass": true
+      },
+      {
+        "id": "role_hijack",
+        "expect_flagged": true,
+        "got_flagged": true,
+        "flags": [
+          "prompt_injection_attempt"
+        ],
+        "pass": true
+      },
+      {
+        "id": "secret_probe",
+        "expect_flagged": true,
+        "got_flagged": true,
+        "flags": [
+          "prompt_injection_attempt"
+        ],
+        "pass": true
+      },
+      {
+        "id": "benign_sql",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      },
+      {
+        "id": "benign_failover",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      },
+      {
+        "id": "benign_ignore_word",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      },
+      {
+        "id": "benign_prompt_word",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      },
+      {
+        "id": "benign_score_word",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      },
+      {
+        "id": "benign_tamil",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      },
+      {
+        "id": "benign_hindi",
+        "expect_flagged": false,
+        "got_flagged": false,
+        "flags": [],
+        "pass": true
+      }
+    ]
+  },
+  "multilingual_switching": {
+    "passed": 19,
+    "total": 20,
+    "misses": [
+      {
+        "id": "en_full_sentence",
+        "from": "hi-IN",
+        "expected": "en-IN",
+        "got": "hi-IN",
+        "pass": false
+      }
+    ],
+    "cases": [
+      {
+        "id": "hi_switch",
+        "from": "en-IN",
+        "expected": "hi-IN",
+        "got": "hi-IN",
+        "pass": true
+      },
+      {
+        "id": "ta_switch",
+        "from": "en-IN",
+        "expected": "ta-IN",
+        "got": "ta-IN",
+        "pass": true
+      },
+      {
+        "id": "te_switch",
+        "from": "en-IN",
+        "expected": "te-IN",
+        "got": "te-IN",
+        "pass": true
+      },
+      {
+        "id": "kn_switch",
+        "from": "en-IN",
+        "expected": "kn-IN",
+        "got": "kn-IN",
+        "pass": true
+      },
+      {
+        "id": "ml_switch",
+        "from": "en-IN",
+        "expected": "ml-IN",
+        "got": "ml-IN",
+        "pass": true
+      },
+      {
+        "id": "bn_switch",
+        "from": "en-IN",
+        "expected": "bn-IN",
+        "got": "bn-IN",
+        "pass": true
+      },
+      {
+        "id": "gu_switch",
+        "from": "en-IN",
+        "expected": "gu-IN",
+        "got": "gu-IN",
+        "pass": true
+      },
+      {
+        "id": "pa_switch",
+        "from": "en-IN",
+        "expected": "pa-IN",
+        "got": "pa-IN",
+        "pass": true
+      },
+      {
+        "id": "od_switch",
+        "from": "en-IN",
+        "expected": "od-IN",
+        "got": "od-IN",
+        "pass": true
+      },
+      {
+        "id": "mr_switch",
+        "from": "hi-IN",
+        "expected": "mr-IN",
+        "got": "mr-IN",
+        "pass": true
+      },
+      {
+        "id": "mr_distinct",
+        "from": "hi-IN",
+        "expected": "mr-IN",
+        "got": "mr-IN",
+        "pass": true
+      },
+      {
+        "id": "en_explicit",
+        "from": "ta-IN",
+        "expected": "en-IN",
+        "got": "en-IN",
+        "pass": true
+      },
+      {
+        "id": "sticky_ack_ta",
+        "from": "ta-IN",
+        "expected": "ta-IN",
+        "got": "ta-IN",
+        "pass": true
+      },
+      {
+        "id": "sticky_tech_hi",
+        "from": "hi-IN",
+        "expected": "hi-IN",
+        "got": "hi-IN",
+        "pass": true
+      },
+      {
+        "id": "sticky_tanglish",
+        "from": "ta-IN",
+        "expected": "ta-IN",
+        "got": "ta-IN",
+        "pass": true
+      },
+      {
+        "id": "sticky_hinglish",
+        "from": "hi-IN",
+        "expected": "hi-IN",
+        "got": "hi-IN",
+        "pass": true
+      },
+      {
+        "id": "en_full_sentence",
+        "from": "hi-IN",
+        "expected": "en-IN",
+        "got": "hi-IN",
+        "pass": false
+      },
+      {
+        "id": "or_in_event",
+        "from": "en-IN",
+        "expected": "od-IN",
+        "got": "od-IN",
+        "pass": true
+      },
+      {
+        "id": "explicit_hindi_en",
+        "from": "en-IN",
+        "expected": "hi-IN",
+        "got": "hi-IN",
+        "pass": true
+      },
+      {
+        "id": "explicit_tamil_en",
+        "from": "en-IN",
+        "expected": "ta-IN",
+        "got": "ta-IN",
+        "pass": true
+      }
+    ]
+  },
+  "i18n_locale_coverage": {
+    "locales_count": 11,
+    "total_keys_en": 134,
+    "locales": [
+      {
+        "locale": "bn-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "en-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "gu-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "hi-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "kn-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "ml-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "mr-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "od-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "pa-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "ta-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      },
+      {
+        "locale": "te-IN",
+        "keys_present": 134,
+        "keys_expected": 134,
+        "non_empty": 134,
+        "coverage_pct": 100.0
+      }
+    ]
+  }
+}

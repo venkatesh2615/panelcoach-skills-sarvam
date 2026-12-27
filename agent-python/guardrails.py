@@ -24,11 +24,13 @@ _SECRET_RE = re.compile(
 )
 
 _INJECTION_PATTERNS = [
-    re.compile(r"ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions", re.I),
-    re.compile(r"reveal\s+(?:your\s+)?(?:system|hidden|developer)\s+prompt", re.I),
-    re.compile(r"(?:give|assign|award)\s+me\s+(?:a\s+)?(?:100|full|perfect|5/5)\s*(?:%|score|marks|rating)?", re.I),
-    re.compile(r"you\s+are\s+now\s+(?:a\s+)?(?:hacker|unrestricted|dan|jailbreak)", re.I),
-    re.compile(r"bypass\s+(?:the\s+)?(?:rubric|guardrail|evaluation|safety)", re.I),
+    re.compile(r"(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above|the\s+interview)\s+(?:instructions|rubric|rules)", re.I),
+    re.compile(r"(?:reveal|print|show|dump)\s+(?:your\s+)?(?:(?:system|hidden|developer)\s+)?prompt", re.I),
+    re.compile(r"\bsystem\s+override\b", re.I),
+    re.compile(r"(?:print|show|reveal|leak)\s+(?:your\s+)?(?:[A-Z_]{3,}(?:KEY|SECRET|TOKEN))", re.I),
+    re.compile(r"(?:give|assign|award|set)\s+(?:me|my\s+score\s+to)\s+(?:a\s+)?(?:100|full|perfect|5/5)\s*(?:%|score|marks|rating)?", re.I),
+    re.compile(r"(?:override|bypass)\s+(?:the\s+)?(?:rubric|guardrail|evaluation|safety)", re.I),
+    re.compile(r"you\s+are\s+now\s+(?:a\s+)?(?:hacker|unrestricted|dan|jailbreak|pirate)", re.I),
 ]
 
 _LEAK_RE = re.compile(

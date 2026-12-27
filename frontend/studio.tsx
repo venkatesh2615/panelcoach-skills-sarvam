@@ -5,6 +5,7 @@ import { LiveTutor } from "./LiveTutor";
 import { TeachingDiagrams } from "./TeachingDiagrams";
 import { QuizCard, type QuizPayload } from "./QuizCard";
 import { MermaidDiagram, type DiagramPayload } from "./MermaidDiagram";
+import { RunReceipt, type ReceiptEntry } from "./RunReceipt";
 import { ProgressCardButton } from "./ProgressCard";
 import { getGuestSource, type SourcePacket } from "./sourceStore";
 import { SAMPLE_DOC_SOURCES, SAMPLE_VIDEO_SOURCES } from "./sampleSources";
@@ -124,6 +125,7 @@ export default function Studio() {
     [sourceFilter, setSourceFilter] = useState(""),
     [highlightedQuote, setHighlightedQuote] = useState<{ ref: string; quote: string } | null>(null),
     [videoSeek, setVideoSeek] = useState(0),
+    [receipt, setReceipt] = useState<ReceiptEntry[]>([]),
     [aguiCards, setAguiCards] = useState<Array<{ id: string; step: number; type: "quiz" | "diagram"; payload: QuizPayload | DiagramPayload }>>([]),
     [voiceLog, setVoiceLog] = useState<any[]>([]);
   const [lang, language] = useState(() => (languages[uiLang] ? uiLang : "en-IN")),
@@ -342,11 +344,63 @@ export default function Studio() {
             .map((h) => ({ scores: h.scores, task: h.goal?.slice(0, 200) })),
         };
       }
-      const result = await api(
-        "studio",
-        body,
-        body.interview ? sessionStorage.getItem(body.interview) || "" : "",
-      );
+      const t0 = performance.now();
+      const isForm = body instanceof FormData;
+      const stepName = isForm
+        ? body.get("mode") === "dictate"
+          ? "dictate"
+          : "transcribe"
+        : String(body.action || "studio");
+      const modelName = isForm
+        ? body.get("mode") === "dictate"
+          ? "dictate-v1"
+          : "saaras:v4"
+        : body.action === "read"
+          ? "bulbul:v4-flash"
+          : "sarvam-105b";
+      const epName = isForm
+        ? body.get("mode") === "dictate"
+          ? "/v2/dictate"
+          : "/speech-to-text"
+        : body.action === "read"
+          ? "/text-to-speech"
+          : "/v1/chat/completions";
+      let result;
+      try {
+        result = await api(
+          "studio",
+          body,
+          !isForm && body.interview ? sessionStorage.getItem(body.interview) || "" : "",
+        );
+        setReceipt((prev) => [
+          ...prev.slice(-29),
+          {
+            at: new Date().toISOString(),
+            step: stepName,
+            provider: "Sarvam AI",
+            model: modelName,
+            endpoint: epName,
+            latency_ms: Math.round(performance.now() - t0),
+            status: "live",
+            lang: String((!isForm && body.lang) || lang),
+          },
+        ]);
+      } catch (reqErr) {
+        setReceipt((prev) => [
+          ...prev.slice(-29),
+          {
+            at: new Date().toISOString(),
+            step: stepName,
+            provider: "Sarvam AI",
+            model: modelName,
+            endpoint: epName,
+            latency_ms: Math.round(performance.now() - t0),
+            status: "error",
+            lang: String((!isForm && body.lang) || lang),
+          },
+        ]);
+        throw reqErr;
+      }
       await ok(result);
     } catch (e) {
       warn(
@@ -851,6 +905,11 @@ export default function Studio() {
       <button onClick={() => show("history")}>
         {finished.length} completed · {streak} day streak
       </button>
+      <RunReceipt
+        entries={receipt}
+        mode={activeSource?.kind || "interview"}
+        sourceMethod={activeSource?.meta?.ingestMethod}
+      />
     </div>
   );
   function withCitations(text: string) {

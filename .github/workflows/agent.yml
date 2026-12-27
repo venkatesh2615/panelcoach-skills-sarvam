@@ -39,3 +39,5 @@ jobs:
           python tests/test_kpi_metrics.py
           python tests/test_tutor_lang.py
           python tests/test_video_ingest.py
+      - name: Zero-network offline verifier
+        run: python checks/verify_offline.py

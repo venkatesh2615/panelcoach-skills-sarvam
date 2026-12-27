@@ -438,6 +438,84 @@
 .ytExternalLink:hover {
   text-decoration: underline;
 }
+.runReceiptBox {
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(71, 85, 105, 0.35);
+  background: rgba(15, 23, 42, 0.04);
+  color: inherit;
+  overflow: hidden;
+}
+.dark .runReceiptBox {
+  border-color: #264257;
+  background: rgba(11, 24, 35, 0.85);
+}
+.runReceiptBox summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f766e;
+  cursor: pointer;
+  list-style: none;
+}
+.dark .runReceiptBox summary {
+  color: #8eead3;
+}
+.runReceiptBox summary::-webkit-details-marker {
+  display: none;
+}
+.runReceiptBody {
+  display: grid;
+  gap: 6px;
+  padding: 0 10px 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+}
+.receiptList {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+}
+.receiptRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+.dark .receiptRow {
+  color: #b7cad9;
+}
+.receiptRow b {
+  color: #0f172a;
+  font-weight: 600;
+}
+.dark .receiptRow b {
+  color: #e6f2fa;
+}
+.receiptEmpty {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #64748b;
+}
+.dark .receiptEmpty {
+  color: #8fa6b8;
+}
+.receiptDownloadBtn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 0 !important;
+  padding: 6px 10px !important;
+  margin-top: 4px;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
 @media (max-width: 640px) {
   .quizTopBar {
     flex-direction: column;
