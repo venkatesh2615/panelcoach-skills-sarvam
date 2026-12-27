@@ -4,9 +4,9 @@
 
 Sarvam Year-End Hackathon 2026 · Resolution 04 · Learn a New Skill
 
-[**Watch the narrated overview**](docs/demo-90s.mp4) · [**Meet the sample panel**](https://sarvam-panelcoach.pages.dev/tour) · [Start a practice interview](https://sarvam-panelcoach.pages.dev/practice) · [Explore the admin workspace](https://sarvam-panelcoach.pages.dev/admin)
+[**Watch the 60s story (EN)**](frontend/public/coach-story.mp4) · [**Hindi (HI)**](frontend/public/coach-story-hi.mp4) · [**Meet the sample panel**](https://sarvam-panelcoach.pages.dev/tour) · [Start a practice interview](https://sarvam-panelcoach.pages.dev/practice) · [Explore the admin workspace](https://sarvam-panelcoach.pages.dev/admin)
 
-![PanelCoach interactive tour](docs/judge-tour.jpg)
+![PanelCoach interactive tour](frontend/public/coach-poster.jpg)
 
 ## A customer paid. Where’s the order?
 
@@ -16,7 +16,7 @@ The backup is 850 milliseconds behind. The specialist follows up in Tamil, askin
 
 In Skill Studio, she can revisit her own words, inspect a failover diagram and practise a stronger explanation. In a new scenario, she checks that every paid railway booking has a confirmed seat. The skill she is practising is **choosing evidence that a system worked**.
 
-This is an illustrative learner journey. The interactive tour also offers English, Hindi and Telugu audio. Its free English exercise matches phrases for action, reasoning and verification. For question-aware feedback, use [Skill Studio](https://sarvam-panelcoach.pages.dev/learn).
+The interactive tour (`/tour`) follows a clean 3-zone flow (**Watch** 60s EN/HI story → **Try It Now** live `/api/mcp` exercise → collapsible **Backstage** traces). Its free English exercise matches phrases for action, reasoning and verification. For question-aware feedback, use [Skill Studio](https://sarvam-panelcoach.pages.dev/learn).
 
 ## Follow one learner through the product
 
@@ -27,7 +27,7 @@ This is an illustrative learner journey. The interactive tour also offers Englis
 
 Voice practice supports English and ten Indian languages. Written study notes support 22 Indian languages. The saved language checks measure sample responses. Scoring equivalence across languages and long-term learner outcomes remain open questions.
 
-[Earlier narrated overview](docs/demo-90s.mp4) · [Hindi overview](docs/demo-90s-hi.mp4) · [Extended walkthrough](docs/demo-5min.mp4) · [Session recording](demo_sarvam_panelcoach_5min.mp4) · [Architecture and local setup](docs/ARCHITECTURE.md)
+[60s story (EN)](frontend/public/coach-story.mp4) · [60s story (HI)](frontend/public/coach-story-hi.mp4) · [Narrated 90s overview](docs/demo-90s.mp4) · [Hindi 90s overview](docs/demo-90s-hi.mp4) · [Extended 5m walkthrough](docs/demo-5min.mp4) · [Architecture and local setup](docs/ARCHITECTURE.md)
 
 ## Reproducible Sarvam Evaluations ([`evals/`](evals/README.md))
 
@@ -41,6 +41,9 @@ Following [Sarvam’s Evaluating Indian Language ASR guide](https://www.sarvam.a
 | **Document AI (`doc-ai/v1`, JD + Resume PDFs)** | **`100%` recall** | JD `3,922 ms` (`497` chars) · Resume `3,764 ms` (`371` chars). |
 | **Resolution 04 Paired Teach-Back KPI** *(5 scripted pairs)* | **`5 / 5` (`100%`)** | Verbatim non-overlapping passage grading moves pairs from `0–33%` → `100%`. |
 | **Dictate (`dictate-v1`), Token Factory (`gemma4`, `embeddinggemma-2`) & Guardrails** | **All `200 OK` / `3/3`** | `dictate-v1` (`484 ms`), `embeddinggemma-2` (`125 ms`, `768`-d JD match), `gemma4` audit (`688 ms`) persisted in [`latest.json`](evals/results/latest.json); PII/injection/TTS guardrails `3/3`. |
+| **Automated Regression Suite** (`worker/*.test.mjs` + Python) | **`37 / 37` + `9 / 9` PASS** | Covers D1 CRUD, reviewer sandbox routing (`admin/samples`), `tutor_agent` live cost telemetry (`input`/`cached`/`output` INR + strict safe-integer `at` validation), non-overlapping repeated-phrase grading, `dictate-v1` `402`/`429` rethrow & `500` fallback, and MCP JSON-RPC 2.0. |
+
+> **Real-Learner Pilot Status (`evals/pilot_template.json`):** No fabricated human cohort data is included (`"sessions": []`). Automated and synthetic checks are kept strictly separate from human learning claims. In **Skill Studio** (`/learn`), completing a paired drill unlocks a zero-PII **`Export pilot JSON`** button matching [`evals/pilot_template.json`](evals/pilot_template.json) (`consent_recorded: false` and `human_reviewer_agrees: null` until explicitly confirmed) so consenting real-learner sessions can be gathered cleanly — see [`evals/README.md`](evals/README.md).
 
 ---
 
@@ -155,7 +158,7 @@ The admin workspace includes role-based access, reviewer isolation, cost trackin
 
 - **Cross-lingual speakers & judge noise:** Eight regional voice codes (`te`, `kn`, `ml`, `mr`, `bn`, `gu`, `pa`, `od`) reuse cross-lingual Bulbul speakers. Raw `latest.json` preserves observed `sarvam-105b` judge anomalies (`te_sql_dedup` script rationale, `gu_cache_ttl` `entity_score: 0.25`, `hi_k8s_probe` / `od_backup_check` `llm_wer`) transparently — see [`evals/README.md`](evals/README.md).
 - **Localized reserve phrases:** Hand-written intervention intros and reserve prompts cover `en-IN`, `hi-IN`, and `ta-IN` with safe English fallback for the other 8 voice languages.
-- **Pilot scale:** `evals/dataset.json` is a synthetic verification pilot (`11` voice, `22` translate, `2` PDFs, `5` paired drills, `3` guardrails), not a population-scale real-user study.
+- **Pilot scale & human cohort:** `evals/dataset.json` is a synthetic verification pilot (`11` voice, `22` translate, `2` PDFs, `5` paired drills, `3` guardrails), not a population-scale real-user study. [`evals/pilot_template.json`](evals/pilot_template.json) ships empty (`"sessions": []`) and pairs with Skill Studio's zero-PII `Export pilot JSON` button for future consenting learner cohorts.
 - **Optional Samvaad & R2:** Outbound phone-viva calls require `SARVAM_VOICE_AGENT_API_KEY` + `APP_ID`; browser LiveKit voice runs without them. Composite recording defaults off unless R2 is bound.
 - **Coaching scope:** Practice scores support guided learning and human review—they are not accredited qualifications or automated hiring decisions.
 
