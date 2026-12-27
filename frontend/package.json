@@ -22,6 +22,7 @@
     "autoprefixer": "^10",
     "livekit-client": "^2",
     "lucide-react": "^0.468.0",
+    "mermaid": "^13.0.0",
     "postcss": "^8",
     "react": "18",
     "react-dom": "18",

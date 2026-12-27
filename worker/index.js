@@ -293,7 +293,6 @@ async function handle(req, e, ctx) {
     const usage=await sql("INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip,day) DO UPDATE SET count=count+1 RETURNING count",key,today).first();
     check(usage.count<=(ownerId?50:8),"Daily voice tutor limit reached",429);
     const room="tutor-"+uuid();
-    check(JSON.stringify(b).length<=32000,"Start a new drill before opening voice",400);
     const safeSource =
       b.source && Array.isArray(b.source.chunks)
         ? {
@@ -302,15 +301,17 @@ async function handle(req, e, ctx) {
             videoId: typeof (b.source.meta?.videoId || b.source.videoId) === "string"
               ? String(b.source.meta?.videoId || b.source.videoId).slice(0, 20)
               : undefined,
-            chunks: b.source.chunks.slice(0, 24).map((ch) => ({
+            chunks: b.source.chunks.slice(0, 16).map((ch) => ({
               ref: String(ch?.ref || "").slice(0, 24),
               ...(typeof ch?.startSec === "number" ? { startSec: ch.startSec } : {}),
-              text: String(ch?.text || "").slice(0, 900),
+              text: String(ch?.text || "").slice(0, 650),
             })),
           }
         : null;
-    const cfg={difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:b.dialogue||[],attempts:b.attempts||[],skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
+    const recentDialogue = Array.isArray(b.dialogue) ? b.dialogue.slice(-8) : [];
+    const cfg={difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:recentDialogue,attempts:(b.attempts||[]).slice(-2),skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
       interview:b.interview||null,evidence,source:safeSource,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
+    check(JSON.stringify(cfg).length<=48000,"Start a new drill before opening voice",400);
     await sql("DELETE FROM tutor_rooms WHERE expires < ?",now).run();
     await sql("INSERT INTO tutor_rooms(id,owner,expires,config) VALUES(?,?,?,?)",room,user?.id||null,now+900000,JSON.stringify(cfg)).run();
     const jwt=await sign({iss:e.LIVEKIT_API_KEY,sub:"learner-"+room,video:{roomJoin:true,room,canSubscribe:true,canPublish:true,canPublishSources:["microphone"],canPublishData:false},roomConfig:{agents:[{agentName:"panelcoach"}]}},sec+900,e.LIVEKIT_API_SECRET);

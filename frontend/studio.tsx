@@ -3,6 +3,8 @@ import { voices } from "../worker/catalog.js";
 import { studyLanguages } from "../worker/languages.js";
 import { LiveTutor } from "./LiveTutor";
 import { TeachingDiagrams } from "./TeachingDiagrams";
+import { QuizCard, type QuizPayload } from "./QuizCard";
+import { MermaidDiagram, type DiagramPayload } from "./MermaidDiagram";
 import { ProgressCardButton } from "./ProgressCard";
 import { getGuestSource, type SourcePacket } from "./sourceStore";
 import { SAMPLE_DOC_SOURCES, SAMPLE_VIDEO_SOURCES } from "./sampleSources";
@@ -120,7 +122,9 @@ export default function Studio() {
     [activeSource, setActiveSource] = useState<SourcePacket | null>(null),
     [sourceOpen, setSourceOpen] = useState(false),
     [sourceFilter, setSourceFilter] = useState(""),
-    [videoSeek, setVideoSeek] = useState(0);
+    [videoSeek, setVideoSeek] = useState(0),
+    [aguiCards, setAguiCards] = useState<Array<{ id: string; step: number; type: "quiz" | "diagram"; payload: QuizPayload | DiagramPayload }>>([]),
+    [voiceLog, setVoiceLog] = useState<any[]>([]);
   const [lang, language] = useState(() => (languages[uiLang] ? uiLang : "en-IN")),
     [answer, write] = useState(""),
     [attempts, set] = useState([]),
@@ -281,7 +285,7 @@ export default function Studio() {
     wait(label);
     warn("");
     try {
-      if (["hint", "scenario", "review", "retry"].includes(body.action)) {
+      if (["hint", "scenario", "review", "retry", "quiz", "diagram"].includes(body.action)) {
         body.interview = plan.interview;
         body.goal = goal;
         body.previousAttempt = latest;
@@ -609,7 +613,12 @@ export default function Studio() {
       return;
     }
     if (cmd === "diagram") {
-      show("diagram");
+      runDiagram(message);
+      if (clear) write("");
+      return;
+    }
+    if (cmd === "quiz") {
+      runQuiz(message);
       if (clear) write("");
       return;
     }
@@ -812,6 +821,71 @@ export default function Studio() {
       </button>
     </div>
   );
+  function jumpToCite(ref: string) {
+    if (!activeSource) return;
+    setSourceOpen(true);
+    const hit = activeSource.chunks.find((c) => c.ref.toLowerCase() === ref.toLowerCase());
+    if (hit && typeof hit.startSec === "number") setVideoSeek(hit.startSec);
+    else setSourceFilter(ref);
+  }
+  function runQuiz(topicText = skill) {
+    if (locked) return;
+    call(
+      { action: "quiz", skill, lang, question, answer: topicText || skill },
+      "Generating 3-question quiz…",
+      async (r) => {
+        if (r?.quiz) {
+          setAguiCards((prev) => [
+            ...prev,
+            { id: crypto.randomUUID(), step: n, type: "quiz", payload: r.quiz },
+          ]);
+        }
+      },
+    );
+  }
+  function runDiagram(topicText = skill) {
+    if (locked) return;
+    call(
+      { action: "diagram", skill, lang, question, answer: topicText || skill },
+      "Drawing Mermaid diagram…",
+      async (r) => {
+        if (r?.diagram) {
+          setAguiCards((prev) => [
+            ...prev,
+            { id: crypto.randomUUID(), step: n, type: "diagram", payload: r.diagram },
+          ]);
+        }
+      },
+    );
+  }
+  function buildSharedHistory() {
+    const out: any[] = [];
+    if (question) out.push({ id: "q-" + n, who: "Tutor", text: question });
+    for (const h of hints) {
+      out.push({ id: "u-" + crypto.randomUUID(), who: "You", text: h.ask });
+      out.push({ id: "t-" + crypto.randomUUID(), who: "Tutor", text: h.lesson });
+    }
+    for (const c of aguiCards) {
+      out.push({ id: c.id, who: "Tutor", type: c.type, [c.type]: c.payload });
+    }
+    for (const v of voiceLog) {
+      if (!out.some((x) => x.id === v.id)) out.push(v);
+    }
+    return out;
+  }
+  function syncFromVoice(items: any[]) {
+    const clean = items.filter((m) => m?.text || m?.type === "quiz" || m?.type === "diagram");
+    setVoiceLog(clean);
+    for (const m of clean) {
+      if ((m.type === "quiz" && m.quiz) || (m.type === "diagram" && m.diagram)) {
+        setAguiCards((prev) =>
+          prev.some((c) => c.id === m.id)
+            ? prev
+            : [...prev, { id: m.id, step: n, type: m.type, payload: m[m.type] }],
+        );
+      }
+    }
+  }
   const coachKind = activeSource?.kind || "interview";
   const coachSteps =
     coachKind === "document"
@@ -879,7 +953,7 @@ export default function Studio() {
               <section className="coachLeftSource" aria-label="Study source">
                 <div className="coachLeftHead">
                   <small>{coachKind === "video" ? "Lecture chapters" : "Document passages"} · {activeSource.chunks.length}</small>
-                  <button type="button" onClick={() => show("diagram")}>Diagram</button>
+                  <button type="button" onClick={() => show("diagrams")}>Diagram</button>
                 </div>
                 {activeSource.meta?.videoId && (
                   <div className="sourceVideoPreview">
@@ -959,7 +1033,8 @@ export default function Studio() {
                       type="button"
                       disabled={locked}
                       onClick={() => {
-                        if (promptText === "draw it") show("diagram");
+                        if (promptText === "draw it") runDiagram(skill);
+                        else if (/quiz|chapter check/i.test(label)) runQuiz(skill);
                         else chat(promptText, false);
                       }}
                     >
@@ -968,7 +1043,39 @@ export default function Studio() {
                   ))}
                 </div>
               )}
-              {live ? <LiveTutor key={skill} config={{skill,lang,goal,interview:plan.interview,source:activeSource,question,difficulty,dialogue:hints,attempts,voice:speaker,hints:allowHints,name:account?.name || JSON.parse(sessionStorage.getItem("pc.guest")||"{}").name}} onClose={()=>setLive(false)} onAssessment={m=>set(prev=>[...prev.slice(0,1),{...m,question,answer:"Oral teach-back"}])}/> : <><div className="thread" role="log" tabIndex={0} ref={thread}>
+              {!live && modeChips.length === 0 && (
+                <div className="modeChipsRow" aria-label="Tutor tools">
+                  <button type="button" disabled={locked} onClick={() => runQuiz(skill)}>Quiz me (3 MCQs)</button>
+                  <button type="button" disabled={locked} onClick={() => runDiagram(skill)}>Draw diagram</button>
+                </div>
+              )}
+              {live ? (
+                <LiveTutor
+                  key={skill}
+                  initialHistory={buildSharedHistory()}
+                  onSyncHistory={syncFromVoice}
+                  onCite={jumpToCite}
+                  config={{
+                    skill,
+                    lang,
+                    goal,
+                    interview: plan.interview,
+                    source: activeSource,
+                    question,
+                    difficulty,
+                    dialogue: hints,
+                    attempts,
+                    voice: speaker,
+                    hints: allowHints,
+                    name: account?.name || JSON.parse(sessionStorage.getItem("pc.guest") || "{}").name,
+                  }}
+                  onClose={() => setLive(false)}
+                  onAssessment={(m) =>
+                    set((prev) => [...prev.slice(0, 1), { ...m, question, answer: "Oral teach-back" }])
+                  }
+                />
+              ) : (
+                <><div className="thread" role="log" tabIndex={0} ref={thread}>
                 {plan.interview && (
                   <small>Based on your interview · {goal || skill}</small>
                 )}
@@ -1011,6 +1118,25 @@ export default function Studio() {
                             </div>
                           </div>
                         ))}
+                      {i === n && voiceLog
+                        .filter((m) => m.text && !m.type && m.id !== "q-" + n && !hints.some((h) => h.ask === m.text || h.lesson === m.text))
+                        .map((m) => (
+                          <div key={"vl-" + m.id} className={"message " + (m.who === "You" ? "mine" : "tutor")}>
+                            <small style={{ opacity: 0.72, display: "block", marginBottom: 2 }}>
+                              {m.who === "You" ? "You · Voice" : "Tutor · Voice"}
+                            </small>
+                            {m.text}
+                          </div>
+                        ))}
+                      {aguiCards
+                        .filter((c) => c.step === i)
+                        .map((c) =>
+                          c.type === "quiz" ? (
+                            <QuizCard key={c.id} quiz={c.payload as QuizPayload} onCite={jumpToCite} />
+                          ) : (
+                            <MermaidDiagram key={c.id} diagram={c.payload as DiagramPayload} onCite={jumpToCite} />
+                          ),
+                        )}
                       {a && (
                         <>
                           <div className="message mine">{a.answer}</div>
@@ -1260,7 +1386,7 @@ export default function Studio() {
                   </small>
                 </div>
               </div>
-            </>}</div>
+            </>)}</div>
             <aside className="sideProgress">
               <div className="sideToolbar">
                 <button onClick={() => show("skills")}>
