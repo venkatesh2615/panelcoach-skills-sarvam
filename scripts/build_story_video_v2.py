@@ -610,12 +610,14 @@ window.setFrame = function(t) {
       </div>
       <div class="pillRow"><span class="pill ok">3 / 3 Criteria Evidenced</span><span class="pill ok">0 Regressions</span></div>`;
   } else if (beat === 6) {
-    const score = Math.round(33 + 67 * Math.min(1, localP * 1.35));
+    const p = Math.min(1, localP * 2.5);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const score = Math.round(33 + 67 * eased);
     const dash = Math.round(283 * (score / 100));
     lState.className = "learnerState ok"; lState.textContent = "Skill Verified ✓";
     ans.innerHTML = `Attempt 1: <b>33%</b> → Retry: <b style="color:#6ee7b7;">${score}%</b><div style="font-size:12px;color:#6ee7b7;margin-top:6px;">Downloadable PNG Progress Card</div>`;
     winTitle.textContent = "Skill Progress · Resolution 04";
-    winBadge.className = "pill ok"; winBadge.textContent = "Net +67%";
+    winBadge.className = "pill ok"; winBadge.textContent = score >= 100 ? "Net +67%" : `Net +${score - 33}%`;
     body.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-around;gap:24px;flex:1;">
         <svg width="160" height="160" viewBox="0 0 120 120">

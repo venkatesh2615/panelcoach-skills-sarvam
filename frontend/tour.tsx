@@ -204,7 +204,7 @@ export function JudgeTour() {
 
   const netGain = res1 && res2 ? res2.score - res1.score : null;
   const regression = res1 && res2 ? [0, 1, 2].some((i) => res1.criteria[i] && !res2.criteria[i]) : false;
-  const videoSrc = videoLang === "hi" ? "/coach-story-hi.mp4?v=3" : "/coach-story.mp4?v=3";
+  const videoSrc = videoLang === "hi" ? "/coach-story-hi.mp4?v=4" : "/coach-story.mp4?v=4";
 
   return (
     <div className="dark tourPage">
