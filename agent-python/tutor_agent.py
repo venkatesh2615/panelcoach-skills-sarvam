@@ -43,7 +43,32 @@ async def run_tutor(ctx):
             if interview_id != config.get("interview"):
                 return "Interview unavailable"
             turn = next((t for t in evidence.get("turns", []) if t.get("turn") == turn_number), None)
+            if turn:
+                await send("evidence", turn=turn)
             return {"turn": turn, "anchors": evidence.get("anchors"), "rubric": evidence.get("rubric")}
+
+        @function_tool
+        async def jump_to_document_page_and_highlight(page_number: int, exact_quote: str, section_heading: str):
+            """Open the lesson ideas drawer, highlight page_number and exact_quote so the learner sees the exact source passage."""
+            await send(
+                "doc_highlight",
+                page_number=int(page_number),
+                exact_quote=(exact_quote or "")[:320],
+                section_heading=(section_heading or "")[:120],
+            )
+            return f"Highlighted page {page_number} ({section_heading}) in the learner's view."
+
+        @function_tool
+        async def seek_youtube_and_capture_moment(timestamp_seconds: int, timestamp_label: str, chapter_title: str, key_takeaway: str):
+            """Jump the embedded YouTube player to timestamp_seconds and show the chapter moment card."""
+            await send(
+                "yt_seek",
+                timestamp_seconds=max(0, int(timestamp_seconds)),
+                timestamp_label=(timestamp_label or "")[:24],
+                chapter_title=(chapter_title or "")[:120],
+                key_takeaway=(key_takeaway or "")[:240],
+            )
+            return f"Jumped video to {timestamp_label} ({chapter_title})."
 
         @function_tool
         async def fetch_source_chunk(query_or_ref: str):
@@ -151,11 +176,13 @@ async def run_tutor(ctx):
                 role_block = (
                     "You are a warm, voice-first Socratic Document Study Tutor. NEVER call the learner 'Panel' or say they skipped an interview answer. "
                     "Greet them briefly, offer a crisp 2-line overview of their uploaded document citing [p.#], and invite any doubt, concept question, or quick page-cited quiz. "
+                    "Before explaining a key concept from the PDF, call jump_to_document_page_and_highlight with the exact page_number and verbatim quote. "
                 )
             elif src_kind == "video":
                 role_block = (
                     "You are an interactive, voice-first YouTube Lecture Companion. NEVER call the learner 'Panel' or say they skipped an interview answer. "
                     "Greet them briefly, outline the key chapters with [MM:SS] timestamps, and invite them to pause, ask about any confusing moment, or try a quick chapter recall. "
+                    "Whenever referencing a moment in the video, call seek_youtube_and_capture_moment with timestamp_seconds and timestamp_label so the player jumps right there. "
                 )
             else:
                 role_block = (
@@ -186,6 +213,8 @@ async def run_tutor(ctx):
             tools=[
                 fetch_interview_turn_context,
                 fetch_source_chunk,
+                jump_to_document_page_and_highlight,
+                seek_youtube_and_capture_moment,
                 show_visual_concept_card,
                 generate_quiz,
                 generate_diagram,

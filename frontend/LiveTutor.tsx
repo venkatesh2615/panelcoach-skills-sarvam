@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Room, RoomEvent, Track } from "livekit-client";
-import { AudioLines, GitBranch, Mic, MicOff, PhoneOff } from "lucide-react";
+import { AudioLines, Mic, MicOff, PhoneOff } from "lucide-react";
 import { api } from "./shared";
 import { VoiceOrb, type OrbState } from "./VoiceHud";
-import { TeachingDiagrams } from "./TeachingDiagrams";
 import { QuizCard, type QuizPayload } from "./QuizCard";
 import { MermaidDiagram, type DiagramPayload } from "./MermaidDiagram";
 import { languageLabel } from "./languageLabels";
@@ -28,6 +27,8 @@ export function LiveTutor({
   initialHistory = [],
   onSyncHistory,
   onCite,
+  onDocHighlight,
+  onVideoSeek,
   onClose,
   onAssessment,
 }: {
@@ -35,13 +36,14 @@ export function LiveTutor({
   initialHistory?: any[];
   onSyncHistory?: (items: any[]) => void;
   onCite?: (ref: string) => void;
+  onDocHighlight?: (info: { page_number: number; exact_quote: string; section_heading: string }) => void;
+  onVideoSeek?: (sec: number, label: string, title: string, takeaway: string) => void;
   onClose: () => void;
   onAssessment: (m: any) => void;
 }) {
   const [status, setStatus] = useState("Connecting…");
   const [muted, setMuted] = useState(false);
   const [speakerState, setSpeakerState] = useState<OrbState>("idle");
-  const [showBoard, setShowBoard] = useState(false);
   const [activeLang, setActiveLang] = useState<string>(config.lang || "en-IN");
   const [messages, setMessages] = useState<any[]>(() => initialHistory.slice());
   const messagesRef = useRef<any[]>(messages);
@@ -199,7 +201,21 @@ export function LiveTutor({
         setSpeakerState("idle");
         fail("Session complete");
       }
-      if (["card", "quiz", "diagram", "assessment", "resources"].includes(m.type)) {
+      if (m.type === "doc_highlight") {
+        onDocHighlight?.(m);
+        setMessages((old) => [
+          ...old,
+          { id: crypto.randomUUID(), who: "Tutor", text: `Highlighted p.${m.page_number}: "${m.exact_quote}"` },
+        ]);
+      }
+      if (m.type === "yt_seek") {
+        onVideoSeek?.(m.timestamp_seconds || 0, m.timestamp_label || "", m.chapter_title || "", m.key_takeaway || "");
+        setMessages((old) => [
+          ...old,
+          { id: crypto.randomUUID(), who: "Tutor", text: `Jumped to [${m.timestamp_label}] ${m.chapter_title}: ${m.key_takeaway}` },
+        ]);
+      }
+      if (["card", "quiz", "diagram", "evidence", "assessment", "resources"].includes(m.type)) {
         setMessages((old) => [
           ...old,
           { ...m, id: crypto.randomUUID(), who: "Tutor" },
@@ -252,11 +268,6 @@ export function LiveTutor({
       : status === "Call ended" || status === "Session complete" || muted
         ? "idle"
         : speakerState;
-  const initialDiagram = /sql|order|dedup/i.test(config.skill || "")
-    ? "sql"
-    : /api|idempot|pay|retry/i.test(config.skill || "")
-      ? "idempotency"
-      : "failover";
 
   return (
     <div
@@ -277,6 +288,15 @@ export function LiveTutor({
               <QuizCard quiz={m.quiz as QuizPayload} onCite={onCite} />
             ) : m.type === "diagram" && m.diagram ? (
               <MermaidDiagram diagram={m.diagram as DiagramPayload} onCite={onCite} />
+            ) : m.type === "evidence" && m.turn ? (
+              <div className="evidenceBubble">
+                <div className="evidenceHead">
+                  <strong>Turn {m.turn.turn ?? m.turn.turn_number ?? ""}</strong>
+                  {m.turn.speaker && <span>{m.turn.speaker}</span>}
+                </div>
+                {m.turn.question && <p className="evidenceQ">{m.turn.question}</p>}
+                {m.turn.answer && <p className="evidenceA">{m.turn.answer}</p>}
+              </div>
             ) : (
               <>
                 <div>{m.text || m.title || m.lesson}</div>
@@ -298,11 +318,6 @@ export function LiveTutor({
         ))}
         <div ref={end} />
       </div>
-      {showBoard && (
-        <div className="liveDiagramDrawer">
-          <TeachingDiagrams initial={initialDiagram} compact />
-        </div>
-      )}
       <div className="liveControls">
         <VoiceOrb
           state={orbState}
@@ -318,10 +333,6 @@ export function LiveTutor({
         >
           {languageLabel((studyLanguages as Record<string, string>)[activeLang] || activeLang)}
         </span>
-        <button type="button" aria-pressed={showBoard} onClick={() => setShowBoard((v) => !v)}>
-          <GitBranch size={15} />
-          {showBoard ? "Hide diagram" : "Draw it"}
-        </button>
         <button
           type="button"
           aria-pressed={muted}

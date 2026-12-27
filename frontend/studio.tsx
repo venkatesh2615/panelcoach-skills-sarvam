@@ -122,6 +122,7 @@ export default function Studio() {
     [activeSource, setActiveSource] = useState<SourcePacket | null>(null),
     [sourceOpen, setSourceOpen] = useState(false),
     [sourceFilter, setSourceFilter] = useState(""),
+    [highlightedQuote, setHighlightedQuote] = useState<{ ref: string; quote: string } | null>(null),
     [videoSeek, setVideoSeek] = useState(0),
     [aguiCards, setAguiCards] = useState<Array<{ id: string; step: number; type: "quiz" | "diagram"; payload: QuizPayload | DiagramPayload }>>([]),
     [voiceLog, setVoiceLog] = useState<any[]>([]);
@@ -182,7 +183,7 @@ export default function Studio() {
       const local = getGuestSource(srcId) || sample;
       if (local) {
         setActiveSource(local);
-        setSourceOpen(true);
+        setSourceOpen(false);
         start((prev: any) =>
           prev?.skill && (!prev?.sourceId || prev.sourceId === local.id)
             ? prev
@@ -199,7 +200,7 @@ export default function Studio() {
           .then((row: SourcePacket) => {
             if (row?.chunks?.length) {
               setActiveSource(row);
-              setSourceOpen(true);
+              setSourceOpen(false);
               start((prev: any) =>
                 prev?.skill && (!prev?.sourceId || prev.sourceId === row.id)
                   ? prev
@@ -926,7 +927,9 @@ export default function Studio() {
         <div className="coachNav">
           {activeSource && (
             <button type="button" onClick={() => setSourceOpen((v) => !v)}>
-              {sourceOpen ? "Hide source" : "Show source"}
+              {sourceOpen
+                ? "Hide ideas"
+                : `${coachKind === "video" ? "Chapters" : "Ideas"} (${activeSource.chunks.length})`}
             </button>
           )}
           <a href="/learner">{t("studio.backDash")}</a>
@@ -950,10 +953,10 @@ export default function Studio() {
         <main className="coachBody">
           <div className={"coachGrid" + (activeSource && sourceOpen ? " hasSource" : "")}>
             {activeSource && sourceOpen && (
-              <section className="coachLeftSource" aria-label="Study source">
+              <section className="coachLeftSource" aria-label="Lesson ideas">
                 <div className="coachLeftHead">
-                  <small>{coachKind === "video" ? "Lecture chapters" : "Document passages"} · {activeSource.chunks.length}</small>
-                  <button type="button" onClick={() => show("diagrams")}>Diagram</button>
+                  <small>{coachKind === "video" ? "Chapters" : "Ideas in this lesson"} · {activeSource.chunks.length}</small>
+                  <button type="button" onClick={() => setSourceOpen(false)}>Close</button>
                 </div>
                 {activeSource.meta?.videoId && (
                   <div className="sourceVideoPreview">
@@ -965,34 +968,46 @@ export default function Studio() {
                     />
                   </div>
                 )}
-                {activeSource.chunks.length > 3 && (
+                {activeSource.chunks.length > 4 && (
                   <input
                     className="studioChunkSearch"
-                    placeholder="Filter by keyword, page (p.2), or timestamp (02:15)…"
+                    placeholder="Find idea, page (p.2), or time (02:15)…"
                     value={sourceFilter}
                     onChange={(e) => setSourceFilter(e.target.value)}
                   />
                 )}
-                <div className="sourceChunkPreview">
+                <div className="sourceChunkPreview ideaListCompact">
                   {activeSource.chunks
                     .filter((c) => {
                       const q = sourceFilter.trim().toLowerCase();
                       return !q || c.ref.toLowerCase().includes(q) || c.text.toLowerCase().includes(q);
                     })
-                    .map((c) => (
-                      <div
-                        className="chunkRow"
-                        key={c.ref + c.text.slice(0, 8)}
-                        onClick={() => {
-                          if (typeof c.startSec === "number") setVideoSeek(c.startSec);
-                          else write((prev) => prev || `Explain [${c.ref}]: `);
-                        }}
-                        title={typeof c.startSec === "number" ? "Jump video to " + c.ref : "Ask tutor about " + c.ref}
-                      >
-                        <span className="chunkRef">{c.ref}</span>
-                        <p>{c.text}</p>
-                      </div>
-                    ))}
+                    .map((c, idx) => {
+                      const isHi = highlightedQuote?.ref.toLowerCase() === c.ref.toLowerCase();
+                      const shortTitle = c.text.split(/[.!?]/)[0].trim().slice(0, 72);
+                      return (
+                        <div
+                          className={"chunkRow ideaRow" + (isHi ? " highlighted" : "")}
+                          key={c.ref + idx}
+                          onClick={() => {
+                            if (typeof c.startSec === "number") setVideoSeek(c.startSec);
+                            else {
+                              write(`Explain [${c.ref}] simply with an example.`);
+                              setSourceOpen(false);
+                            }
+                          }}
+                          title={c.text}
+                        >
+                          <span className="chunkRef">{c.ref}</span>
+                          <div>
+                            <p>{shortTitle}{c.text.length > 72 ? "…" : ""}</p>
+                            {isHi && highlightedQuote?.quote && (
+                              <blockquote className="ideaQuote">“{highlightedQuote.quote}”</blockquote>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               </section>
             )}
@@ -1055,6 +1070,15 @@ export default function Studio() {
                   initialHistory={buildSharedHistory()}
                   onSyncHistory={syncFromVoice}
                   onCite={jumpToCite}
+                  onDocHighlight={(info) => {
+                    setHighlightedQuote({ ref: `p.${info.page_number}`, quote: info.exact_quote });
+                    setSourceOpen(true);
+                  }}
+                  onVideoSeek={(sec, label) => {
+                    setVideoSeek(sec);
+                    setHighlightedQuote({ ref: label, quote: "" });
+                    setSourceOpen(true);
+                  }}
                   config={{
                     skill,
                     lang,
