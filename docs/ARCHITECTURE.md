@@ -34,7 +34,7 @@ flowchart TD
 | **`sarvam-105b` & `sarvam-prism`** | Prompt-injection & score-spoof flagging (`guardrail` audit event without killing sessions), untrusted-data framing, `N+2` chair quotas, max 2 interventions per specialist, repetition screen + English-safe reserve questions. | [agent.py](../agent-python/agent.py), [chair.py](../agent-python/chair.py) |
 | **Token Factory audit** | Independent `gemma4` second-opinion rubric check + `embeddinggemma-2` (768-d) JD clause citation matching on the weakest scored turn, rendered in both the web scorecard and PDF roadmap. | [token_factory.py](../agent-python/token_factory.py), [report.py](../agent-python/report.py) |
 | **`bulbul:v4-flash` output** | Pre-TTS scrubbing of config/secret names, stray markdown/code fences, spoken length capping, empty-response recovery. | [guardrails.py](../agent-python/guardrails.py) |
-| **Teach-back grading** | Requires exact captured STT match + learner permission; server verifies non-overlapping verbatim evidence spans (overlapping/fabricated spans score `0`). | [tutor.js](../worker/tutor.js), [tutor_agent.py](../agent-python/tutor_agent.py) |
+| **Teach-back grading** | Requires exact captured STT match + learner permission; server verifies non-overlapping verbatim evidence spans (overlapping/unmatched spans score `0`). | [tutor.js](../worker/tutor.js), [tutor_agent.py](../agent-python/tutor_agent.py) |
 | **Document & avatar uploads** | Magic-byte `%PDF-` + 8 MB cap, no blind retry on ambiguous `doc-ai/v1/job/parse` failures, 12,000-char JD+PDF cap, strict avatar allowlist (`<=120 KB`). | [index.js](../worker/index.js), [sarvam.js](../worker/sarvam.js) |
 | **Edge API & RBAC** | Atomic D1 `20 req/min/IP` rotating HMAC burst cap (`Retry-After`), `40/min` rolling per-room LLM cap, Google OIDC (`PKCE`, state, nonce, hashed 7-day sessions), owner/reviewer redaction (including `guardrail`, `verification`, `jd_grounding`, `dictate` stage metrics). | [burst.js](../worker/burst.js), [reviewer.js](../worker/reviewer.js), [learners.js](../worker/learners.js) |
 
@@ -54,7 +54,7 @@ Estimates exclude GST, credits, and standalone voice previews. Skill Studio requ
 
 ## Reviewer Sandbox Isolation
 
-The `SUPER_ADMIN_EMAIL` account owns production D1 tables and controls `Open / Close reviewer access`. When reviewer access is open, unauthenticated guests can browse redacted interview lists/timelines (read-only, zero PII), and signed-in non-owner reviewers are strictly routed into per-reviewer sandbox storage (`reviewer_items` via `worker/reviewer.js`) for `POST`/`GET` on personas, panels, and sample interviews (`admin/samples`). `admin/personas/delete` and paid `admin/parse` return `403` for non-owners. Redacted review timelines expose metrics/cost events only (`document_parse`, `guardrail`, `verification`, `jd_grounding`, `dictate`) and omit candidate PII, free text, PDFs, and recordings.
+The `SUPER_ADMIN_EMAIL` account owns production D1 tables and controls `Open / Close reviewer access`. When reviewer access is open, unauthenticated guests can browse redacted interview lists/timelines (read-only, zero PII), and signed-in non-owner reviewers are strictly routed into per-reviewer sandbox storage (`reviewer_items` via `worker/reviewer.js`) for `POST`/`GET` on personas, panels, and sample interviews (`admin/samples`). `admin/personas/delete` and paid `admin/parse` return `403` for non-owners. Redacted review timelines expose metrics/cost events only (`document_parse`, `guardrail`, `verification`, `jd_grounding`, `dictate`, `llm`, `tutor_connected`, `tutor_ended`) and omit candidate PII, free text, PDFs, and recordings.
 
 ## Local Setup
 
@@ -99,7 +99,7 @@ npm run build --prefix frontend
 node --test worker/schema.test.mjs worker/learners.test.mjs worker/invites.test.mjs \
   worker/window.test.mjs worker/cost.test.mjs worker/tutor.test.mjs \
   worker/sarvam.test.mjs worker/burst.test.mjs worker/languages.test.mjs \
-  worker/admin-crud.test.mjs worker/mcp.test.mjs tests/config.test.mjs
+  worker/admin-crud.test.mjs worker/mcp.test.mjs worker/ask.test.mjs tests/config.test.mjs
 python agent-python/test_answers.py
 python agent-python/test_chair.py
 python tests/test_context.py

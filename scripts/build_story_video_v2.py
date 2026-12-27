@@ -92,8 +92,8 @@ SCRIPTS = {
             "beat": 5, "speaker": "priya", "badge": "Priya · Retry", "tone": "tutor",
             "lang": "en-IN", "voice": "simran_en_customer",
             "headline": "New scenario. Proves you learned it.",
-            "text": "Fence the old primary, check every paid ticket ID, and run a canary query so zero seats are lost.",
-            "subtitle": "“Fence the old primary, check every paid ticket ID, and run a canary query so zero seats are lost.”",
+            "text": "Fence the old primary because stale lag drops writes, and run a canary query so zero seats are lost.",
+            "subtitle": "“Fence the old primary because stale lag drops writes, and run a canary query so zero seats are lost.”",
             "expr": "happy",
         },
         {
@@ -166,8 +166,8 @@ SCRIPTS = {
             "beat": 5, "speaker": "priya", "badge": "प्रिया · Retry", "tone": "tutor",
             "lang": "hi-IN", "voice": "kavya_hi_conversational",
             "headline": "नया सवाल। पक्की समझ।",
-            "text": "पुराने प्राइमरी को लॉक करूँगी, हर पेड टिकट आईडी मिलाऊँगी, और कैनरी क्वेरी से जाँच करूँगी।",
-            "subtitle": "“पुराने प्राइमरी को लॉक करूँगी, पेड टिकट आईडी मिलाऊँगी और कैनरी क्वेरी से जाँचूँगी।”",
+            "text": "पुराने प्राइमरी को लॉक करूँगी क्योंकि पुराने लैग में राइट्स छूट जाते हैं, और कैनरी क्वेरी से जाँच करूँगी।",
+            "subtitle": "“पुराने प्राइमरी को लॉक करूँगी क्योंकि लैग में राइट्स छूटते हैं, और कैनरी क्वेरी से जाँचूँगी।”",
             "expr": "happy",
         },
         {

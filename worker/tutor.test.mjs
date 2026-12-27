@@ -11,7 +11,7 @@ test("reused or overlapping evidence counts once", () =>
     gradeWith(["Rank rows", "Rank rows", "rows by date"]).score,
     33,
   ));
-test("ignore fabricated evidence", () =>
+test("ignore unmatched evidence", () =>
   assert.equal(gradeWith(["missing", null, ""]).score, 0));
 test("count distinct evidence", () =>
   assert.equal(

@@ -1080,7 +1080,7 @@ function Library({
                     value={p.voice}
                     onChange={(e) => update("voice", e.target.value)}
                   >
-                    {data.voices[p.lang].map((k: string) => (
+                    {(data?.voices?.[p.lang] || []).map((k: string) => (
                       <option key={k} value={k}>
                         {k}
                       </option>

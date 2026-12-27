@@ -160,11 +160,11 @@ export function Observability({ data, refresh }) {
                     />
                   </div>
                   <small>
-                    {m === "sarvam-prism"
+                    {m === "sarvam-prism" || m === "embeddinggemma-2"
                       ? sum(a, "input").toLocaleString() + " input tokens"
-                      : m === "sarvam-105b"
-                        ? a.length + " attempts"
-                        : m === "saaras:v4"
+                      : m === "sarvam-105b" || m === "gemma4"
+                        ? (sum(a, "input") + sum(a, "output")).toLocaleString() + " tokens"
+                        : m === "saaras:v4" || m === "dictate-v1"
                           ? sum(a, "seconds").toFixed(1) + " seconds"
                           : m === "Document AI"
                             ? sum(a, "pages") + " pages"

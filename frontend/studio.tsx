@@ -176,7 +176,10 @@ export default function Studio() {
         save(data.history);
         reportsSet(data.interviews || []);
         remember(true);
-        const pref = JSON.parse(p.preferences);
+        let pref: Record<string, any> = {};
+        try {
+          pref = JSON.parse(p.preferences || "{}");
+        } catch {}
         prefs(pref);
         if (languages[pref.lang]) language(pref.lang);
         const found = data.history.find((h) => h.id === plan.id);
