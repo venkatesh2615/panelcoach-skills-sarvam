@@ -72,6 +72,7 @@
   align-items: center;
   gap: 8px;
   text-align: left;
+  white-space: normal !important;
   padding: 9px 11px !important;
   border-radius: 11px !important;
   background: #152838 !important;
