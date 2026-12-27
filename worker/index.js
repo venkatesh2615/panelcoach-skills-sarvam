@@ -1,3 +1,4 @@
+import { ask } from "./ask.js";
 import { chargeBurst, ipBucket } from "./burst.js";
 import {exercise,reviewer} from "./reviewer.js"
 import {current,google,learners,origin} from "./learners.js"
@@ -135,6 +136,14 @@ async function handle(req, e, ctx) {
   }
   if (req.method === "POST" && (paidPost.includes(path) || path === "admin/interviews")) {
     await chargeBurst(sql, await ipBucket(req,e.JWT_SECRET,now), now, 20);
+  }
+  if (path === "ask") {
+    const read = async route => {
+      const result = await handle(new Request(url.origin + "/api/" + route, { headers: req.headers }), e, ctx);
+      if (!result.ok) throw result;
+      return result.json();
+    };
+    return ask(req,e,{read,sql,verify,token,check});
   }
   if (path === "health") return json({ ok: true, recording: !!e.MEDIA });
   if (path === "mcp") {
@@ -281,6 +290,34 @@ async function handle(req, e, ctx) {
     await sql("INSERT INTO tutor_rooms(id,owner,expires,config) VALUES(?,?,?,?)",room,user?.id||null,now+900000,JSON.stringify(cfg)).run();
     const jwt=await sign({iss:e.LIVEKIT_API_KEY,sub:"learner-"+room,video:{roomJoin:true,room,canSubscribe:true,canPublish:true,canPublishSources:["microphone"],canPublishData:false},roomConfig:{agents:[{agentName:"panelcoach"}]}},sec+900,e.LIVEKIT_API_SECRET);
     return json({jwt,url:e.LIVEKIT_URL});
+  }
+  if (/^tutor-agent\/tutor-[a-f0-9-]+\/events$/.test(path) && req.method === "POST") {
+    check(e.AGENT_KEY && token === e.AGENT_KEY);
+    const id = path.split("/")[1];
+    const row = await sql("SELECT config FROM tutor_rooms WHERE id=? AND expires>?", id, now).first();
+    check(row, "Tutor session expired", 410);
+    const c = JSON.parse(row.config);
+    const { events } = await req.json();
+    check(
+      Array.isArray(events) &&
+        events.length > 0 &&
+        events.length <= 40 &&
+        events.every(
+          (x) =>
+            typeof x.id === "string" &&
+            typeof x.stage === "string" &&
+            x.id.length <= 80 &&
+            JSON.stringify(x).length <= 2000,
+        ),
+      "Invalid events",
+      400,
+    );
+    await e.DB.batch(
+      events.map((event) =>
+        eventInsert(e.DB, c.interview || null, { ...event, source: event.source || "tutor_room", tutorRoom: id }),
+      ),
+    );
+    return json({ ok: true });
   }
   if (/^tutor-agent\/tutor-[a-f0-9-]+$/.test(path)) {
     check(e.AGENT_KEY && token===e.AGENT_KEY);
@@ -539,6 +576,22 @@ async function handle(req, e, ctx) {
       .filter((v) => typeof v === "string")
       .slice(0, 2);
     delete c.usageIds;
+    const requestId = !demo && c.askRequestId;
+    delete c.askRequestId;
+    let reservation;
+    if (requestId) {
+      check(typeof requestId === "string" && /^[a-f0-9-]{36}$/.test(requestId));
+      const owner = await current(req, sql);
+      check(owner);
+      const fingerprint = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes(JSON.stringify(c))))).join(".");
+      const prior = await sql("SELECT * FROM ask_invites WHERE request=? AND owner=?", requestId, owner.id).first();
+      if (prior) {
+        check(prior.fingerprint===fingerprint,"This invitation already exists with different details. Check Reviews.",409);
+        const invite = await sign({kind:"invite", id:prior.interview},Math.floor(c.scheduled/1000)+901);
+        return json({id:prior.interview,link:e.SITE+"/join/"+invite,sent:prior.state==="sent",state:prior.state});
+      }
+      reservation=sql("INSERT INTO ask_invites VALUES(?,?,?,?,?)",requestId,owner.id,fingerprint,id,"unknown");
+    }
     const insert = sql(
       "INSERT INTO interviews(id,config,scheduled) VALUES(?,?,?)",
       id,
@@ -548,8 +601,9 @@ async function handle(req, e, ctx) {
     if(account)await e.DB.batch([insert,sql("INSERT INTO learner_interviews VALUES(?,?)",id,account.id),...(parseEvent?[eventInsert(e.DB,id,parseEvent)]:[])])
     else if (parseEvent)
       await e.DB.batch([insert, eventInsert(e.DB, id, parseEvent)]);
-    else if (usageIds.length)
+    else if (usageIds.length || reservation)
       await e.DB.batch([
+        ...(reservation ? [reservation] : []),
         insert,
         ...usageIds.map((key) =>
           sql(
@@ -565,11 +619,9 @@ async function handle(req, e, ctx) {
       Math.floor(c.scheduled / 1000) + 901,
     );
     const link = e.SITE + "/join/" + invite;
-    return json({
-      link,
-      id,
-      sent: demo || !c.email ? false : await sendInvite(c, link),
-    });
+    const sent = demo || !c.email ? false : await sendInvite(c, link);
+    if (reservation) await sql("UPDATE ask_invites SET state=? WHERE request=?",sent?"sent":c.email?"unknown":"link",requestId).run();
+    return json({link,id,sent});
     async function sendInvite(config, url) {
       const { subject, text, html } = invitation(
         config,

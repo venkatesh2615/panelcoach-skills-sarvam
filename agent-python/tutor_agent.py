@@ -10,6 +10,7 @@ from livekit.agents import Agent, AgentSession, function_tool
 from livekit.plugins import sarvam
 from provider import panel_model, VOICE_CONNECT
 from guardrails import inspect_user_input, sanitize_spoken_output
+from telemetry import Trace
 
 from resources import lookup
 
@@ -24,6 +25,7 @@ async def run_tutor(ctx):
     await ctx.wait_for_participant(identity="learner-" + room.name)
     endpoint = os.environ["CF_WORKER_URL"].rstrip("/") + "/api/tutor-agent/" + room.name
     headers = {"Authorization": "Bearer " + os.environ["AGENT_KEY"]}
+    trace = Trace(endpoint, headers)
     async with httpx.AsyncClient(timeout=45) as client:
         config = (await client.get(endpoint, headers=headers)).raise_for_status().json()
         evidence = config.get("evidence") or {}
@@ -71,10 +73,44 @@ async def run_tutor(ctx):
             await send("assessment", **result)
             return result
 
-        session = AgentSession(conn_options=VOICE_CONNECT, stt=sarvam.STTRealtime(model="saaras:v4", language="auto"),
-            llm=panel_model(),
-            tts=sarvam.TTS(model="bulbul:v4-flash", target_language_code=config["lang"], speaker=config["voice"]),
+        stt = sarvam.STTRealtime(model="saaras:v4", language="auto")
+        llm = panel_model()
+        tts = sarvam.TTS(model="bulbul:v4-flash", target_language_code=config["lang"], speaker=config["voice"])
+        audio_seconds = 0.0
+
+        @stt.on("metrics_collected")
+        def recognition(m):
+            nonlocal audio_seconds
+            audio_seconds += m.audio_duration
+
+        @tts.on("metrics_collected")
+        def synthesis(m):
+            trace.emit(
+                "synthesis",
+                model="bulbul:v4-flash",
+                voice=config["voice"],
+                characters=m.characters_count,
+                ms=round(m.duration * 1000),
+                request_id=m.request_id,
+                cancelled=m.cancelled,
+                source="tutor_room",
+            )
+
+        @llm.on("metrics_collected")
+        def completion(m):
+            trace.emit(
+                "llm",
+                model="sarvam-105b",
+                input_tokens=getattr(m, "prompt_tokens", None),
+                output_tokens=getattr(m, "completion_tokens", None),
+                cached_tokens=getattr(m, "prompt_cached_tokens", 0),
+                ms=round(getattr(m, "duration", 0) * 1000),
+                source="tutor_room",
+            )
+
+        session = AgentSession(conn_options=VOICE_CONNECT, stt=stt, llm=llm, tts=tts,
             vad=None, turn_detection="stt", preemptive_generation=False)
+        trace.emit("tutor_connected", lang=config["lang"], voice=config["voice"], source="tutor_room")
 
         @room.on("participant_disconnected")
         def disconnected(participant):
@@ -87,6 +123,7 @@ async def run_tutor(ctx):
                 guarded = inspect_user_input(event.transcript)
                 if guarded["flags"]:
                     logging.getLogger("panelcoach.guardrail").info("tutor_input flags=%s", guarded["flags"])
+                    trace.emit("guardrail", scope="tutor_input", flags=guarded["flags"], source="tutor_room")
                 transcripts.append(guarded["text"])
 
         @session.on("conversation_item_added")
@@ -129,5 +166,9 @@ async def run_tutor(ctx):
             except asyncio.TimeoutError:
                 await send("ended")
         finally:
+            if audio_seconds > 0:
+                trace.emit("recognition", model="saaras:v4", seconds=round(audio_seconds, 3), source="tutor_room")
+            trace.emit("tutor_ended", source="tutor_room")
+            await trace.flush()
             await session.aclose()
 
