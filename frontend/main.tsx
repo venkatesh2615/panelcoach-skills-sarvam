@@ -1,6 +1,7 @@
 
 import { Learner } from "./learner";
 import Studio from "./studio";
+import { SourceCoach } from "./SourceCoach";
 import { createRoot } from "react-dom/client";
 import { Practice } from "./practice";
 import { JudgeTour } from "./tour";
@@ -29,6 +30,10 @@ createRoot(document.getElementById("root")!).render(
     <JudgeTour />
   ) : path === "/learner" ? (
     <Learner />
+  ) : path === "/docs/new" ? (
+    <SourceCoach mode="document" />
+  ) : path === "/video/new" ? (
+    <SourceCoach mode="video" />
   ) : path === "/learn" ? (
     <Studio />
   ) : path === "/practice" ? (

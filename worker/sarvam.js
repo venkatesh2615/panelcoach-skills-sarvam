@@ -46,7 +46,7 @@ export async function sarvam(key, path, body, wait = sleep) {
     await wait(delay);
   }
 }
-export async function parse(key, file, onUsage = () => {}, language = "en-IN") {
+export async function parsePages(key, file, onUsage = () => {}, language = "en-IN") {
   const f = new FormData();
   f.append("file", file, file.name);
   f.append("language", language);
@@ -58,16 +58,39 @@ export async function parse(key, file, onUsage = () => {}, language = "en-IN") {
     const { status, usage } = await sarvam(key, base + job_id + "/status");
     if (status === "completed") {
       const result = await sarvam(key, base + job_id + "/results");
-      const blocks = [];
-      JSON.stringify(result, (k, v) => {
-        if (k === "text" && typeof v === "string") blocks.push(v);
-        return v;
-      });
-      if (!blocks.length) throw Error("No text detected");
-      onUsage({request_id:job_id, pages:usage?.pages_processed ?? null});
-      return blocks.join("\n");
+      const pages = [];
+      const rawPages = Array.isArray(result?.pages)
+        ? result.pages
+        : Array.isArray(result?.results?.pages)
+          ? result.results.pages
+          : null;
+      if (rawPages?.length) {
+        rawPages.forEach((pg, idx) => {
+          const texts = [];
+          JSON.stringify(pg, (k, v) => {
+            if (k === "text" && typeof v === "string" && v.trim()) texts.push(v.trim());
+            return v;
+          });
+          if (texts.length) pages.push({ page: Number(pg.page_num || pg.page || idx + 1), text: texts.join("\n") });
+        });
+      }
+      if (!pages.length) {
+        const blocks = [];
+        JSON.stringify(result, (k, v) => {
+          if (k === "text" && typeof v === "string" && v.trim()) blocks.push(v.trim());
+          return v;
+        });
+        if (!blocks.length) throw Error("No text detected");
+        pages.push({ page: 1, text: blocks.join("\n") });
+      }
+      onUsage({ request_id: job_id, pages: usage?.pages_processed ?? pages.length });
+      return pages;
     }
     if (["failed", "rejected", "partially_completed"].includes(status)) break;
   }
   throw Error("Document processing failed or timed out");
+}
+export async function parse(key, file, onUsage = () => {}, language = "en-IN") {
+  const pages = await parsePages(key, file, onUsage, language);
+  return pages.map((p) => p.text).join("\n");
 }

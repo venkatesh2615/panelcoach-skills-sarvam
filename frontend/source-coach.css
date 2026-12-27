@@ -1,0 +1,227 @@
+.sourceCoachShell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at top right, #133d42, transparent 52%), #0c141e;
+}
+.sourceCoachShell > header {
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sourceCoachMain {
+  flex: 1;
+  display: grid;
+  place-items: start center;
+  padding: 8px 18px 28px;
+}
+.sourceCoachCard {
+  width: min(860px, 100%);
+  background: #142230;
+  border: 1px solid #2d4457;
+  border-radius: 20px;
+  padding: clamp(18px, 2.6vw, 28px);
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(2, 6, 14, 0.5);
+}
+.sourceCoachHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sourceCoachHead small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #5eead4;
+}
+.sourceCoachHead h1 {
+  font-size: clamp(20px, 2.2vw, 28px);
+  margin: 2px 0 0;
+}
+.sourceCoachIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sourceCoachIcon.amber {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+.sourceCoachIcon.emerald {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+.sourceTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sourceTabs button[aria-selected="true"] {
+  background: #164e4a;
+  border-color: #2dd4bf;
+  color: #99f6e4;
+}
+.sourceMetaRow {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+}
+.sourceMetaRow label {
+  margin: 0;
+}
+.sourceDropZone {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 26px 18px;
+  border: 1.5px dashed #39556c;
+  border-radius: 16px;
+  background: #0d1823;
+}
+.sourceDropZone p {
+  margin: 0;
+  font-size: 13px;
+  color: #9fb4c7;
+  max-width: 52ch;
+}
+.sourceConsent {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #cbd5e1;
+  margin: 4px 0 0 !important;
+}
+.sourceConsent input {
+  width: auto !important;
+  margin: 0;
+}
+.sourceFormBlock {
+  display: grid;
+  gap: 10px;
+}
+.sourceFormBlock textarea {
+  resize: vertical;
+  min-height: 150px;
+  font-family: inherit;
+}
+.sourceHint {
+  margin: 0;
+  font-size: 12.5px;
+  color: #9fb4c7;
+}
+.sourceStatus {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  color: #99f6e4;
+  font-size: 13px;
+}
+.sourceError {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  font-size: 13px;
+}
+.sourceReady {
+  display: grid;
+  gap: 12px;
+}
+.sourceReadyBanner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0e2b27;
+  border: 1px solid #2dd4bf;
+}
+.sourceReadyBanner span {
+  font-size: 12.5px;
+  color: #99f6e4;
+}
+.sourceVideoPreview {
+  aspect-ratio: 16 / 9;
+  max-height: 260px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+.sourceVideoPreview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.sourceChunkPreview {
+  max-height: 220px;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+}
+.chunkRow {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #0d1823;
+  border: 1px solid #24394b;
+  align-items: start;
+}
+.chunkRef {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.14);
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.chunkRow p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+.studioSourceBar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0e1d2b;
+  border: 1px solid #2b4459;
+  margin-bottom: 10px;
+}
+.studioSourceBar button {
+  padding: 4px 10px;
+  min-height: 0;
+  font-size: 12px;
+}
+.studioSourceDrawer {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .sourceMetaRow {
+    grid-template-columns: 1fr;
+  }
+}

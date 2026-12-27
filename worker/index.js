@@ -1,4 +1,5 @@
 import { ask } from "./ask.js";
+import { handleSources } from "./sources.js";
 import { chargeBurst, ipBucket } from "./burst.js";
 import {exercise,reviewer} from "./reviewer.js"
 import {current,google,learners,origin} from "./learners.js"
@@ -67,7 +68,7 @@ export default {
       "Access-Control-Allow-Headers": isMcp
         ? "Authorization, Content-Type, Accept, Mcp-Session-Id"
         : "Authorization, Content-Type, X-Workspace",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
     };
@@ -263,6 +264,15 @@ async function handle(req, e, ctx) {
       e.SUPER_ADMIN_EMAIL &&
       user.email.toLowerCase() === e.SUPER_ADMIN_EMAIL.trim().toLowerCase()
     );
+  if (path === "sources" || path.startsWith("sources/")) {
+    const user = await current(req, sql);
+    if (req.method !== "GET" && req.method !== "OPTIONS") {
+      origin(req, e, check);
+    }
+    const ipHash = await ipBucket(req, e.JWT_SECRET, now);
+    const out = await handleSources(req, e, sql, check, path, today, user?.id || null, ipHash);
+    if (out) return out;
+  }
   if (path === "studio") {
     const user = await current(req, sql);
     return json(
@@ -284,8 +294,20 @@ async function handle(req, e, ctx) {
     check(usage.count<=(ownerId?50:8),"Daily voice tutor limit reached",429);
     const room="tutor-"+uuid();
     check(JSON.stringify(b).length<=32000,"Start a new drill before opening voice",400);
+    const safeSource =
+      b.source && Array.isArray(b.source.chunks)
+        ? {
+            kind: ["document", "video", "interview"].includes(b.source.kind) ? b.source.kind : "document",
+            title: String(b.source.title || "").slice(0, 120),
+            videoId: typeof b.source.videoId === "string" ? b.source.videoId.slice(0, 20) : undefined,
+            chunks: b.source.chunks.slice(0, 12).map((ch) => ({
+              ref: String(ch?.ref || "").slice(0, 24),
+              text: String(ch?.text || "").slice(0, 900),
+            })),
+          }
+        : null;
     const cfg={difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:b.dialogue||[],attempts:b.attempts||[],skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
-      interview:b.interview||null,evidence,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
+      interview:b.interview||null,evidence,source:safeSource,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
     await sql("DELETE FROM tutor_rooms WHERE expires < ?",now).run();
     await sql("INSERT INTO tutor_rooms(id,owner,expires,config) VALUES(?,?,?,?)",room,user?.id||null,now+900000,JSON.stringify(cfg)).run();
     const jwt=await sign({iss:e.LIVEKIT_API_KEY,sub:"learner-"+room,video:{roomJoin:true,room,canSubscribe:true,canPublish:true,canPublishSources:["microphone"],canPublishData:false},roomConfig:{agents:[{agentName:"panelcoach"}]}},sec+900,e.LIVEKIT_API_SECRET);

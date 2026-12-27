@@ -1,3 +1,4 @@
+import hmac
 import os
 import sys
 import subprocess
@@ -8,9 +9,11 @@ import spaces
 import gradio as gr
 import torch
 
-from fastapi import Response
+from fastapi import Request, Response
 from starlette.middleware import Middleware
 from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse
+from video_ingest import ingest_youtube
 
 
 process = None
@@ -35,7 +38,6 @@ def status():
     return 'Sarvam PanelCoach LiveKit Agent: CONNECTING'
 
 
-
 def health():
     message = status()
     return Response(message, status_code=200 if message.endswith('ONLINE') else 503)
@@ -49,6 +51,20 @@ class Readiness:
         if scope['type'] == 'http' and scope['path'] == '/health':
             response = await run_in_threadpool(health)
             return await response(scope, receive, send)
+        if scope['type'] == 'http' and scope['path'] == '/ingest-video' and scope['method'] == 'POST':
+            request = Request(scope, receive)
+            expected = os.environ.get('AGENT_KEY', '')
+            auth = request.headers.get('authorization', '')
+            supplied = auth[7:] if auth.startswith('Bearer ') else ''
+            if not expected or not hmac.compare_digest(supplied, expected):
+                return await JSONResponse({'ok': False, 'reason': 'Unauthorized'}, status_code=403)(scope, receive, send)
+            try:
+                body = await request.json()
+            except Exception:
+                return await JSONResponse({'ok': False, 'reason': 'Invalid JSON'}, status_code=400)(scope, receive, send)
+            result = await ingest_youtube(str(body.get('url') or body.get('videoId') or ''))
+            code = 200 if result.get('ok') else 422
+            return await JSONResponse(result, status_code=code)(scope, receive, send)
         await self.app(scope, receive, send)
 
 
