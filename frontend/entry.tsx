@@ -1,3 +1,4 @@
+import AskAI from "./AskAI";
 import { useState, useRef, useEffect } from "react";
 import { Brand, Face, GoogleSignInButton, api } from "./shared";
 import { validEmail } from "../worker/validation.js";
@@ -60,6 +61,7 @@ export function Entry() {
         ) : (
           <a className="topQuietLink" href="/admin">Admin ↗</a>
         )}
+        <AskAI surface="home"/>
       </header>
       <div className="languageWall" aria-hidden="true">
         {["தமிழ்", "हिन्दी", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "ગુજરાતી", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "मराठी", "தமிழ்", "తెలుగు", "हिन्दी", "ಕನ್ನಡ", "ગુજરાતી", "বাংলা", "മലയാളം", "मराठी"].map((label, i) => <span key={i}>{label}</span>)}

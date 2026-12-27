@@ -1,3 +1,4 @@
+import AskAI from "./AskAI";
 import {StudyLink} from "./studio"
 import { Learning, Breakdown, Preparing } from "./learning";
 import { useState, useEffect, useRef } from "react";
@@ -167,6 +168,7 @@ export default function Candidate() {
         <b>
           {info.title} · {info.name}
         </b>
+        {!live && <AskAI surface="lobby" token={info.token} record={info.id}/>}
         {info.recording && <span className="badge">Recording · 5 days</span>}
       </header>
       {live ? (
@@ -811,6 +813,7 @@ function Complete() {
       <header>
         <Brand />
         <span className="badge">Interview ended</span>
+        {r && <AskAI surface="report" record={id} token={sessionStorage.getItem(id)||""}/>}
       </header>
       <main className="results">
         {!r ? (

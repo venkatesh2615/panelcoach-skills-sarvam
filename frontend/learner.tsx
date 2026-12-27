@@ -1,3 +1,4 @@
+import AskAI from "./AskAI";
 import { Entry, Welcome } from "./entry";
 import { useEffect, useState } from "react";
 import {
@@ -190,6 +191,7 @@ export function Learner() {
             Sign out
           </button>
         )}
+        {p && <AskAI surface="learner" owner={p.id}/>}
       </header>
       <main>
         {notice && <p role="status">{notice}</p>}

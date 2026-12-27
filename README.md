@@ -87,6 +87,52 @@ Built as a full `100dvh` master-detail platform across Cloudflare Pages, Workers
 
 ---
 
+## Ask AI across the interview and learning journey
+
+Open **Ask AI** in the page controls. Each screen starts with three suggested questions. Ask in your preferred language, follow up, or reply to a particular answer. **New chat** starts with empty conversational memory. **History** reopens or deletes a thread on this screen. On wide displays chat docks beside the workspace. Smaller screens give it a full-screen view that closes back to the same form. The live assessment has no Ask AI control. Skill Studio keeps its existing tutor.
+
+| Where | Try asking | Tools and limits |
+| --- | --- | --- |
+| Home | Can I practise in Tamil? | Product guide, supported languages and published panels |
+| Coach tour | Explain the specialist handoff | Tour guide and next steps |
+| Practice | Suggest a panel for a junior developer | Select an available role for review |
+| Lobby | Will this interview be recorded? | Check invite settings and recording availability before joining |
+| Report | How could I improve turn 1? | Read your session's report and expand excerpts |
+| Learner dashboard | Make a seven-day plan for SQL | Read recent attempts and the latest linked report, save a plan and open a day in Skill Studio |
+| Learner dashboard | Find a Tamil course on replication | Search selected education sites or open a curated search link. Check the teaching language on the destination page |
+| Interview setup | Draft a backend interview for Priya | Apply an editable draft. Verify contact details and timing before sending through the existing form |
+| Panels | Suggest rubric weights for this panel | Prepare a description, panel roles and four weights totaling 100 |
+| Personas | Draft a Tamil database specialist named Kavitha | Check available languages, open the editor and use its portrait and voice controls |
+| Reviews | Which turn needs coaching? | Read permitted report evidence and trace details, respecting reviewer masking |
+| Audit | Compare costs over the last two weeks | Compare rolling 7- and 30-day scheduled cohorts with preceding periods. Owners can also ask for seven days of assistant usage |
+| Learners | Top five learners by mean gain | Compare eligible learners using server-calculated rankings |
+
+### How the assistant works
+
+The [chat component](frontend/AskAI.tsx) calls `POST /api/ask`. A [shared Worker](worker/ask.js) selects tools by screen, checks the current session and reuses existing read endpoints. The [tool library](worker/ask-tools.js) ranks a curated FAQ by keyword and screen, extracts up to eight recent interview turns or one requested turn, and computes analytics. Each answer uses one Sarvam 105B request with a 650-token output limit, or 1,200 in Detailed mode. Responses arrive together. Activity lists tool actions.
+
+- **Control.** The model can propose structured drafts. The Worker checks allowed fields and the user decides whether to apply them. Normal save, invite and consent controls remain in place. Assisted sends reuse the originating reply ID to avoid duplicate invitations on retry. Review the existing interview if delivery is uncertain.
+- **Data.** Questions, recent exchanges and selected page data go to Sarvam. Avoid secrets and unnecessary personal details. Optional Tavily or Serper search receives a predefined topic and language. Search results are restricted to approved HTTPS destinations. No arbitrary model-provided URL is fetched.
+- **Memory.** [D1 schema](worker/learners.sql) stores scoped titles and expiry in `ask_threads`, questions, replies, excerpts and ratings in `ask_turns`, one current plan per learner in `ask_plans`, and invitation deduplication records in `ask_invites`. Threads are scoped by identity, role, screen and applicable interview. Guests use a random tab session ID. History lists the latest 40 threads. Each holds up to 40 exchanges. Only the last six exchanges with bounded text, plus an explicitly referenced reply, return to the model with freshly read context.
+- **Retention.** Signed-in chats expire after 30 days of inactivity. Guest, lobby and candidate report chats expire after 24 hours. History requests clean up expired threads in batches of 100. Deleting a thread removes its turns. Saved plans, invitation records and operational metrics are independent.
+- **Cost and feedback.** Open the gauge on a reply or chat for token counts, reported cache reads, elapsed time and estimated INR. Search fees are excluded and partial estimates flagged. `ask_runs` records run ID, time, surface, tool activity, model, usage when available, duration, status and cost without message text. Match a reply's trace ID to a run. Rate answers with thumbs up or a reason for thumbs down. Burst limits apply alongside daily limits of 30 sends per guest network bucket or 150 per signed-in user.
+
+### Local setup and checks
+
+Use the existing Worker secrets including `SARVAM_API_KEY` and `JWT_SECRET`. Optionally configure `TAVILY_API_KEY` or `SERPER_API_KEY` on the Worker. For an existing local D1 database run the following from the project root after the base schema is installed.
+
+```sh
+cd worker
+npx wrangler d1 execute sarvam-interview-db --local --file=learners.sql
+cd ..
+node --test worker/ask.test.mjs
+npm run build --prefix frontend
+```
+
+The [assistant tests](worker/ask.test.mjs) use SQLite fixtures and simulated providers to check access, history, memory limits, expiry, feedback, cost arithmetic, search filtering, drafts, saved plans, retry handling and quotas. They exercise application behavior. Model answer quality and language accuracy still need review against real examples.
+
+For an optional [live evaluation](evals/ask-live.mjs), run `node --env-file=.env evals/ask-live.mjs --live` from the repository root. This makes seven paid model requests using synthetic data and can call a configured search provider. It checks response structure, expected fields and metering. It prints latency and estimated model cost and exits with an error if a check fails. No invitation is sent.
+
 ## Quick Local Run
 
 ```sh

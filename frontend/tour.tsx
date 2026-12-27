@@ -1,3 +1,4 @@
+import AskAI from "./AskAI";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -217,6 +218,7 @@ export function JudgeTour() {
             Practise live <ArrowRight size={15} />
           </a>
         </div>
+        <AskAI surface="tour"/>
       </header>
 
       <main className="tourMain">

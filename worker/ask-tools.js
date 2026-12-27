@@ -1,0 +1,269 @@
+import { voices } from "./catalog.js";
+import { studyLanguages } from "./languages.js";
+
+export const help = [
+  [
+    "Start practice",
+    "/practice",
+    "Choose a role and check the panel. Enter the required details, review consent and start self practice. A guest can practise. Sign in for saved progress.",
+  ],
+  [
+    "Coach tour",
+    "/tour",
+    "Watch the English or Hindi walkthrough without login, try the exercise, then open Backstage for language samples and diagrams. The exercise checks wording, not technical correctness.",
+  ],
+  [
+    "Language support",
+    "/learn",
+    "Spoken languages: " +
+      Object.keys(voices).join(", ") +
+      ". Study notes: " +
+      Object.values(studyLanguages).join(", ") +
+      ". The panel and coaching language are configured separately.",
+  ],
+  [
+    "Interview setup",
+    "/admin/interviews/new",
+    "Select a published role or configure a custom interview. Review the candidate, date, time zone, recording settings and panel before creating an invitation. Reviewer workspaces use samples.",
+  ],
+  [
+    "Persona library",
+    "/admin/personas",
+    "Select a persona or create a new one. Pick a portrait or upload an image in the editor. Preview the voice before saving.",
+  ],
+  [
+    "Panel scoring",
+    "/admin/panels",
+    "The panel has one to three distinct interviewers. Four rubric weights total 100%. Adaptive interviews can involve a specialist. Guided interviews can demonstrate a planned handoff.",
+  ],
+  [
+    "Device check and recording",
+    "/practice",
+    "Use the invitation to open the lobby. Check microphone, camera and screen sharing there. Review the recording notice before joining. Invitations open ten minutes before the scheduled start and close fifteen minutes after it starts.",
+  ],
+  [
+    "Feedback and practice",
+    "/learner",
+    "A completed interview can include turn feedback, a skill gap and a seven-day plan. In Skill Studio practise a specific answer, request a hint, and try another scenario. Link an eligible report using the same verified email.",
+  ],
+  [
+    "Review costs",
+    "/admin/reviews",
+    "Reviews and audits show metered interview costs. Estimates are before tax. Missing usage can make the amount partial.",
+  ],
+  [
+    "Learner progress",
+    "/learner",
+    "The dashboard tracks saved interviews and drills. The gain on a paired drill is the retry score minus the first score. A single attempt has no measured gain.",
+  ],
+];
+export function retrieve(question, surface) {
+  const terms = new Set(question.toLowerCase().match(/[\p{L}\p{N}]+/gu));
+  const preferred = {
+    home: 0,
+    tour: 1,
+    practice: 0,
+    lobby: 6,
+    report: 7,
+    review: 7,
+    learner: 9,
+    personas: 4,
+    panels: 5,
+    invite: 3,
+    audit: 8,
+    cohort: 9,
+  };
+  return help
+    .map(([label, url, text], i) => ({
+      label,
+      url,
+      text,
+      score:
+        (i === preferred[surface] ? 2 : 0) +
+        [...terms].filter(
+          (w) => w.length > 2 && (label + " " + text).toLowerCase().includes(w),
+        ).length,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, /[^\x00-\x7F]/.test(question) ? 10 : 5);
+}
+const topics = {
+  database: "database replication failover consistency",
+  sql: "SQL joins and window functions",
+  algorithms: "algorithms complexity data structures",
+  design: "distributed system design",
+  communication: "technical interview communication",
+  cloud: "cloud architecture reliability",
+  ai: "machine learning evaluation",
+  frontend: "frontend web accessibility",
+  testing: "software testing fundamentals",
+  security: "secure application development",
+};
+export const topicNames = Object.keys(topics);
+const domains = [
+  "youtube.com",
+  "coursera.org",
+  "nptel.ac.in",
+  "freecodecamp.org",
+];
+export async function discover(env, topic, language) {
+  const skill = Object.hasOwn(topics, topic) ? topics[topic] : topics.design;
+  const term =
+    skill +
+    " tutorial " +
+    (Object.hasOwn(studyLanguages, language)
+      ? studyLanguages[language]
+      : "English");
+  const links = [
+    {
+      label: "Search YouTube",
+      url:
+        "https://www.youtube.com/results?search_query=" +
+        encodeURIComponent(term),
+    },
+    {
+      label: "Search Coursera",
+      url: "https://www.coursera.org/search?query=" + encodeURIComponent(term),
+    },
+  ];
+  const tavily = env.TAVILY_API_KEY,
+    serper = env.SERPER_API_KEY || env.serper_api_key;
+  if (!tavily && !serper) return { links, source: "Search links" };
+  const source = tavily ? "Tavily" : "Serper";
+  try {
+    const response = await fetch(
+      tavily
+        ? "https://api.tavily.com/search"
+        : "https://google.serper.dev/search",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(tavily
+            ? { Authorization: "Bearer " + tavily }
+            : { "X-API-KEY": serper }),
+        },
+        body: JSON.stringify(
+          tavily
+            ? {
+                query: term,
+                include_domains: domains,
+                max_results: 6,
+                search_depth: "basic",
+              }
+            : {
+                q:
+                  term +
+                  " (" +
+                  domains.map((d) => "site:" + d).join(" OR ") +
+                  ")",
+                num: 6,
+              },
+        ),
+        signal: AbortSignal.timeout(5000),
+        redirect: "error",
+      },
+    );
+    if (!response.ok) throw Error();
+    const data = await response.json(),
+      results = [];
+    for (const row of (tavily ? data.results : data.organic) || []) {
+      let u;
+      try {
+        u = new URL(row.url || row.link);
+      } catch {
+        continue;
+      }
+      if (
+        u.protocol !== "https:" ||
+        u.username ||
+        u.password ||
+        u.port ||
+        !domains.includes(u.hostname.replace(/^www\./, "")) ||
+        typeof row.title !== "string"
+      )
+        continue;
+      if (
+        !skill
+          .split(" ")
+          .some((w) => w !== "and" && row.title.toLowerCase().includes(w))
+      )
+        continue;
+      const host = u.hostname.replace(/^www\./, "");
+      if (host === "youtube.com") {
+        const id = u.searchParams.get("v");
+        if (u.pathname !== "/watch" || !id || !/^[-_a-zA-Z0-9]{11}$/.test(id))
+          continue;
+        u = new URL("https://www.youtube.com/watch?v=" + id);
+      } else {
+        const paths = {
+          "coursera.org":
+            /^\/(learn|specializations|professional-certificates)\/[\w-]+\/?$/,
+          "nptel.ac.in": /^\/courses\/[0-9/]+$/,
+          "freecodecamp.org": /^\/(news|learn)\/[\w/-]+$/,
+        };
+        if (!paths[host]?.test(u.pathname)) continue;
+        u.search = "";
+        u.hash = "";
+      }
+      results.push({ label: row.title.slice(0, 100), url: u.href });
+    }
+    if (results.length)
+      return {
+        links: results.slice(0, 3),
+        searches: links,
+        language: Object.hasOwn(studyLanguages, language)
+          ? studyLanguages[language]
+          : "English",
+        source,
+        attempted: true,
+      };
+  } catch {}
+  return { links, source: "Search links", attempted: true };
+}
+export function summarize(rows, days, now) {
+  const selected = rows.filter(
+    (r) => r.scheduled >= now - days * 86400000 && r.scheduled <= now,
+  );
+  const completed = selected.filter((r) => r.status === "Completed");
+  const metered = completed.filter((r) => Number.isFinite(r.inr));
+  return {
+    days,
+    scheduled: selected.length,
+    completed: completed.length,
+    metered: metered.length,
+    missing: completed.length - metered.length,
+    estimatedINR: metered.reduce((s, r) => s + r.inr, 0),
+  };
+}
+export function ranking(rows, metric) {
+  const list = rows.filter(
+    (r) => Number.isFinite(r[metric]) && (metric !== "gain" || r.completed > 0),
+  );
+  return {
+    metric,
+    eligible: list.length,
+    top: list
+      .sort((a, b) => b[metric] - a[metric] || a.name.localeCompare(b.name))
+      .slice(0, 5)
+      .map((r) => ({ name: r.name, value: r[metric], pairs: r.completed })),
+  };
+}
+export function evidence(report, requested) {
+  const turns = report?.turns || [];
+  const start = requested > 0 ? requested - 1 : Math.max(0, turns.length - 8);
+  return {
+    score: report?.score,
+    priorities: report?.priorities
+      ?.slice(0, 3)
+      .map((p) => ({ skill: p.skill, study: p.study })),
+    turns: turns.slice(start, start + (requested ? 1 : 8)).map((t, i) => ({
+      turn: start + i + 1,
+      question: t.question?.slice(0, 500),
+      answer: t.answer?.slice(0, 600),
+      feedback: t.feedback?.slice(0, 400),
+      score: t.score,
+      intervention: !!t.intervention,
+    })),
+  };
+}

@@ -1,3 +1,4 @@
+import AskAI, {useAskDraft} from "./AskAI";
 import { useEffect, useMemo, useRef, useState as state } from "react";
 import {
   Users,
@@ -375,6 +376,7 @@ export default function Admin() {
             <strong>{pageTitle}</strong>
           </div>
           <div className="admTopActions">
+            <AskAI key={route} owner={session.id} surface={isNew?"invite":isPanels?"panels":isPersonas?"personas":isLearners?"cohort":isReviewDetail?"review":"audit"} record={isReviewDetail?route.split("/")[3]:""}/>
             <span className={"admRolePill " + (owner ? "owner" : session.role === "guest" ? "guest" : "")}>
               <ShieldCheck size={12} />
               {owner ? "Super Admin" : session.role === "guest" ? "Guest preview" : "Reviewer"}
@@ -648,6 +650,12 @@ function Library({
     });
   }
 
+  useAskDraft("personas", draft=>{
+    if (dirty && !confirm("Replace your unsaved persona with this new draft?")) return;
+    openNew();
+    edit((cur:any)=>({...cur,...draft,voice:data.voices[draft.lang][0]}));
+    setDirty(true);
+  });
   function openEdit(item: any) {
     setIsNew(false);
     setDirty(false);
@@ -917,6 +925,7 @@ function Library({
       {p && (
         <form className="drawer admInspector" onSubmit={savePersona}>
           <div className="admInspectorHead">
+            <AskAI surface="personas"/>
             <h2>
               {isNew ? "New persona" : "Edit persona"}
               {dirty && <span className="admDirtyDot" title="Unsaved changes" />}
@@ -1243,6 +1252,17 @@ function Builder({
   const [result, done] = state<any>();
   const [busy, wait] = state(false);
 
+  const askRequest = useRef<string>();
+  useAskDraft("invite", draft=>{
+    if (busy || result) return;
+    if ((name||email||role||custom) && !confirm("Apply the suggested details to your current invitation?"))return;
+    if (draft.roleId && roles.some(r=>r.id===draft.roleId)){pick(false);choose(draft.roleId)}
+    if(draft.name) identify(draft.name);
+    if(draft.email) address(draft.email);
+    if(draft.slot) schedule(draft.slot);
+    askRequest.current=draft.sourceId;
+    setStep("candidate");
+  });
   const mergedJd = [
     docs.jd.trim(),
     docPdfs.jd?.text?.trim()
@@ -1433,6 +1453,7 @@ function Builder({
           <div className="row">
             <button
               onClick={() => {
+                askRequest.current=undefined;
                 done(null);
                 identify("");
                 address("");
@@ -1472,6 +1493,7 @@ function Builder({
               e.currentTarget.elements.namedItem("recording") as HTMLInputElement | null
             )?.checked;
             const created = await api("admin/interviews", {
+              askRequestId: askRequest.current,
               title: custom ? title : selected?.title,
               name: name.trim(),
               email: emailing ? email.trim() : "",

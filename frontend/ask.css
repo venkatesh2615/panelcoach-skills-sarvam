@@ -1,0 +1,284 @@
+body button.pcAskLaunch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid #70d9c0;
+  background: #c7f8ec;
+  color: #10483f;
+  border-radius: 22px;
+  font:
+    600 12px Inter,
+    sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+body .admin button.pcAskLaunch {
+  background: #eef3ff;
+  border-color: #becff6;
+  color: #354ca2;
+}
+.pcAsk {
+  position: fixed;
+  z-index: 95;
+  right: 0;
+  top: 0;
+  height: 100dvh;
+  width: clamp(380px, 30vw, 430px);
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr) auto;
+  box-shadow: -2px 0 15px #141a351c;
+  border-left: 1px solid #dae2ef;
+  background: white;
+  color: #1c2341;
+  font:
+    13px/1.44 Inter,
+    sans-serif;
+  overflow-wrap: anywhere;
+  --border: #d6dff3;
+}
+.pcAsk * {
+  box-sizing: border-box;
+}
+.pcAsk button {
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  min-height: 29px;
+  padding: 5px 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  color: #53647e;
+  font:
+    500 12px Inter,
+    sans-serif;
+  white-space: normal;
+  text-align: left;
+}
+.pcAsk svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.pcAsk button:hover,
+.pcAsk button[aria-pressed="true"] {
+  background: #e8edff;
+  color: #3849c4;
+}
+.pcAsk button:disabled {
+  opacity: 0.52;
+}
+.pcAsk .aiBar,
+.pcAsk .aiRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pcAsk .aiBar {
+  border-bottom: 1px solid #e0e6ee;
+  gap: 7px;
+  padding: 0 10px 0 14px;
+}
+.pcAsk .aiBar small {
+  margin-right: auto;
+  text-transform: capitalize;
+}
+.pcAsk .aiFeed {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  scrollbar-width: thin;
+}
+.pcAsk article + article {
+  margin-top: 6px;
+  border-top: 1px solid #ecedf6;
+  padding-top: 8px;
+}
+.pcAsk .aiQ {
+  width: fit-content;
+  max-width: 94%;
+  margin: 0 0 7px auto;
+  background: #edf1ff;
+  padding: 6px 10px;
+  border-radius: 15px 15px 3px 15px;
+  white-space: pre-wrap;
+}
+.pcAsk details {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+}
+.pcAsk summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    12px Inter,
+    sans-serif;
+  color: #536281;
+}
+.pcAsk small,
+.pcAsk time {
+  display: block;
+  color: #61708c;
+  font-size: 11px;
+}
+.pcAsk time {
+  margin-left: auto;
+}
+.pcAsk article p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  color: #151f3b;
+}
+.pcAsk a {
+  display: block;
+  font-size: 12px;
+  color: #374fbd;
+  margin: 5px 0;
+}
+.pcAsk .aiChip {
+  font-size: 11.5px;
+  min-height: 26px;
+  border: 1px solid #b8c9f7;
+  color: #334990;
+  border-radius: 19px;
+  padding: 4px 8px;
+  margin: 4px 5px 1px 0;
+}
+.pcAsk .aiBottom {
+  margin: 6px 10px max(10px, env(safe-area-inset-bottom));
+  padding: 6px;
+  border: 1px solid #a1a6ea;
+  border-radius: 13px;
+}
+.pcAsk textarea,
+.pcAsk input {
+  border: 0;
+  background: white;
+  color: #202a44;
+  font:
+    14px Inter,
+    sans-serif;
+  min-height: 28px;
+  margin: 0;
+  padding: 4px;
+  width: 100%;
+  resize: none;
+}
+.pcAsk input {
+  width: 58px;
+  font-size: 12px;
+}
+.pcAsk .aiBottom .aiRow {
+  justify-content: space-between;
+}
+.pcAsk .aiSend {
+  background: #293579;
+  color: white;
+  border-radius: 50%;
+}
+.pcAsk .aiExamples {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+.pcAsk .aiExamples button,
+.pcAsk .aiDraft {
+  background: #f0f5ff;
+  padding: 10px;
+  border-radius: 12px;
+  color: #263b82;
+  justify-content: start;
+}
+.pcAsk .aiDraft button {
+  background: #33489b;
+  color: white;
+  margin-top: 6px;
+}
+.pcAsk .aiUsage {
+  position: absolute;
+  z-index: 3;
+  bottom: 95px;
+  right: 12px;
+  max-width: 85%;
+  width: 245px;
+  background: white;
+  padding: 15px;
+  border-radius: 14px;
+  box-shadow: 0 4px 28px #15234533;
+  border: 1px solid #e0e5ee;
+}
+.pcAsk .aiUsage div {
+  display: flex;
+  justify-content: space-between;
+  line-height: 1.9;
+}
+@media (min-width: 1300px) {
+  body:has(> .pcAsk) #root {
+    margin-right: clamp(380px, 30vw, 430px);
+  }
+}
+@media (max-width: 1299px) {
+  body:has(> .pcAsk) {
+    overflow: hidden;
+  }
+  body:has(> .pcAsk) #root {
+    visibility: hidden;
+  }
+  .pcAsk {
+    width: 100%;
+  }
+  .pcAsk > div {
+    width: min(100%, 720px);
+    margin-inline: auto;
+  }
+  .pcAsk .aiBottom {
+    width: min(96%, 720px);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 850px) {
+  body button.pcAskLaunch {
+    width: 34px;
+    padding: 6px;
+  }
+  body button.pcAskLaunch span {
+    display: none;
+  }
+  .admTopActions:has(.pcAskLaunch) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .pcAsk textarea {
+    font-size: 16px;
+  }
+  .pcAsk .aiChip,
+  .pcAsk button {
+    min-height: 33px;
+  }
+  .pcAsk .aiRow button {
+    padding-inline: 5px;
+  }
+}
+
+body .admin .admInspectorHead .pcAskLaunch {
+  display: none;
+}
+@media (max-width: 850px) {
+  body .admin .admInspectorHead .pcAskLaunch {
+    display: inline-flex;
+  }
+  body .admin:has(.admInspector) .admTopActions .pcAskLaunch {
+    display: none;
+  }
+}

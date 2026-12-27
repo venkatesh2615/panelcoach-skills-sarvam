@@ -1,3 +1,4 @@
+import AskAI, {useAskDraft} from "./AskAI";
 import { languageLabel } from "./languageLabels";
 import { useState, useEffect } from "react";
 import { ArrowRight, FileText, PenLine } from "lucide-react";
@@ -75,6 +76,7 @@ function useRoles(admin = false) {
 export function Practice() {
   const { list, error, fail } = useRoles();
   const [id, choose] = useState("");
+  useAskDraft("practice",draft=>{if(list.some(p=>p.id===draft.roleId))choose(draft.roleId)});
   const role = list.find((p) => p.id === id);
   const [pdf, upload] = useState(false);
   const [busy, wait] = useState(false);
@@ -131,6 +133,7 @@ export function Practice() {
         <Brand />
         <span className="badge">Self practice</span>
         <a href="/learner">My learning</a>
+        <AskAI surface="practice" owner={account?.id}/>
       </header>
       <main className="practice">
         <h1>Prepare for your interview</h1>
@@ -381,6 +384,15 @@ export function PanelAdmin({
     fail("");
   }, [role?.id]);
 
+  useAskDraft("panels", draft=>{
+    if(draft.selected && role?.id!==draft.selected){fail("Choose the original role before applying this draft.");return}
+    if(!role || busy || !confirm("Apply these changes to "+role.title+" for review?"))return;
+    if(draft.panel?.length===panelDraft.length)setPanelDraft(panelDraft.map((p,i)=>({...p,...draft.panel[i]})));
+    if(draft.title)setTitle(draft.title);
+    if(draft.jd)setJd(draft.jd);
+    setRubricDraft(rubricDraft.map(([name],i)=>[name,draft.weights[i]]));
+    setTab("rubric");
+  },role?.id);
   async function uploadPanelPdf(file?: File) {
     if (!file) return;
     if (file.size > 8000000 || !file.name.toLowerCase().endsWith(".pdf")) {
