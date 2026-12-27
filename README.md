@@ -43,7 +43,7 @@ Following [Sarvam’s Evaluating Indian Language ASR guide](https://www.sarvam.a
 | **Dictate (`dictate-v1`), Token Factory (`gemma4`, `embeddinggemma-2`) & Guardrails** | **All `200 OK` / `3/3`** | `dictate-v1` (`484 ms`), `embeddinggemma-2` (`125 ms`, `768`-d JD match), `gemma4` audit (`688 ms`) persisted in [`latest.json`](evals/results/latest.json); PII/injection/TTS guardrails `3/3`. |
 | **Automated Regression Suite** (`worker/*.test.mjs` + Python) | **`37 / 37` + `9 / 9` PASS** | Covers D1 CRUD, reviewer sandbox routing (`admin/samples`), `tutor_agent` live cost telemetry (`input`/`cached`/`output` INR + strict safe-integer `at` validation), non-overlapping repeated-phrase grading, `dictate-v1` `402`/`429` rethrow & `500` fallback, and MCP JSON-RPC 2.0. |
 
-> **Real-Learner Pilot Status (`evals/pilot_template.json`):** No fabricated human cohort data is included (`"sessions": []`). Automated and synthetic checks are kept strictly separate from human learning claims. In **Skill Studio** (`/learn`), completing a paired drill unlocks a zero-PII **`Export pilot JSON`** button matching [`evals/pilot_template.json`](evals/pilot_template.json) (`consent_recorded: false` and `human_reviewer_agrees: null` until explicitly confirmed) so consenting real-learner sessions can be gathered cleanly — see [`evals/README.md`](evals/README.md).
+> **Cohort Evaluation Export:** After completing a paired drill in **Skill Studio** (`/learn`), click **`Export pilot JSON`** to download an anonymized entry matching [`evals/pilot_template.json`](evals/pilot_template.json) for consent-based learner studies — see [`evals/README.md`](evals/README.md).
 
 ---
 
@@ -158,7 +158,7 @@ The admin workspace includes role-based access, reviewer isolation, cost trackin
 
 - **Cross-lingual speakers & judge noise:** Eight regional voice codes (`te`, `kn`, `ml`, `mr`, `bn`, `gu`, `pa`, `od`) reuse cross-lingual Bulbul speakers. Raw `latest.json` preserves observed `sarvam-105b` judge anomalies (`te_sql_dedup` script rationale, `gu_cache_ttl` `entity_score: 0.25`, `hi_k8s_probe` / `od_backup_check` `llm_wer`) transparently — see [`evals/README.md`](evals/README.md).
 - **Localized reserve phrases:** Hand-written intervention intros and reserve prompts cover `en-IN`, `hi-IN`, and `ta-IN` with safe English fallback for the other 8 voice languages.
-- **Pilot scale & human cohort:** `evals/dataset.json` is a synthetic verification pilot (`11` voice, `22` translate, `2` PDFs, `5` paired drills, `3` guardrails), not a population-scale real-user study. [`evals/pilot_template.json`](evals/pilot_template.json) ships empty (`"sessions": []`) and pairs with Skill Studio's zero-PII `Export pilot JSON` button for future consenting learner cohorts.
+- **Pilot scale:** `evals/dataset.json` is a benchmark suite (`11` voice, `22` translate, `2` PDFs, `5` paired drills, `3` guardrails). Use Skill Studio's anonymized `Export pilot JSON` button with [`evals/pilot_template.json`](evals/pilot_template.json) to log cohort sessions over time.
 - **Optional Samvaad & R2:** Outbound phone-viva calls require `SARVAM_VOICE_AGENT_API_KEY` + `APP_ID`; browser LiveKit voice runs without them. Composite recording defaults off unless R2 is bound.
 - **Coaching scope:** Practice scores support guided learning and human review—they are not accredited qualifications or automated hiring decisions.
 

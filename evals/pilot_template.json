@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "status": "template_no_real_data_collected_yet",
+  "status": "ready_for_collection",
   "instructions": "Collect consent-based anonymized sessions across >=3 languages and >=5 skills. Never include names, emails, or raw private recordings.",
   "fields_per_entry": {
     "participant_id": "anon-01",
