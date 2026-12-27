@@ -12,7 +12,8 @@ test("all tutor tasks use a bounded multilingual packet and isolate grading", as
       const sourcePacket = await resolveTutorSource(fixture[mode], null, null, check);
       for (const action of ["scenario", "hint", "quiz", "diagram", "review", "retry"]) {
         const context = lessonContext({
-          action, lang, sourcePacket, goal: "old grade", previousAttempt: { lesson: "old grade" },
+          action, lang, sourcePacket, interview:mode==="interview"?"fixture":undefined,
+          goal: "old grade", previousAttempt: { lesson: "old grade" },
           dialogue: Array.from({length: 6}, (_,i) => ({
             ask: "தமிழ்".repeat(200) + i, lesson: "తెలుగు".repeat(200),
           })),
@@ -134,6 +135,18 @@ test("ambiguous Devanagari preserves Marathi and clear language switches still w
   assert.equal(detectTypedLanguage("उदाहरण", "mr-IN"), "mr-IN");
   assert.equal(detectTypedLanguage("मला समजवा", "hi-IN"), "mr-IN");
   assert.equal(detectTypedLanguage("क्या है?", "mr-IN"), "hi-IN");
+});
+
+test("independent drills cannot link to invented interview, page or video references", async t => {
+  const result = await mockLesson(t, "scenario", "What would you do? [seg 1] [Q4] [p.3] [02:15]", {}, {sourcePacket:null},
+    ({context})=>assert.equal(context.mode,"independent"));
+  assert.equal(result.question,"What would you do?");
+});
+
+test("a missing model citation is recovered using an exact excerpt", async t => {
+  const result = await mockLesson(t, "scenario", "How would you choose the latest row?");
+  assert.ok(result.question.includes("“Rank rows by date.” [p.1]"));
+  assert.deepEqual(result.verifiedQuotes,[{quote:"Rank rows by date.",ref:"p.1"}]);
 });
 
 test("long openings preserve the grounded introduction and complete final question", async t => {

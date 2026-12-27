@@ -77,7 +77,14 @@ function cardRef(value, context) {
 }
 // Run on the final text, including any replacement made by the hint guard.
 function verifySourceText(output, chunks, fields) {
-  if (!chunks?.length) return output;
+  if (!chunks?.length) {
+    // Independent drills have no material to open. Never render invented links.
+    for (const field of fields) {
+      if (typeof output[field] === "string") output[field] = output[field]
+        .replace(/\s*\[(?:p\.\s*\d+(?:\.\d+)?|seg\s*\d+|Q\d+|\d{1,2}:\d{2}(?::\d{2})?)\]/gi,"").trim();
+    }
+    return output;
+  }
   const known = new Set(chunks.map((c) => c.ref.toLowerCase()));
   const refs = new Set();
   const quotes = [];
@@ -290,7 +297,8 @@ export async function tutor(req, e, sql, check, day, loadInterview, opts = {}) {
         {
           role: "system",
           content: policy + scenarioSystem + (context.sourcePacket
-            ? " Include at least one exact bracketed source reference copied from the supplied chunks, for example [" + evidence[0].ref + "]." : ""),
+            ? " Include at least one exact bracketed source reference copied from the supplied chunks, for example [" + evidence[0].ref + "]."
+            : !context.interview ? " This is independent practice. There is no interview record or source. Open directly with a hypothetical situation and a question. Do not describe a previous attempt, infer a weakness, or include reference markers." : ""),
         },
         {
           role: "user",

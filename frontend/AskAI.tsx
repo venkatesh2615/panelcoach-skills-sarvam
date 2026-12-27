@@ -101,21 +101,21 @@ const prompts = {
 };
 export type Surface = keyof typeof prompts;
 const hints: Record<Surface, string> = {
-  home: "Ask about the three coaching modesâ€¦",
-  guide: "Ask how to get startedâ€¦",
-  document: "Ask about notes, PDFs or page referencesâ€¦",
-  video: "Ask about lectures, captions or timestampsâ€¦",
-  tour: "Ask about the walkthroughâ€¦",
-  practice: "Ask about roles or interview panelsâ€¦",
-  learner: "Ask about skills, resources or practiceâ€¦",
-  lobby: "Ask about joining or device setupâ€¦",
-  report: "Ask about an answer or skill gapâ€¦",
-  review: "Ask about this interviewâ€¦",
-  invite: "Describe the interview you want to draftâ€¦",
-  panels: "Ask about roles or scoring weightsâ€¦",
-  personas: "Describe an interviewerâ€¦",
-  audit: "Ask about audits, costs or sessionsâ€¦",
-  cohort: "Ask about progress or practice trendsâ€¦",
+  home: "Ask about the three coaching modes…",
+  guide: "Ask how to get started…",
+  document: "Ask about notes, PDFs or page references…",
+  video: "Ask about lectures, captions or timestamps…",
+  tour: "Ask about the walkthrough…",
+  practice: "Ask about roles or interview panels…",
+  learner: "Ask about skills, resources or practice…",
+  lobby: "Ask about joining or device setup…",
+  report: "Ask about an answer or skill gap…",
+  review: "Ask about this interview…",
+  invite: "Describe the interview you want to draft…",
+  panels: "Ask about roles or scoring weights…",
+  personas: "Describe an interviewer…",
+  audit: "Ask about audits, costs or sessions…",
+  cohort: "Ask about progress or practice trends…",
 };
 type Turn = {
   id: string;
@@ -182,26 +182,26 @@ function usage(turns: Turn[]) {
   const partial =
     known.length < turns.length || turns.some((t) => t.metrics.partial);
   const cost = known.length
-    ? "â‚¹" + sum("inr").toFixed(3) + (partial ? "+" : "")
-    : "â€”";
+    ? "₹" + sum("inr").toFixed(3) + (partial ? "+" : "")
+    : "—";
   return {
     cost,
     partial,
     rows: [
       ["Replies", turns.length],
-      ["Input", measured("input") ? sum("input") : "â€”"],
-      ["Output", measured("output") ? sum("output") : "â€”"],
+      ["Input", measured("input") ? sum("input") : "—"],
+      ["Output", measured("output") ? sum("output") : "—"],
       [
         "Cache read",
-        turns.every((t) => t.metrics.cached != null) ? sum("cached") : "â€”",
+        turns.every((t) => t.metrics.cached != null) ? sum("cached") : "—",
       ],
       [
         "Total tokens",
         measured("input") && measured("output")
           ? sum("input") + sum("output")
-          : "â€”",
+          : "—",
       ],
-      ["Elapsed", measured("ms") ? (sum("ms") / 1000).toFixed(1) + " s" : "â€”"],
+      ["Elapsed", measured("ms") ? (sum("ms") / 1000).toFixed(1) + " s" : "—"],
       ["Estimated INR", cost],
     ],
   };
@@ -366,7 +366,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
       const delay = Number(res.headers.get("Retry-After"));
       if (res.status === 429 && delay > 0 && Number.isFinite(delay)) {
         const resetAt = new Date(Date.now() + delay * 1000);
-        throw Error(error + " Â· Try again " + resetAt.toLocaleString());
+        throw Error(error + " · Try again " + resetAt.toLocaleString());
       }
       throw Error(error);
     }
@@ -483,11 +483,11 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
       const accepted = confirm(
         [
           "Apply this invitation draft?",
-          "Candidate Â· " + (draft.name || "Unchanged"),
-          "Email Â· " + (draft.email || "Unchanged"),
-          "Role Â· " + (draft.title || "Unchanged"),
-          "Panel Â· " + (panel.join(", ") || "Unchanged"),
-          "Time Â· " +
+          "Candidate · " + (draft.name || "Unchanged"),
+          "Email · " + (draft.email || "Unchanged"),
+          "Role · " + (draft.title || "Unchanged"),
+          "Panel · " + (panel.join(", ") || "Unchanged"),
+          "Time · " +
             (draft.slot
               ? draft.slot.replace("T", " ") +
                 " " +
@@ -619,7 +619,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                           })
                         }
                       >
-                        {h.title} Â·{" "}
+                        {h.title} ·{" "}
                         {new Date(h.updated).toLocaleString([], {
                           month: "short",
                           day: "numeric",
@@ -649,7 +649,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                 <>
                   {plan && !last && (
                     <details>
-                      <summary>Saved plan Â· {plan.skill}</summary>
+                      <summary>Saved plan · {plan.skill}</summary>
                       {plan.days.map((goal: string, i: number) => (
                         <button
                           key={i}
@@ -661,7 +661,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                             location.assign("/learn?lesson");
                           }}
                         >
-                          Day {i + 1} Â· {goal}
+                          Day {i + 1} · {goal}
                         </button>
                       ))}
                     </details>
@@ -671,7 +671,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                       <b>What would you like to do?</b>
                       {prompts[surface].map((p) => (
                         <button key={p} onClick={() => send(p)}>
-                          â†— {p}
+                          ↗ {p}
                         </button>
                       ))}
                       <small>
@@ -687,10 +687,10 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                       <div className="aiQ">{t.question}</div>
                       <details>
                         <summary>
-                          Activity Â· {t.activity.length} steps <ChevronDown />
+                          Activity · {t.activity.length} steps <ChevronDown />
                         </summary>
                         {t.activity.map((a) => (
-                          <small key={a}>âœ“ {a}</small>
+                          <small key={a}>✓ {a}</small>
                         ))}
                       </details>
                       {!(surface === "learner" && t.draft?.days) && (
@@ -700,7 +700,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                         <details>
                           <summary>
                             <BookOpen /> Checked {t.evidence.length}{" "}
-                            {t.evidence.length === 1 ? "answer" : "answers"} Â·
+                            {t.evidence.length === 1 ? "answer" : "answers"} ·
                             Open evidence
                           </summary>
                           {t.evidence?.map((e) => (
@@ -715,7 +715,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                               </button>{" "}
                               {e.question}
                               <p>{e.answer}</p>
-                              {e.feedback && <p>Feedback Â· {e.feedback}</p>}
+                              {e.feedback && <p>Feedback · {e.feedback}</p>}
                             </div>
                           ))}
                         </details>
@@ -725,10 +725,10 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                           <summary>{current.days}-day comparison</summary>
                           {[current, previous].map((period, i) => (
                             <p key={i}>
-                              {i ? "Previous" : "Current"} Â· {period.metered}/
-                              {period.completed} completed sessions metered Â·{" "}
+                              {i ? "Previous" : "Current"} · {period.metered}/
+                              {period.completed} completed sessions metered ·{" "}
                               {period.metered
-                                ? "â‚¹" + period.estimatedINR.toFixed(3)
+                                ? "₹" + period.estimatedINR.toFixed(3)
                                 : "Cost unavailable"}
                             </p>
                           ))}
@@ -737,11 +737,11 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                       {t.leaders?.map((l) => (
                         <details key={l.metric}>
                           <summary>
-                            {l.metric} Â· {l.eligible} eligible
+                            {l.metric} · {l.eligible} eligible
                           </summary>
                           {l.top.map((row, i) => (
                             <div key={i}>
-                              {i + 1}. {row.name} Â· {row.value}
+                              {i + 1}. {row.name} · {row.value}
                             </div>
                           ))}
                         </details>
@@ -753,10 +753,10 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          {l.label} â†—{" "}
+                          {l.label} ↗{" "}
                           {l.domain && (
                             <small>
-                              {l.domain} Â· Retrieved {l.retrieved}
+                              {l.domain} · Retrieved {l.retrieved}
                             </small>
                           )}
                         </a>
@@ -778,7 +778,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                               <div key={k}>
                                 {k === "days" ? (
                                   <>
-                                    <p>Day 1 Â· {v[0]}</p>
+                                    <p>Day 1 · {v[0]}</p>
                                     <details>
                                       <summary>
                                         View all 7 days <ChevronDown />
@@ -807,15 +807,15 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                                         slot: "Time",
                                       } as Record<string, string>
                                     )[k] || k}{" "}
-                                    Â·{" "}
+                                    ·{" "}
                                     {Array.isArray(v)
                                       ? v
                                           .map((x) =>
                                             typeof x === "object"
-                                              ? x.role + " Â· " + x.skills
+                                              ? x.role + " · " + x.skills
                                               : x,
                                           )
-                                          .join(" Â· ")
+                                          .join(" · ")
                                       : String(v)}
                                   </>
                                 )}
@@ -866,7 +866,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                                   ? t.draft.days
                                       .map(
                                         (day: string, i: number) =>
-                                          `Day ${i + 1} Â· ${day}`,
+                                          `Day ${i + 1} · ${day}`,
                                       )
                                       .join("\n")
                                   : t.answer,
@@ -930,7 +930,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                     <>
                       <div className="aiQ">{question}</div>
                       <small role="status">
-                        {progress || "Checking contextâ€¦"}
+                        {progress || "Checking context…"}
                       </small>
                     </>
                   )}
@@ -957,7 +957,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                           className="aiChip"
                           onClick={() => send(p)}
                         >
-                          â†— {p}
+                          ↗ {p}
                         </button>
                       ))}
                 </>
@@ -970,12 +970,12 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                   {replyTo && (
                     <button onClick={() => target("")}>
                       Replying to answer{" "}
-                      {turns.findIndex((t) => t.id === replyTo) + 1} Ã—
+                      {turns.findIndex((t) => t.id === replyTo) + 1} ×
                     </button>
                   )}
                   {turn && (
                     <button onClick={() => focusTurn("")}>
-                      Using Q{turn} Ã—
+                      Using Q{turn} ×
                     </button>
                   )}
                   <textarea
@@ -1012,7 +1012,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                           aria-pressed={deep}
                           onClick={() => detail(!deep)}
                         >
-                          Detailed Â· {deep ? "On" : "Off"}
+                          Detailed · {deep ? "On" : "Off"}
                         </button>
                         {["review", "report", "learner"].includes(surface) && (
                           <label>

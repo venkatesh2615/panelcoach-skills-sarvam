@@ -71,7 +71,7 @@ export function lessonContext(data, check) {
   const grading = ["review", "retry"].includes(action);
   const context = {
     agent: "tutor", version: tutorPolicy, task: action, locale: lang,
-    mode: sourcePacket?.kind || "interview",
+    mode: sourcePacket?.kind || (data.interview ? "interview" : "independent"),
     phase: grading ? "assess" : previousAttempt ? "teach back" : "diagnose",
     rubric: criteria, rubricVersion, allowedTools: [],
   };
