@@ -1,8 +1,12 @@
 # Sarvam PanelCoach
 
-**A customer paid. Where’s the order?**
+**PanelCoach is an AI-native multilingual learning platform that discovers what you don't know, teaches you through your own material, and verifies what you can now explain independently.**
 
-Priya says, **“I’d switch to the backup database.”** The backup is 850 ms behind. A specialist interviewer raises a hand in Tamil and asks how she would verify no paid order was dropped — then hands that exact turn to a multilingual voice tutor, grounded in her transcript, a study PDF, or a YouTube lecture.
+Three connected learning modes — **Mock Panel Interviews**, **Document Coach (PDF / scans / notes)**, and **Video Coach (YouTube lectures / `.srt` / `.vtt`)** — powered by one sticky voice-and-chat coach across **English and 10 Indian voice languages** (`22` languages for translated study notes & reports).
+
+- **Discover what you don't know:** A 3-person AI interview panel finds exact gaps in your reasoning using `Sarvam 105B` + `Sarvam Prism` (`70/30` specialist handoff).
+- **Teach through your own material:** Upload any PDF (Sarvam Document AI) or paste any public YouTube link (`Supadata → TranscriptAPI → HF → Gemini`) to study interactively with clickable `[p.#]` / `[MM:SS]` citations, stepper **Quizzes**, and expandable **Mermaid** diagrams.
+- **Verify independent understanding:** Explain the concept back in your own language — deterministic non-overlapping span grading checks your concrete action, reasoning, and verification before issuing a **Who ran live** redacted receipt.
 
 [![Interview agent tests](https://github.com/venkatesh2615/panelcoach-skills-sarvam/actions/workflows/agent.yml/badge.svg)](https://github.com/venkatesh2615/panelcoach-skills-sarvam/actions/workflows/agent.yml)
 [![Frontend checks](https://github.com/venkatesh2615/panelcoach-skills-sarvam/actions/workflows/frontend.yml/badge.svg)](https://github.com/venkatesh2615/panelcoach-skills-sarvam/actions/workflows/frontend.yml)
