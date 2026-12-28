@@ -24,7 +24,9 @@ def setup(page, session):
 
 
 def viewports(page, name, locked, ask, failures):
-    for w,h in SIZES:
+    entry = name in ("home", "guest-form")
+    sizes = SIZES + ([(1152,552),(1228,600),(1366,640),(1280,600),(1440,640),(1536,738)] if entry else [])
+    for w,h in sizes:
         page.set_viewport_size({"width":w,"height":h})
         page.wait_for_timeout(55)
         page.evaluate("document.fonts.ready")
@@ -38,8 +40,26 @@ def viewports(page, name, locked, ask, failures):
             composer:composer && Math.ceil(composer.bottom-innerHeight),
             actionTop:main && Math.round(main.top)};
         }""")
-        if metrics['dx']>0 or (locked and metrics['dy']>0) or (metrics.get('composer') or 0)>1 or (metrics.get('actionTop') or 0)>=h:
+        if metrics['dx']>0 or ((locked or (entry and w>=1024)) and metrics['dy']>0) or (metrics.get('composer') or 0)>1 or (metrics.get('actionTop') or 0)>=h:
             failures.append((name,w,h,metrics))
+        if entry:
+            issue = page.evaluate("""() => {
+              const button = document.querySelector('.entry > .pcAskLaunch');
+              if (!button || document.querySelector('header .pcAskLaunch')) return 'wrong launcher';
+              const r=button.getBoundingClientRect();
+              if (r.width!==r.height || innerWidth-r.right>30 || innerHeight-r.bottom>30 ||
+                  !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                return 'launcher placement';
+              const actions=document.querySelectorAll('.startMainBtn,.entryCard button,.introActions a,.entryCard input');
+              for (const el of actions) {
+                const a=el.getBoundingClientRect();
+                if (a.left<0 || a.right>innerWidth+1 || (innerWidth>=1024 && a.bottom>innerHeight+1))
+                  return 'action outside viewport';
+                if (r.left<a.right && r.top<a.bottom && r.bottom>a.top && r.right>a.left)
+                  return 'launcher overlaps '+el.tagName;
+              }
+            }""")
+            if issue: failures.append((name,w,h,issue))
         if w in (1366,390) and h!=600:
             page.screenshot(path=SHOTS/f"{name}-{w}.png",animations="disabled")
         if ask:
@@ -59,7 +79,7 @@ def viewports(page, name, locked, ask, failures):
                 page.screenshot(path=SHOTS/f"{name}-ask-{w}.png",animations="disabled")
             pane.locator('[aria-label="Close"]').click()
             page.wait_for_timeout(30)
-    print(name,len(SIZES),"viewports",len(failures),"failures so far",flush=True)
+    print(name,len(sizes),"viewports",len(failures),"failures so far",flush=True)
 
 
 def launch(pw):
@@ -97,6 +117,16 @@ def main():
                     page.screenshot(path=SHOTS/f"{name}-light.png",animations="disabled")
                     page.emulate_media(color_scheme="dark")
                 viewports(page,name,path.startswith("/admin/") or name=="studio",name!="studio",errors)
+                if name=="home":
+                    page.set_viewport_size({"width":1366,"height":620})
+                    switch=page.get_by_role("switch",name="Dark mode")
+                    previous=page.locator("html").get_attribute("data-theme")
+                    switch.click()
+                    page.wait_for_function("t=>document.documentElement.dataset.theme!==t",arg=previous)
+                    page.locator(".guestBtn").click()
+                    page.locator("form.entryCard").wait_for()
+                    viewports(page,"guest-form",False,True,errors)
+                    switch.press("Home")
             except Exception as exc:
                 errors.append((name,str(exc)[:160]))
                 page.screenshot(path=SHOTS/f"{name}-error.png")

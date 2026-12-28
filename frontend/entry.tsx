@@ -65,10 +65,12 @@ export function Entry() {
         ) : (
           <a className="topQuietLink" href="/admin">{t("common.admin")} ↗</a>
         )}
-        <AskAI surface="home"/>
       </header>
-      <div className="languageWall" aria-hidden="true">
+      <AskAI surface="home"/>
+      <div className="languageBackdrop" aria-hidden="true">
+        <div className="languageWall">
         {["தமிழ்", "हिन्दी", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "ગુજરાતી", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "मराठी", "தமிழ்", "తెలుగు", "हिन्दी", "ಕನ್ನಡ", "ગુજરાતી", "বাংলা", "മലയാളം", "मराठी"].map((label, i) => <span key={i}>{label}</span>)}
+        </div>
       </div>
       <main>
         <div>
