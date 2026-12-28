@@ -1,5 +1,7 @@
 # Sarvam PanelCoach
 
+[Review the app on laptop and phone](docs/responsive-review.md) · [Responsive test results](docs/responsive-review.md#test-coverage) · [Try the live app](https://sarvam-panelcoach.pages.dev)
+
 **PanelCoach is an AI-native multilingual learning platform that discovers what you don't know, teaches you through your own material, and verifies what you can now explain independently.**
 
 Three connected learning modes — **Mock Panel Interviews**, **Document Coach (PDF / scans / notes)**, and **Video Coach (YouTube lectures / `.srt` / `.vtt`)** — powered by one sticky voice-and-chat coach across **English and 10 Indian voice languages** (`22` languages for translated study notes & reports).

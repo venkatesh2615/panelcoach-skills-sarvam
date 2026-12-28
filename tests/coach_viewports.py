@@ -6,7 +6,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 SIZES = [(1366,620),(1280,620),(1280,720),(1440,820),(1512,880),(1728,1000),
-         (768,1024),(1024,768),(390,844),(320,568),(1366,600),(1536,864)]
+         (768,1024),(1024,768),(390,844),(320,568),(1366,600),(1536,864),
+         (1152,552),(1228,600),(1366,640),(1280,600),(1440,640),(1536,738),(1024,600)]
 BASE = "http://127.0.0.1:5277"
 OUTPUT = Path(".local/phase")
 SHOTS = OUTPUT / "screens"
@@ -25,7 +26,12 @@ def setup(page, session):
 
 def viewports(page, name, locked, ask, failures):
     entry = name in ("home", "guest-form")
-    sizes = SIZES + ([(1152,552),(1228,600),(1366,640),(1280,600),(1440,640),(1536,738)] if entry else [])
+    sizes = SIZES
+    setup_action = {
+        "practice": ".practice form .full", "selected": ".practice form .full",
+        "document": ".sourceDropZone label.button", "video": ".sourceFormBlock .primary",
+        "lobby": ".lobby-actions .full",
+    }.get(name)
     for w,h in sizes:
         page.set_viewport_size({"width":w,"height":h})
         page.wait_for_timeout(55)
@@ -42,6 +48,11 @@ def viewports(page, name, locked, ask, failures):
         }""")
         if metrics['dx']>0 or ((locked or (entry and w>=1024)) and metrics['dy']>0) or (metrics.get('composer') or 0)>1 or (metrics.get('actionTop') or 0)>=h:
             failures.append((name,w,h,metrics))
+        if setup_action and w >= 1024:
+            rect = page.locator(setup_action).first.bounding_box()
+            if (metrics["dy"] > 0 or not rect or rect["y"] < 0 or rect["x"] < 0
+                    or rect["y"] + rect["height"] > h or rect["x"] + rect["width"] > w):
+                failures.append((name,w,h,"setup overflow",metrics,rect))
         if entry:
             issue = page.evaluate("""() => {
               const button = document.querySelector('.entry > .pcAskLaunch');
@@ -60,7 +71,7 @@ def viewports(page, name, locked, ask, failures):
               }
             }""")
             if issue: failures.append((name,w,h,issue))
-        if w in (1366,390) and h!=600:
+        if (w,h) in ((1366,620),(390,844)):
             page.screenshot(path=SHOTS/f"{name}-{w}.png",animations="disabled")
         if ask:
             page.locator(".pcAskLaunch:visible").first.click()
@@ -75,7 +86,7 @@ def viewports(page, name, locked, ask, failures):
             }""")
             if max(overflow)>1:
                 failures.append((name,w,h,'Ask',overflow))
-            if w in (1366,390) and h!=600 and name in ("learner","audit","practice"):
+            if (w,h) in ((1366,620),(390,844)) and name in ("learner","audit","practice"):
                 page.screenshot(path=SHOTS/f"{name}-ask-{w}.png",animations="disabled")
             pane.locator('[aria-label="Close"]').click()
             page.wait_for_timeout(30)
@@ -117,6 +128,10 @@ def main():
                     page.screenshot(path=SHOTS/f"{name}-light.png",animations="disabled")
                     page.emulate_media(color_scheme="dark")
                 viewports(page,name,path.startswith("/admin/") or name=="studio",name!="studio",errors)
+                if name=="practice":
+                    page.locator('select[name="role"]').select_option(index=1)
+                    page.locator(".role-preview article").first.wait_for()
+                    viewports(page,"selected",False,False,errors)
                 if name=="home":
                     page.set_viewport_size({"width":1366,"height":620})
                     switch=page.get_by_role("switch",name="Dark mode")
