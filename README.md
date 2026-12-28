@@ -31,16 +31,31 @@ Three connected learning modes — **Mock Panel Interviews**, **Document Coach (
 
 Choose a panel, document or lecture from the learner dashboard. Start from an interview turn, page, timestamp or untimed segment. Explain the concept in your own words, then retry the same question. The comparison shows which criteria changed and links credited phrases to your answers. The original interview result remains unchanged.
 
-### What Ask AI can do
+### Where AI helps on each page
 
-| Workspace | Tools and limits |
-| --- | --- |
-| Home, tour, practice and lobby | Product guidance, setup and device help. Lobby access ends when the interview starts. |
-| Learner and report | Read authorized progress and answers, suggest resources, create a practice plan and open the tutor. Resource search uses a topic and language with search-link fallback. |
-| Tutor | Explain a selected passage, give hints, make a quiz or diagram, and compare attempts. Stored sources are checked against owner and version. Voice tools use the authorized room context. |
-| Admin | Draft personas, panels and invitations. Review evidence and usage. Cohort rankings require at least three eligible learners. Editing and sending stay under user control. |
+[Explore the agent guide](docs/agents.md) · [Page permissions and example prompts](docs/agents.md#ask-ai-page-by-page) · [Tutor tools](docs/agents.md#nine-live-tutor-tools) · [Safety and evaluation](docs/agents.md#guardrails-and-evaluation)
 
-The signed-in learner uses an [AG-UI](https://docs.ag-ui.com/introduction) event stream for progress, validated text and cards. The client accepts snapshots and can reload a stored turn after an interrupted stream. Owner invitation previews use an interrupt and a five-minute, single-use approval tied to the saved fields and panel version. Approval releases fields to the editor. The administrator still confirms the final send. Set `ASK_STREAM=0` on the Worker or `VITE_ASK_STREAM=0` at frontend build time to use the JSON and manual form paths.
+**One Ask AI assistant serves 15 page contexts.** The interview has **three panel personas** directed by a chair. **One tutor** works across interview practice, documents and lectures, with **nine live voice tools**. These counts describe different responsibilities. Each Ask AI context shares the same service and has its own allowed data and actions.
+
+```mermaid
+flowchart LR
+  A["Ask AI · 15 contexts"] --> B["7 guidance contexts<br/>FAQ, roles and device help"]
+  A --> C["2 personal contexts<br/>Dashboard and report"]
+  A --> D["6 admin contexts<br/>Drafts, reviews and analytics"]
+  B --> E["Panel interview<br/>3 personas"]
+  E --> F["Report with answer evidence"]
+  F --> G["One tutor<br/>Chat, dictation and live voice"]
+  C --> G
+  H["Document pages or lecture segments"] --> G
+  G --> I["Teach back, retry and compare"]
+  D --> J["Human reviews and submits changes"]
+```
+
+For example, Ask AI can help a learner choose a role and check their microphone. **Lobby help closes when the interview starts.** Afterward the learner can open a missed question, ask for a practice plan and try again with the tutor. An administrator can prepare a panel or invitation and review the fields before saving or sending.
+
+| Ask AI on the dashboard | Tutor with a lecture | Admin audit assistant |
+| --- | --- | --- |
+| [![Learner assistant](docs/responsive/learner-ask-1366.png)](docs/agents.md#ask-ai-page-by-page) | [![Lecture study guide](docs/responsive/lecture-1366.png)](docs/agents.md#one-tutor-three-modes) | [![Audit assistant](docs/responsive/audit-ask-1366.png)](docs/agents.md#admin-workspace) |
 
 ### Context, memory and observability
 

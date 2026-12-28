@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     page.goto(site + "/learn")
     page.get_by_label("Custom skill").fill("Python generators")
     page.get_by_label("Custom skill").press("Enter")
-    page.get_by_role("button", name="Voice", exact=True).click(timeout=30000)
+    page.get_by_role("button", name="Live voice", exact=True).click(timeout=30000)
     page.wait_for_function("document.querySelectorAll('audio').length > 0", timeout=60000)
     page.wait_for_function("Array.from(document.querySelectorAll('audio')).some(a=>!a.paused && a.currentTime>0.2)",timeout=30000)
     if len(sys.argv)>2:

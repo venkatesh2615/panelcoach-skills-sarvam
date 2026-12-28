@@ -305,3 +305,27 @@ test("ranges and plain page references become separate verified targets", async 
   assert.match(r.question, /\[p\.1\] \[p\.2\], then \[p\.1\]/);
   assert.doesNotMatch(r.question, /p\.99/);
 });
+
+test("source conversation separates the latest request from the exercise and keeps the latest six turns", async t => {
+  const dialogue = Array.from({length:8}, (_,i) => ({ask:"turn "+i,lesson:"See [p.2]"}));
+  const result = await mockLesson(t, "hint", "Glad that helped!", {}, {
+    answer:"That makes sense now.", conversation:true, dialogue, difficulty:"Advanced"
+  }, packet => {
+    assert.equal(packet.learnerMessage, "That makes sense now.");
+    assert.equal(packet.exercise, "How do you remove duplicates?");
+    assert.deepEqual(packet.context.dialogue, dialogue.slice(-6));
+    assert.equal(packet.context.phase, "conversation");
+    assert.equal(packet.context.difficulty, "Advanced");
+    assert.equal(packet.context.focus, undefined);
+  });
+  assert.equal(result.lesson,"Glad that helped!");
+  assert.deepEqual(result.citations, []);
+  assert.equal(result.unverifiedSource, undefined);
+});
+
+test("a rejected reference never leaves a dangling preposition or labels a whole reply as outside knowledge", async t => {
+  const result = await mockLesson(t, "hint", "Review the example at [09:55]. See [p.2].", {}, { conversation:true });
+  assert.equal(result.lesson,"Review the example. See [p.2].");
+  assert.equal(result.unverifiedSource,true);
+  assert.deepEqual(result.citations,[{ref:"p.2",verified:true}]);
+});

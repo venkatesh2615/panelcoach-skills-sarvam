@@ -67,7 +67,6 @@ export function LiveTutor({
     .toUpperCase();
 
   function finishAndSync() {
-    onSyncHistory?.(messagesRef.current);
     onClose();
   }
 
@@ -132,7 +131,7 @@ export function LiveTutor({
       const next = [...old];
       let i = next.findIndex((m) => m.id === entry.id || m.ids?.includes(entry.id));
       if (i < 0) {
-        for (let k = next.length - 1, seen = 0; k >= 0 && seen < 3; k--) {
+        for (let k = next.length - 1, seen = 0; k >= initialHistory.length && seen < 3; k--) {
           const m = next[k];
           if (m.who !== entry.who || m.type) continue;
           seen++;
@@ -262,7 +261,7 @@ export function LiveTutor({
       );
     });
     return () => {
-      onSyncHistory?.(messagesRef.current);
+      onSyncHistory?.(messagesRef.current.slice(initialHistory.length));
       cleanup();
     };
   }, []);

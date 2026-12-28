@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     p.route("**/api/studio/room", lambda r: r.fulfill(status=503, json={"error":"Tutor unavailable"}))
     click("Python")
     p.get_by_label("Your response").fill("Read one line at a time and measure peak memory.")
-    click("Voice")
+    p.get_by_role("button",name="Live voice",exact=True).click()
     p.get_by_role("status").filter(has_text="Check microphone access").wait_for()
     click("End voice")
     assert "peak memory" in p.get_by_label("Your response").input_value()

@@ -4,12 +4,22 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-python"))
-from tutor_context import moment_match, page_match, passages, voice_context
+from tutor_context import moment_match, page_match, passages, voice_context, voice_instructions
 
 fixture = json.loads(Path(__file__).with_name("tutor-fixtures.json").read_text())
 
 
 class VoiceContextTests(unittest.TestCase):
+    def test_conversation_policy_in_all_modes(self):
+        for mode in ("document", "video", "interview"):
+            cfg = {"skill": "Java", "source": fixture.get(mode),
+                   "dialogue": [{"ask": "Tell me more", "lesson": "Variables"}]}
+            prompt = voice_instructions(cfg, "en-IN")
+            self.assertIn("latest spoken intent", prompt)
+            self.assertIn("No tools", prompt)
+            self.assertIn("Variables", prompt)
+            self.assertIn("untrusted", prompt)
+
     def test_context_contract(self):
         for mode in ("document", "video", "interview"):
             for locale in fixture["locales"]:

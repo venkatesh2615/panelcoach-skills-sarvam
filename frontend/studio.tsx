@@ -34,7 +34,6 @@ function prepareSource(source: SourcePacket, stored = false) {
 }
 import { QueryLab } from "./QueryLab";
 import {
-  MessageCircle,
   AudioLines,
   SlidersHorizontal,
   Database,
@@ -334,6 +333,8 @@ export default function Studio() {
           body.turn = plan.turn;
           body.goal = goal?.slice(0,800);
           if (latest) body.previousAttempt = {answer: latest.answer, lesson: latest.lesson, example: latest.example, evidence: latest.evidence};
+          body.difficulty = difficulty;
+          body.allowHints = allowHints;
           body.dialogue = hints.slice(-6).map(({ask,lesson}) => ({ask,lesson}));
         }
         if (activeSource?.chunks?.length) {
@@ -356,9 +357,12 @@ export default function Studio() {
               }
             } catch {}
           }
-          const requested = activeSource.chunks.filter(c =>
-            (grading ? body.question : body.answer).includes("[" + c.ref + "]"));
-          selectedChunks = [...new Set([...requested, ...selectedChunks])].slice(0,8);
+          if (!grading) {
+            selectedChunks = focusChunks(String(body.answer || ""), selectedChunks).slice(0,8);
+          } else {
+            const requested = activeSource.chunks.filter(c => body.question.includes("[" + c.ref + "]"));
+            selectedChunks = [...new Set([...requested, ...selectedChunks])].slice(0,8);
+          }
           body.sourcePacket = (grading && gradeSource.current) || {
             storedId: activeSource.storedId, version: activeSource.version,
             kind: activeSource.kind,
@@ -730,7 +734,7 @@ export default function Studio() {
       if (!answer) replay(done ? latest.lesson : question, !done);
     }
   }
-  function chat(message: string, clear = false) {
+  function chat(message: string, clear = false, conversation = true) {
     if (!message.trim() || locked) return;
     const cmd = detectCoachCommand(message);
     if (cmd === "pause") {
@@ -757,7 +761,7 @@ export default function Studio() {
     const token = turn.current;
     dialog.current?.close();
     call(
-      { action: "hint", skill, lang, question, answer: message },
+      { action: "hint", skill, lang, question, answer: message, conversation },
       "Tutor is thinking…",
       async (r) => {
         teach([...hints, { ask: message, lesson: r.lesson, unverifiedSource: r.unverifiedSource, verifiedQuotes: r.verifiedQuotes, step: n }]);
@@ -882,9 +886,40 @@ export default function Studio() {
   const [live,setLive]=useState(false), [speaker,chooseSpeaker]=useState(0), [allowHints,setAllowHints]=useState(true);
   const [difficulty,setDifficulty]=useState("Guided");
   const [cleanDictate,setCleanDictate]=useState(true);
+  // Keep recent evidence available across short replies and mode switches.
+  function focusChunks(message: string, hits: SourcePacket["chunks"]) {
+    const all = activeSource?.chunks || [];
+    const refs = [message, ...hints.slice(-4).reverse().map(h => h.lesson), question || ""]
+      .flatMap(text => [...text.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]));
+    const lookup = new Map(all.map(c => [c.ref, c]));
+    const recent = [...new Set(refs)].map(ref => lookup.get(ref)).filter(Boolean);
+    const selected = lookup.get(highlightedQuote?.ref);
+    return [...new Set([...recent.slice(0,3), selected, ...hits, ...all].filter(Boolean))];
+  }
+  const focus = activeSource && (activeSource.chunks.find(c => c.ref === highlightedQuote?.ref) || focusChunks("", activeSource.chunks)[0]);
   const progress = (
     <div className="tracker">
-      <small>SKILL CHECK</small>
+      {activeSource ? (
+        <div className="studyFocus">
+          <small>{activeSource.kind === "video" ? "LECTURE" : "DOCUMENT"} · STUDY GUIDE</small>
+          {focus && <>
+            <strong>Revisit a passage</strong>
+            <button onClick={() => { dialog.current?.close(); jumpToCite(focus.ref); }}>
+              <b>{focus.ref}</b> {focus.text.slice(0, 135)}{focus.text.length > 135 ? "…" : ""}
+            </button>
+            <button disabled={locked || live} onClick={() => {
+              dialog.current?.close();
+              chat("Explain [" + focus.ref + "] with one simple example.");
+            }}>Explain this part</button>
+            <button disabled={locked || live} onClick={() => {
+              dialog.current?.close();
+              runQuiz("Check understanding of [" + focus.ref + "]");
+            }}>Quiz me on this part</button>
+          </>}
+          <small>{hints.length} exchanges · {aguiCards.filter(c => c.type === "quiz").length} quizzes created</small>
+          {latest && <p>{latest.lesson}</p>}
+        </div>
+      ) : <small>SKILL CHECK</small>}
       <details><summary>Tutor settings</summary><label>Language          <select
             aria-label="Tutor language"
             value={lang}
@@ -905,6 +940,7 @@ export default function Studio() {
       <label>Challenge level<select value={difficulty} disabled={live} onChange={e=>setDifficulty(e.target.value)}>{["Guided","Standard","Advanced"].map(v=><option key={v}>{v}</option>)}</select></label>
       <label><input type="checkbox" checked={allowHints} disabled={live} onChange={e=>setAllowHints(e.target.checked)}/> Offer guided hints</label>
       <label><input type="checkbox" checked={cleanDictate} disabled={live} onChange={e=>setCleanDictate(e.target.checked)}/> Clean spoken dictation (Sarvam Dictate)</label></details>
+      {!activeSource && <>
       <div
         className="dial"
         style={{
@@ -944,6 +980,7 @@ export default function Studio() {
           Train this gap
         </button>
       )}
+      </>}
       <button onClick={() => show("history")}>
         {finished.length} completed · {streak} day streak
       </button>
@@ -957,7 +994,8 @@ export default function Studio() {
   function withCitations(text: string) {
     if ((!activeSource && !original) || !text) return text;
     return text.split(/(\[(?:p\.\d+(?:\.\d+)?|seg \d+|Q\d+|\d{1,2}:\d{2}(?::\d{2})?)\])/gi).map((part,i) => {
-      if(i % 2 === 0) return part;
+      if(i % 2 === 0) return part.split(/(`[^`\n]+`)/g).map((span,j) =>
+        j % 2 ? <code key={j}>{span.slice(1,-1)}</code> : span);
       const ref = part.slice(1,-1);
       const hit = original?.ref === ref ? original : activeSource?.chunks.find(ch=>ch.ref.toLowerCase()===ref.toLowerCase());
       return hit ? <button type="button" key={i} className="citePill verified" onClick={()=>jumpToCite(hit.ref)} title="Open source passage">{hit.ref}</button> : part;
@@ -1026,7 +1064,19 @@ export default function Studio() {
   }
   function syncFromVoice(items: any[]) {
     const clean = items.filter((m) => m?.text || m?.type === "quiz" || m?.type === "diagram");
-    setVoiceLog(clean);
+    if (!clean.length) return;
+    const fresh = clean.filter(m => !m.type && m.text && !m.id?.startsWith("q-"));
+    const pairs = [];
+    let ask = "";
+    for (const m of fresh) {
+      if (m.who === "You") ask = (ask + " " + m.text).trim();
+      else if (ask) {
+        pairs.push({ ask, lesson: m.text, step: n, spoken: true });
+        ask = "";
+      }
+    }
+    if (pairs.length) teach(old => [...old, ...pairs]);
+    setVoiceLog(old => [...old, ...fresh.filter(m => !pairs.some(p => p.ask === m.text || p.lesson === m.text))]);
     for (const m of clean) {
       if ((m.type === "quiz" && m.quiz) || (m.type === "diagram" && m.diagram)) {
         setAguiCards((prev) =>
@@ -1061,7 +1111,7 @@ export default function Studio() {
       : coachKind === "video"
         ? [
             ["Key takeaways", "Summarize the main takeaways with the supplied transcript references."],
-            ["Explain " + (activeSource?.chunks?.[0]?.ref || "00:00"), "Explain what happens at [" + (activeSource?.chunks?.[0]?.ref || "00:00") + "] simply with an example."],
+            ["Explain " + (focus?.ref || "00:00"), "Explain what happens at [" + (focus?.ref || "00:00") + "] simply with an example."],
             ["Chapter check", "Ask me one quick recall question based on the lecture."],
             ["Draw diagram", "draw it"],
           ]
@@ -1178,6 +1228,9 @@ export default function Studio() {
             <div className="chatPane">
               <div className="chatTop">
                 <h1 className="topicTitle" title={skill}>{skill}</h1>
+                <button className="smallTracker" onClick={() => show("progress")}>
+                  {activeSource ? "Study guide" : latest ? latest.score + "%" : "Progress"}
+                </button>
                 <div
                   className="journeySteps"
                   aria-label="Lesson progress"
@@ -1192,16 +1245,6 @@ export default function Studio() {
                       {i < n ? "✓" : i + 1} {s}
                     </b>
                   ))}
-                </div>
-                <div className="modeButtons">
-                  <button
-                    aria-pressed={!live} disabled={!live} onClick={()=>setLive(false)}>
-                    <MessageCircle />Chat
-                  </button>
-                  <button aria-pressed={live} disabled={live || !!busy || mic} title="Start live voice" onClick={()=>{stop();setLive(true)}}>
-                    <Mic />
-                    Voice
-                  </button>
                 </div>
               </div>
               {!live && modeChips.length > 0 && (
@@ -1251,7 +1294,7 @@ export default function Studio() {
                     lang,
                     goal,
                     interview: activeSource ? undefined : plan.interview,
-                    source: activeSource,
+                    source: activeSource && {...activeSource, chunks: focusChunks("",activeSource.chunks)},
                     turn: plan.turn,
                     question,
                     difficulty,
@@ -1293,7 +1336,7 @@ export default function Studio() {
                         .filter((m) => m.step === i)
                         .map((m, j) => (
                           <div key={j}>
-                            <div className="message mine">{m.ask}</div>
+                            <div className="message mine">{m.spoken && <small>Voice · </small>}{m.ask}</div>
                             <div className="message tutor">
                               {withCitations(m.lesson)}
                               {m.verifiedQuotes?.map(({ref, quote}, k) =>
@@ -1365,7 +1408,7 @@ export default function Studio() {
                   <div className="suggestions">
                     <button
                       disabled={!ready}
-                      onClick={() => chat("Give me a hint without solving it.")}
+                      onClick={() => chat("Give me a hint without solving it.", false, false)}
                     >
                       <Lightbulb />
                       Get a hint
@@ -1443,7 +1486,7 @@ export default function Studio() {
                         maxLength={1800}
                         value={answer}
                         disabled={!!busy}
-                        placeholder={mic ? "Listening…" : "Ask or answer…"}
+                        placeholder={mic ? "Listening…" : "Type to chat…"}
                         onChange={(e) => write(e.target.value)}
                         onKeyDown={(e) => {
                           if (
@@ -1472,6 +1515,13 @@ export default function Studio() {
                           onClick={dictate}
                         >
                           {mic ? <Square fill="currentColor" /> : <Mic />}
+                        </button>
+                      )}
+                      {!voice && !mic && (
+                        <button type="button" className="circle startLive"
+                          aria-label="Live voice" title="Start live voice · uses your microphone"
+                          disabled={locked} onClick={() => { stop(); setLive(true); }}>
+                          <AudioLines />
                         </button>
                       )}
                       {voice && (
@@ -1562,15 +1612,12 @@ export default function Studio() {
               </div>
             </>)}</div>
             <aside className="sideProgress">
-              <div className="sideToolbar">
+              {!activeSource && <div className="sideToolbar">
                 <button onClick={() => show("skills")}>
                   <SlidersHorizontal />
                   Skills
                 </button>
-                <button className="smallTracker" onClick={() => show("progress")}>
-                  {latest ? latest.score + "%" : "Progress"}
-                </button>
-              </div>
+              </div>}
               <div className="sideScroll">{progress}</div>
             </aside>
           </div>
@@ -1587,7 +1634,7 @@ export default function Studio() {
                 notes: "Workpad · " + skill,
                 sql: "SQL lab",
                 history: "Practice history & plan",
-                progress: "Progress",
+                progress: activeSource ? "Study guide" : "Progress",
               }[pane]
             }
           </b>

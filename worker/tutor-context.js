@@ -91,6 +91,12 @@ export function lessonContext(data, check) {
     };
   }
   if (grading) return context;
+  if (action === "hint") {
+    context.phase = "conversation";
+    context.difficulty = ["Guided", "Standard", "Advanced"].includes(data.difficulty) ? data.difficulty : "Guided";
+    context.allowHints = data.allowHints !== false;
+    delete context.rubric;
+  }
   check(Array.isArray(dialogue) && dialogue.every(m => typeof m?.ask === "string" && typeof m.lesson === "string"), "Invalid conversation", 400);
   context.dialogue = dialogue.filter(m => m.ask.length <= 1800 && m.lesson.length <= 1800)
     .slice(-6).map(({ask, lesson}) => ({ask, lesson}));
@@ -100,7 +106,7 @@ export function lessonContext(data, check) {
     answer: clip(previousAttempt.answer, 1800), lesson: clip(previousAttempt.lesson, 480),
     example: clip(previousAttempt.example, 600),
   };
-  context.focus = criteria.filter((_, i) => !previousAttempt?.evidence?.[i]);
+  if (action !== "hint") context.focus = criteria.filter((_, i) => !previousAttempt?.evidence?.[i]);
   return context;
 }
 

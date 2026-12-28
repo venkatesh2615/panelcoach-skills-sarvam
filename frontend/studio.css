@@ -957,3 +957,29 @@
   .coachApp .chatPane .privacy {flex-wrap:wrap;gap:3px;}
   .coachApp .chatPane .privacy small {display:block;flex:1 0 100%;text-align:center;color:var(--pc-muted);font-size:10px;}
 }
+
+.coachApp .inputLine .circle.startLive {
+  background: #2864ce;
+  color: white;
+  width: 42px;
+  height: 42px;
+}
+.coachApp .inputLine .circle.startLive:hover { background: #204eaa; }
+.coachApp .studyFocus { display: grid; gap: 10px; min-width: 0; }
+.coachApp .studyFocus button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#root .coachApp .tracker button:not(.primary) {
+  color: var(--pc-text);
+  border-color: var(--pc-line);
+  background: var(--pc-surface);
+}
+#root .coachApp .tracker button:not(.primary):hover { background: var(--pc-raised); }
+#root .coachApp .studyFocus button:first-of-type {
+  display: block;
+  padding: 12px;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.coachApp .studyFocus b { display: block; white-space: nowrap; color: var(--pc-action); }
+.coachApp .message code { background: var(--pc-raised); padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 1023px) { .coachApp .chatTop .smallTracker { flex: none; font-size: 13px; padding: 6px 8px; } }
