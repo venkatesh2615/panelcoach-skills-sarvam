@@ -142,7 +142,7 @@ export async function reviewer(req, sql, check, path, owner, valid, url) {
   };
   const roles = async () => {
     const edits = new Map((await read("panel")).map((p) => [p.id, p]));
-    return defaults.map((p) => edits.get(p.id) || p);
+    return [...new Map([...defaults.map(p => [p.id, p]), ...edits]).values()];
   };
   if (path === "admin/personas") {
     if (post) {
@@ -168,7 +168,7 @@ export async function reviewer(req, sql, check, path, owner, valid, url) {
   }
   if (path === "admin/panels") {
     if (!post) return json(await roles());
-    const p = configure(await req.json());
+    const p = configure(await req.json(), [...await read("persona"), ...sample]);
     check(p, "Check role and scoring weights", 400);
     await save("panel", p);
     return json(p);

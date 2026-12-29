@@ -414,7 +414,8 @@ export default function Admin() {
           {!data ? (
             <div style={{ padding: 32 }}>{err || "Loading workspace…"}</div>
           ) : isPanels ? (
-            <PanelAdmin notify={notify} onNavigate={navigate} />
+            <PanelAdmin notify={notify} onNavigate={navigate} data={data}
+              onCount={panels => setCounts(c => ({ ...c, panels }))} />
           ) : isNew ? (
             <Builder
               data={data}

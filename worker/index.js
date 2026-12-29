@@ -394,7 +394,7 @@ async function handle(req, e, ctx) {
   const get = (id) => sql("SELECT * FROM interviews WHERE id=?", id).first();
   if (path === "panels" || path === "admin/panels") {
     if (path === "admin/panels" && req.method === "POST") {
-      const saved = configure(await req.json());
+      const saved = configure(await req.json(), await profiles());
       check(
         saved,
         "Check the role, panelists and four weights totaling 100%.",

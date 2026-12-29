@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   AudioLines,
-  CheckCircle2,
+
   ChevronDown,
   ChevronUp,
   Hand,
-  Mic,
+  Mic, FileText, PlayCircle, UsersRound,
   ShieldCheck,
   Sparkles,
   Volume2,
@@ -157,9 +157,7 @@ export function JudgeTour() {
   const [showClean, setShowClean] = useState(true);
   const [langCode, setLangCode] = useState("ta-IN");
   const [ans1, setAns1] = useState("I would switch to the standby database.");
-  const [ans2, setAns2] = useState(
-    "Fence the old primary, check every paid ticket ID because stale lag drops writes, and verify with a canary query.",
-  );
+  const [ans2, setAns2] = useState("");
   const [res1, setRes1] = useState<EvalOut | null>(null);
   const [res2, setRes2] = useState<EvalOut | null>(null);
   const [grading, setGrading] = useState(false);
@@ -170,9 +168,7 @@ export function JudgeTour() {
   const langRow = SAMPLE_TRANSLATIONS.find(([c]) => c === langCode) || SAMPLE_TRANSLATIONS[0];
 
   useEffect(() => {
-    if (location.hash === "#film") {
-      videoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    if (location.hash === "#film") window.scrollTo(0, 0);
     return () => audioRef.current?.pause();
   }, []);
 
@@ -231,7 +227,7 @@ export function JudgeTour() {
             </div>
           </div>
           <div className="tourVideoFrame">
-            <video ref={videoRef} onPlay={() => audioRef.current?.pause()} controls playsInline preload="metadata"
+            <video ref={videoRef} onPlay={() => { audioRef.current?.pause(); setPlaying(false); }} controls playsInline preload="metadata"
               aria-label="PanelCoach in 150 seconds" poster="/coach-poster.jpg?v=150" src="/panelcoach-150.mp4">
               <track kind="captions" src="/panelcoach-150.vtt" srcLang="en" label="English" />
             </video>
@@ -250,14 +246,20 @@ export function JudgeTour() {
           </nav>
         </section>
 
-        {/* ZONE 2: TRY IT YOURSELF (Zero login, zero mic) */}
-        <section className="tourTrySection" aria-labelledby="tryHeading">
+        <nav aria-label="Choose a learning path" className="tourPaths">
+          <a href="/practice"><UsersRound/><span><strong>Practise an interview</strong><small>Find a skill gap and start a drill.</small></span><ArrowRight/></a>
+          <a href="/docs/new"><FileText/><span><strong>Study a document</strong><small>Ask about a page or take a quiz.</small></span><ArrowRight/></a>
+          <a href="/video/new"><PlayCircle/><span><strong>Explore a lecture</strong><small>Paste a YouTube link and ask by timestamp.</small></span><ArrowRight/></a>
+        </nav>
+        <details className="tourExercise">
+          <summary>Try Maya’s interview question <small>Two short answers · No microphone needed</small></summary>
+          <section className="tourTrySection" aria-labelledby="tryHeading">
           <div className="tourSectionHead">
             <div>
               <span className="tourTag">
-                <Sparkles size={14} /> TRY IT NOW · NO LOGIN, NO MIC
+                <Sparkles size={14} /> GUIDED PRACTICE
               </span>
-              <h2 id="tryHeading">Check your own answer structure live</h2>
+              <h2 id="tryHeading">Can you explain how you’d check your fix?</h2>
             </div>
             <a className="button" href="/practice">
               <Mic size={15} /> Prefer voice? Start panel
@@ -266,7 +268,7 @@ export function JudgeTour() {
 
           <div className="tourGrid2">
             <div className="tourCard">
-              <small className="tourStepNum">ATTEMPT 1 · DATABASE FAILOVER</small>
+              <small className="tourStepNum">1 · DATABASE FAILOVER</small>
               <h3>Your primary database fails after a customer pays. How do you protect paid orders?</h3>
               <textarea
                 rows={3}
@@ -284,15 +286,15 @@ export function JudgeTour() {
                   Check my answer
                 </button>
                 {res1 && (
-                  <small style={{ color: "#5eead4" }}>
-                    {res1.score}% · {res1.source === "live-mcp" ? "live /api/mcp" : "local check"}
+                  <small style={{ color: "var(--pc-action)" }}>
+                    {res1.score}% · {res1.source === "live-mcp" ? "structure check" : "local check"}
                   </small>
                 )}
               </div>
               {res1 && (
                 <div className="tourCriteria">
                   {["Concrete action", "Why it works", "How to verify"].map((lbl, i) => (
-                    <div key={lbl} className={res1.criteria[i] ? "ok" : "miss"}>
+                    <div key={lbl} className={res1.criteria[i] ? "matched" : "miss"}>
                       {res1.criteria[i] ? "✓" : "○"} {lbl}
                       {res1.spans[i] ? ` — “${res1.spans[i]}”` : " — missing"}
                     </div>
@@ -305,9 +307,9 @@ export function JudgeTour() {
             </div>
 
             <div className="tourCard highlight">
-              <small className="tourStepNum ok">
-                <CheckCircle2 size={13} style={{ display: "inline", marginRight: 5 }} />
-                UNSEEN TRANSFER · RAILWAY TICKETS
+              <small className="tourStepNum">
+
+                2 · APPLY IT TO TRAIN TICKETS
               </small>
               <h3>After failover, how do you prove every paid ticket still has a confirmed seat?</h3>
               <textarea
@@ -318,30 +320,31 @@ export function JudgeTour() {
                   setAns2(e.target.value);
                   setRes2(null);
                 }}
-                aria-label="Unseen transfer answer"
+                placeholder="What would you do, why, and how would you check it?"
+                aria-label="Train ticket answer"
               />
               <div className="row" style={{ marginTop: 10, gap: 10, flexWrap: "wrap" }}>
-                <button className="primary" disabled={grading || !ans2.trim()} onClick={() => runAttempt(2)}>
-                  Compare transfer
+                <button className="primary" disabled={grading || !res1 || !ans2.trim()} onClick={() => runAttempt(2)}>
+                  Compare answers
                 </button>
                 {res2 && (
-                  <small style={{ color: "#6ee7b7" }}>
-                    {res2.score}% · {res2.source === "live-mcp" ? "live /api/mcp" : "local check"}
+                  <small style={{ color: "var(--pc-action)" }}>
+                    {res2.score}% · {res2.source === "live-mcp" ? "structure check" : "local check"}
                   </small>
                 )}
               </div>
               {res2 && (
                 <div className="tourCriteria">
                   {["Concrete action", "Why it works", "How to verify"].map((lbl, i) => (
-                    <div key={lbl} className={res2.criteria[i] ? "ok" : "miss"}>
+                    <div key={lbl} className={res2.criteria[i] ? "matched" : "miss"}>
                       {res2.criteria[i] ? "✓" : "○"} {lbl}
                       {res2.spans[i] ? ` — “${res2.spans[i]}”` : " — missing"}
                     </div>
                   ))}
                   {netGain !== null && (
-                    <p style={{ marginTop: 6, color: netGain > 0 ? "#6ee7b7" : "#fbbf24", fontWeight: 700 }}>
+                    <p style={{ marginTop: 6, color: "var(--pc-text)", fontWeight: 700 }}>
                       {res1?.score}% → {res2.score}% ({netGain >= 0 ? "+" : ""}
-                      {netGain} pts{regression ? " · regression detected" : " · 0 regressions"})
+                      {netGain} pts{regression ? " · a previous point is missing" : ""})
                     </p>
                   )}
                   <div style={{ marginTop: 6 }}>
@@ -359,21 +362,21 @@ export function JudgeTour() {
             </div>
           </div>
           <p className="tourDisclaimer">
-            Zero-login phrase check verifies answer structure via <code>POST /api/mcp</code> without charging LLM credits. For full semantic grading and voice coaching, open <a href="/learn">Skill Studio</a>.
+            Check the first answer before comparing. This exercise looks for an action, a reason and a way to verify it. It cannot judge technical correctness. For coaching, try <a href="/learn">Skill Studio</a>.
           </p>
         </section>
 
-        {/* ZONE 3: BACKSTAGE (Premchand-style collapsible technical proof for judges) */}
+        </details>
         <section className="tourBackstage">
           <button
             type="button"
             className="tourBackstageToggle"
             aria-expanded={backstageOpen}
-            onClick={() => setBackstageOpen((v) => !v)}
+            onClick={() => { audioRef.current?.pause(); setPlaying(false); setBackstageOpen(v => !v); }}
           >
             <span>
-              <ShieldCheck size={16} /> <strong>Backstage · Proof, Diagrams &amp; Sarvam Stack</strong>
-              <small>For judges — 5 SVG diagrams, 4 voice clips, Dictate v1, 22 languages &amp; evals</small>
+              <ShieldCheck size={16} /> <strong>Explore tutor examples</strong>
+              <small>Diagrams, voices, dictation and study languages</small>
             </span>
             {backstageOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </button>
@@ -382,18 +385,18 @@ export function JudgeTour() {
             <div className="tourBackstageBody">
               <div className="tourSteps" role="tablist" aria-label="Backstage tabs">
                 {([
-                  ["diagrams", "SVG Diagrams"],
+                  ["diagrams", "Diagrams"],
                   ["voices", "Voice Clips (4 langs)"],
                   ["dictate", "Dictate v1"],
                   ["langs", "22 Languages"],
-                  ["evals", "Evals & 9 APIs"],
+                  ["evals", "Technical details"],
                 ] as const).map(([id, label]) => (
                   <button
                     key={id}
                     role="tab"
                     aria-selected={tab === id}
                     className={tab === id ? "active" : ""}
-                    onClick={() => setTab(id)}
+                    onClick={() => { audioRef.current?.pause(); setPlaying(false); setTab(id); }}
                   >
                     {label}
                   </button>
@@ -505,33 +508,10 @@ export function JudgeTour() {
               )}
 
               {tab === "evals" && (
-                <div className="tourGrid2">
-                  <div className="tourCard">
-                    <span className="tourTag">REPRODUCIBLE BENCHMARKS</span>
-                    <div className="tourMetrics">
-                      <div><strong>83.5% → 38.0%</strong><small>WER → llm_wer (11 voice langs)</small></div>
-                      <div><strong>100% / 93.2%</strong><small>Intent / Entity preservation</small></div>
-                      <div><strong>22 / 22</strong><small>Scheduled languages NFC OK</small></div>
-                      <div><strong>5 / 5 · 0 reg.</strong><small>Scripted teach-back pairs</small></div>
-                    </div>
-                    <p style={{ fontSize: 13 }}>
-                      Raw judge anomalies (<code>te_sql_dedup</code>, <code>gu_cache_ttl</code>, <code>hi_k8s_probe</code>, <code>od_backup_check</code>)
-                      are transparently disclosed in <code>evals/README.md</code>.
-                    </p>
-                  </div>
-                  <div className="tourCard">
-                    <span className="tourTag">9 LIVE APIS + DUBBING + OPTIONAL SAMVAAD</span>
-                    <ul className="tourList">
-                      <li><b>Sarvam 105B</b> — LangGraph panel &amp; tutor</li>
-                      <li><b>Token Factory</b> — <code>gemma4</code> audit &amp; <code>embeddinggemma-2</code> JD match</li>
-                      <li><b>Sarvam Prism</b> — 30% gap-probability handoff</li>
-                      <li><b>Saaras v4 &amp; Bulbul v4 Flash</b> — streaming STT + mid-room voice swap</li>
-                      <li><b>Dictate v1 &amp; Translate</b> — filler-free notes + 22 langs + 12 PDF scripts</li>
-                      <li><b>Document AI &amp; Cowork MCP</b> — async PDF parse + live <code>/api/mcp</code></li>
-                      <li><b>Dubbing &amp; Samvaad</b> — demo dubbing script + optional phone adapter</li>
-                    </ul>
-                  </div>
-                </div>
+                <p className="tourList">
+                  Read the <a href="https://github.com/venkatesh2615/panelcoach-skills-sarvam/blob/main/docs/RESULTS.md">measured results and limitations</a>
+                  {" "}or explore the <a href="https://github.com/venkatesh2615/panelcoach-skills-sarvam/blob/main/docs/SARVAM_ECOSYSTEM.md">Sarvam integrations</a>.
+                </p>
               )}
             </div>
           )}

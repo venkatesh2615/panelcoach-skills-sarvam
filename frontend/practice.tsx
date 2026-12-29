@@ -3,7 +3,7 @@ import { useI18n } from "./i18n/I18nProvider";
 import { LanguagePicker } from "./i18n/LanguagePicker";
 import { languageLabel } from "./languageLabels";
 import { useState, useEffect } from "react";
-import { ArrowRight, FileText, PenLine } from "lucide-react";
+import { ArrowRight, FileText, PenLine, Plus } from "lucide-react";
 import { api, Brand, Face, go } from "./shared";
 import "./practice.css";
 import { validEmail } from "../worker/validation.js";
@@ -373,12 +373,14 @@ export function Practice() {
 }
 
 export function PanelAdmin({
-  notify,
+  notify, data, onCount,
   onNavigate,
 }: {
+  data: { sandbox?: boolean; list: any[]; rubric: [string, number][] };
+  onCount: (count: number) => void;
   notify?: (msg: string, kind?: "ok" | "err" | "info") => void;
   onNavigate?: (to: string) => void;
-} = {}) {
+}) {
   const { list, setList, error, fail } = useRoles(true);
   const [selected, select] = useState("");
   const [search, setSearch] = useState("");
@@ -394,7 +396,23 @@ export function PanelAdmin({
   const [panelDraft, setPanelDraft] = useState<any[]>([]);
   const [rubricDraft, setRubricDraft] = useState<[string, number][]>([]);
 
-  const role = list.find((p) => p.id === selected) ?? list[0];
+  const [draft, setDraft] = useState<Panel | null>(null);
+  const role = draft ?? list.find((p) => p.id === selected) ?? list[0];
+
+  function createPanel() {
+    setDraft({
+      id: crypto.randomUUID(), title: "", jd: "", enabled: false,
+      panel: data.list.slice(0, 3), rubric: data.rubric,
+    });
+    setTab("jd");
+  }
+
+  function choose(id: string) {
+    if (draft && !confirm("Discard this new panel?")) return;
+    setDraft(null);
+    select(id);
+    setTab("jd");
+  }
 
   useEffect(() => {
     if (!role) return;
@@ -455,7 +473,19 @@ export function PanelAdmin({
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!role) return;
+    if (!role || busy) return;
+    if (draft && list.some(p => p.title.toLowerCase() === title.trim().toLowerCase())) {
+      fail("A panel with that title already exists. Choose a different title."); setTab("jd"); return;
+    }
+    if (!title.trim()) {
+      fail("Enter a target role title."); setTab("jd"); return;
+    }
+    if (panelDraft.length !== 3 || panelDraft.some(p => !p.role.trim() || !p.skills.trim())) {
+      fail("Complete each interviewer’s role and expertise."); setTab("panel"); return;
+    }
+    if (rubricDraft.some(([k,w]) => !k.trim() || !Number.isInteger(w) || w < 1)) {
+      fail("Name each criterion and give it a positive whole-number weight."); setTab("rubric"); return;
+    }
     if (totalWeight !== 100) {
       fail("Rubric weights must total 100%.");
       setTab("rubric");
@@ -478,13 +508,16 @@ export function PanelAdmin({
       setTab("jd");
       return;
     }
+    if (combinedJd.length > 12000) {
+      fail("Shorten the combined job description to 12,000 characters."); setTab("jd"); return;
+    }
     const payload = {
       id: role.id,
       title,
-      jd: combinedJd.slice(0, 12000),
+      jd: combinedJd,
       jdDocName: jdDoc?.name || (role as any).jdDocName || "",
       enabled,
-      panel: panelDraft.map((p) => ({ role: p.role, skills: p.skills })),
+      panel: panelDraft.map((p) => ({ id: p.id, quota: p.quota ?? 5, role: p.role, skills: p.skills })),
       rubric: rubricDraft.map(([k, w]) => [k, Number(w)]),
     };
     wait(true);
@@ -492,8 +525,17 @@ export function PanelAdmin({
     show("");
     try {
       const result = await api("admin/panels", payload);
-      setList(list.map((p) => (p.id === result.id ? result : p)));
-      show("Saved. New practice sessions will use these settings.");
+      if (draft) {
+        setList([result, ...list]);
+        onCount(list.length + 1);
+        setSearch("");
+        setPubFilter("all");
+        select(result.id);
+        setDraft(null);
+      } else {
+        setList(list.map((p) => (p.id === result.id ? result : p)));
+      }
+      show(result.enabled ? (data.sandbox ? "Saved in your reviewer workspace." : "Saved and published for self practice.") : "Saved as hidden. Publish to make it available for self practice.");
       notify?.(`Saved “${result.title}”`);
     } catch (e: any) {
       fail(e.message);
@@ -512,9 +554,14 @@ export function PanelAdmin({
 
   return (
     <main className="practice admPanels">
-      <div className="admRoleListPane">
+      <div className={"admRoleListPane" + (draft ? " creatingPanel" : "")}>
         <div className="admRoleListHead">
-          <h1>Practice panels</h1>
+          <div className="spread" style={{margin:0, gap:4}}>
+            <h1>Practice panels</h1>
+            {draft ? <button type="button" disabled={busy || parsing} className="admBtn" onClick={() => choose(selected)}>Cancel</button>
+              : <button type="button" className="primary admBtn" disabled={busy || parsing || data.list.length < 3}
+                  onClick={createPanel}><Plus size={14}/> Create panel</button>}
+          </div>
           <small>
             {list.filter((p) => p.enabled).length} published of {list.length} roles
           </small>
@@ -545,13 +592,19 @@ export function PanelAdmin({
             ))}
           </div>
         </div>
+        {!draft && <select className="admMobileRole" aria-label="Choose practice panel"
+          value={visibleRoles.some(p => p.id === role?.id) ? role?.id : ""}
+          disabled={parsing || busy} onChange={e => choose(e.target.value)}>
+          <option disabled value="">{visibleRoles.length ? "Choose a panel" : "No matching panels"}</option>
+          {visibleRoles.map(p => <option key={p.id} value={p.id}>{p.title}{p.enabled ? "" : " (hidden)"}</option>)}
+        </select>}
         <div className="admRoleItems">
           {visibleRoles.map((p) => (
             <button
               key={p.id}
               type="button"
               className={"admRoleItem " + (role?.id === p.id ? "active" : "")}
-              onClick={() => select(p.id)}
+              disabled={busy || parsing} onClick={() => choose(p.id)}
             >
               <span className="admRoleItemTop">
                 <span className={"admStatusDot " + (p.enabled ? "on" : "")} />
@@ -573,7 +626,7 @@ export function PanelAdmin({
             <fieldset disabled={busy}>
               <div className="admEditorBar">
                 <div>
-                  <h2>{title || role.title}</h2>
+                  <h2>{draft ? "New practice panel" : title || role.title}</h2>
                   <div className="row" style={{ gap: 10, marginTop: 4 }}>
                     <label className="admSwitch">
                       <input
@@ -581,7 +634,7 @@ export function PanelAdmin({
                         checked={enabled}
                         onChange={(e) => setEnabled(e.target.checked)}
                       />
-                      Published in self practice
+                      {data.sandbox ? "Available in reviewer workspace" : "Published in self practice"}
                     </label>
                     <span
                       className={"admPill " + (totalWeight === 100 ? "teal" : "rose")}
@@ -614,7 +667,7 @@ export function PanelAdmin({
                       Rubric ({totalWeight}%)
                     </button>
                   </div>
-                  <button type="submit" className="primary admBtn">
+                  <button type="submit" disabled={parsing} className="primary admBtn">
                     {busy ? "Saving…" : "Save panel"}
                   </button>
                 </div>
@@ -633,7 +686,7 @@ export function PanelAdmin({
                     <label style={{ margin: 0 }}>
                       Target role title
                       <input
-                        value={title}
+                        autoFocus={!!draft} value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         required
                         maxLength={100}
@@ -736,6 +789,26 @@ export function PanelAdmin({
                             </button>
                           )}
                         </div>
+                        <label>
+                          Persona
+                          <select aria-label={"Panelist " + (i + 1)} value={p.id}
+                            onChange={e => {
+                              const person = data.list.find(x => x.id === e.target.value);
+                              setPanelDraft(panelDraft.map((x,j) => j === i ? {...person} : x));
+                            }}>
+                            {!data.list.some(x => x.id === p.id) && <option value={p.id}>{p.name} (unavailable)</option>}
+                            {data.list.map(person => <option key={person.id} value={person.id}
+                              disabled={panelDraft.some((x,j) => j !== i && x.id === person.id)}>
+                              {person.name} ({person.lang})
+                            </option>)}
+                          </select>
+                        </label>
+                        <label>Questions
+                          <select aria-label={"Questions for panelist " + (i + 1)} value={p.quota ?? 5} onChange={e => setPanelDraft(panelDraft.map((x,j) =>
+                            i === j ? {...x, quota: Number(e.target.value)} : x))}>
+                            {[5,6,7,8].map(n => <option key={n}>{n}</option>)}
+                          </select>
+                        </label>
                         <label>
                           Interviewer role
                           <input

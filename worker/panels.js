@@ -313,7 +313,7 @@ export async function panels(db) {
   return merged;
 }
 
-export function configure(input) {
+export function configure(input, profiles = sample) {
   const existing = defaults.find((p) => p.id === input?.id);
   const isCustomId =
     !existing &&
@@ -336,11 +336,19 @@ export function configure(input) {
     typeof text === "string" && text.length <= max ? text.trim() : "";
   const jd = clean(input.jd, 12000);
   const title = clean(input.title, 100);
-  const panel = base.panel.map((p, i) => ({
-    ...p,
-    role: clean(input.panel?.[i]?.role, 90),
-    skills: clean(input.panel?.[i]?.skills, 240),
-  }));
+  if (!Array.isArray(input.panel) || input.panel.length !== 3) return null;
+  const panel = input.panel.map((slot, i) => {
+    const profile = slot?.id == null ? base.panel[i] : profiles.find(p => p.id === slot.id);
+    const quota = slot?.quota ?? profile?.quota ?? 5;
+    if (!profile || !Number.isInteger(quota) || quota < 5 || quota > 8) return null;
+    return {
+      ...profile,
+      quota,
+      role: clean(slot?.role, 90),
+      skills: clean(slot?.skills, 240),
+    };
+  });
+  if (panel.some(p => !p) || new Set(panel.map(p => p.id)).size !== 3) return null;
   const rubric = base.rubric.map((_, i) => [
     clean(input.rubric?.[i]?.[0], 90),
     input.rubric?.[i]?.[1],

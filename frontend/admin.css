@@ -1982,3 +1982,11 @@
   }
   .admin .reviewDetail .admDetailHead .admPill { white-space: normal; }
 }
+
+.admin .admMobileRole { display:none }
+.admin .admRoleListHead .spread { flex-wrap:wrap }
+.admin .admRoleEditorPane h2 { overflow-wrap:anywhere }
+@media(max-width:1023px) {
+  #root .admin .admRoleItems, #root .admin .creatingPanel .admRoleListHead > :not(.spread) { display:none }
+  .admin .admMobileRole { display:block; margin:10px 12px; width:calc(100% - 24px) }
+}
