@@ -1,0 +1,187 @@
+{
+  "name": "150s",
+  "speaker": "simran_en_customer",
+  "language": "en-IN",
+  "segments": [
+    {
+      "index": 1,
+      "chapter": "Three ways to learn",
+      "headline": "One voice tutor",
+      "duration": 7.5,
+      "narration": "Three learners want to build a new skill. One needs an interview, one has notes, and one has a YouTube lecture.",
+      "language": "en-IN",
+      "caption": "Three learners want to build a new skill. One needs an interview, one has notes, and one has a YouTube lecture."
+    },
+    {
+      "index": 2,
+      "chapter": "Maya • Interview",
+      "headline": "Am I ready for the role?",
+      "duration": 7.5,
+      "narration": "Maya signs in to PanelCoach. She's preparing for a software engineering interview and wants to find her blind spots.",
+      "language": "en-IN",
+      "caption": "Maya signs in to PanelCoach. She's preparing for a software engineering interview and wants to find her blind spots."
+    },
+    {
+      "index": 3,
+      "chapter": "Maya • Interview",
+      "headline": "Choose a role",
+      "duration": 7.5,
+      "narration": "She picks her target role, adds her background, and meets her panel. Each interviewer brings a different perspective.",
+      "language": "en-IN",
+      "caption": "She picks her target role, adds her background, and meets her panel. Each interviewer brings a different perspective."
+    },
+    {
+      "index": 4,
+      "chapter": "Maya • Interview",
+      "headline": "Think out loud",
+      "duration": 7.5,
+      "narration": "The lead asks about a real decision. Maya explains her approach out loud, and a specialist can challenge her reasoning.",
+      "language": "en-IN",
+      "caption": "The lead asks about a real decision. Maya explains her approach out loud, and a specialist can challenge her reasoning."
+    },
+    {
+      "index": 5,
+      "chapter": "Maya • Feedback",
+      "headline": "Find the gap",
+      "duration": 7.5,
+      "narration": "Afterwards, Maya reviews her answers. She described a fix, but missed a key step. How would she prove it worked?",
+      "language": "en-IN",
+      "caption": "Afterwards, Maya reviews her answers. She described a fix, but missed a key step. How would she prove it worked?"
+    },
+    {
+      "index": 6,
+      "chapter": "Maya • Practice plan",
+      "headline": "Start a focused drill",
+      "duration": 7.5,
+      "narration": "Her seven day plan turns that feedback into practice. She opens a drill and asks her voice tutor for an example.",
+      "language": "en-IN",
+      "caption": "Her seven day plan turns that feedback into practice. She opens a drill and asks her voice tutor for an example."
+    },
+    {
+      "index": 7,
+      "chapter": "Maya • Practice example",
+      "headline": "What would you check?",
+      "duration": 7.5,
+      "narration": "Imagine a payment goes through, then the database fails. Switching to a backup is a start. How do you check for missing orders?",
+      "language": "en-IN",
+      "caption": "Imagine a payment goes through, then the database fails. Switching to a backup is a start. How do you check for missing orders?"
+    },
+    {
+      "index": 8,
+      "chapter": "Maya • Practice example",
+      "headline": "Try a new scenario",
+      "duration": 7.5,
+      "narration": "Maya tries again with ticket sales. She explains why records could be missing and checks every payment against a confirmed seat.",
+      "language": "en-IN",
+      "caption": "Maya tries again with ticket sales. She explains why records could be missing and checks every payment against a confirmed seat."
+    },
+    {
+      "index": 9,
+      "chapter": "Kavya • Document",
+      "headline": "Can my notes teach me?",
+      "duration": 7.5,
+      "narration": "Kavya has a different starting point. She uploads a PDF about distributed locks and chooses Tamil for coaching.",
+      "language": "en-IN",
+      "caption": "Kavya has a different starting point. She uploads a PDF about distributed locks and chooses Tamil for coaching."
+    },
+    {
+      "index": 10,
+      "chapter": "Kavya • Tamil",
+      "headline": "Ask in your own words",
+      "duration": 7.5,
+      "narration": "ஒரு கணினி செயலிழந்தால், அது வைத்திருக்கும் லாக்கிற்கு ஏன் கால வரம்பு தேவை? தமிழில் விளக்கவும்.",
+      "language": "ta-IN",
+      "caption": "If a computer crashes, why does its lock need a time limit? Please explain in Tamil."
+    },
+    {
+      "index": 11,
+      "chapter": "Kavya • Document",
+      "headline": "Check the source",
+      "duration": 7.5,
+      "narration": "Think of a meeting room reservation. Once your time runs out, someone else can use it. Kavya checks the cited page.",
+      "language": "en-IN",
+      "caption": "Think of a meeting room reservation. Once your time runs out, someone else can use it. Kavya checks the cited page."
+    },
+    {
+      "index": 12,
+      "chapter": "Kavya • Recall",
+      "headline": "Test your understanding",
+      "duration": 7.5,
+      "narration": "She asks for a quiz on that passage. Can she remember what stops a lock from lasting forever?",
+      "language": "en-IN",
+      "caption": "She asks for a quiz on that passage. Can she remember what stops a lock from lasting forever?"
+    },
+    {
+      "index": 13,
+      "chapter": "Arjun • YouTube",
+      "headline": "Learn from a lecture",
+      "duration": 7.5,
+      "narration": "Arjun pastes a YouTube link into Video Coach. He wants to understand why a backup database can fall behind.",
+      "language": "en-IN",
+      "caption": "Arjun pastes a YouTube link into Video Coach. He wants to understand why a backup database can fall behind."
+    },
+    {
+      "index": 14,
+      "chapter": "Arjun • Hindi",
+      "headline": "Ask while you learn",
+      "duration": 7.5,
+      "narration": "बैकअप मुख्य डेटाबेस से पीछे क्यों रह जाता है? क्या आप मुझे हिंदी में समझा सकते हैं?",
+      "language": "hi-IN",
+      "caption": "Why does the backup fall behind the main database? Could you explain it in Hindi?"
+    },
+    {
+      "index": 15,
+      "chapter": "Arjun • YouTube",
+      "headline": "Jump to the evidence",
+      "duration": 7.5,
+      "narration": "The tutor points to the exact moment in the transcript. Arjun checks the explanation against the lecturer's words.",
+      "language": "en-IN",
+      "caption": "The tutor points to the exact moment in the transcript. Arjun checks the explanation against the lecturer's words."
+    },
+    {
+      "index": 16,
+      "chapter": "Arjun • Teach back",
+      "headline": "Explain it back",
+      "duration": 7.5,
+      "narration": "Now he explains it in his own words. A recent write might still be on its way to the backup.",
+      "language": "en-IN",
+      "caption": "Now he explains it in his own words. A recent write might still be on its way to the backup."
+    },
+    {
+      "index": 17,
+      "chapter": "Ask AI • Learner",
+      "headline": "What should I practise next?",
+      "duration": 7.5,
+      "narration": "Ask AI knows which page you're on. From the dashboard, ask for a practice plan in your preferred language.",
+      "language": "en-IN",
+      "caption": "Ask AI knows which page you're on. From the dashboard, ask for a practice plan in your preferred language."
+    },
+    {
+      "index": 18,
+      "chapter": "Ask AI • Admin",
+      "headline": "Help changes with the page",
+      "duration": 7.5,
+      "narration": "For a college or company, that same assistant can help set up panels or answer questions about interview costs.",
+      "language": "en-IN",
+      "caption": "For a college or company, that same assistant can help set up panels or answer questions about interview costs."
+    },
+    {
+      "index": 19,
+      "chapter": "Learning dashboard",
+      "headline": "Pick up where you left off",
+      "duration": 7.5,
+      "narration": "Each learner returns to a personal dashboard to revisit sources, track practice, and see which skills still need work.",
+      "language": "en-IN",
+      "caption": "Each learner returns to a personal dashboard to revisit sources, track practice, and see which skills still need work."
+    },
+    {
+      "index": 20,
+      "chapter": "PanelCoach • Sarvam AI",
+      "headline": "What will you learn?",
+      "duration": 7.5,
+      "narration": "Start with an interview, a document, or a YouTube video. Learn with one AI tutor, in the language you think in.",
+      "language": "en-IN",
+      "caption": "Start with an interview, a document, or a YouTube video. Learn with one AI tutor, in the language you think in."
+    }
+  ]
+}

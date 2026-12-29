@@ -17,7 +17,7 @@ Three connected learning modes — **Mock Panel Interviews**, **Document Coach (
 ![11 Voice Languages](https://img.shields.io/badge/Voice_Languages-11-2dd4bf)
 ![22 Study Languages](https://img.shields.io/badge/Study_Languages-22-0ea5e9)
 
-[**Open the live app**](https://sarvam-panelcoach.pages.dev) (no login needed) · [**Watch the 90-second tour**](https://sarvam-panelcoach.pages.dev/tour#film) · [**Measured Results**](docs/RESULTS.md) · [**Engineering & Firewalls**](docs/ENGINEERING.md) · [**Sarvam Ecosystem Map**](docs/SARVAM_ECOSYSTEM.md)
+[**Open the live app**](https://sarvam-panelcoach.pages.dev) (no login needed) · [**Watch the 2½-minute tour**](https://sarvam-panelcoach.pages.dev/tour#film) · [**Measured Results**](docs/RESULTS.md) · [**Engineering & Firewalls**](docs/ENGINEERING.md) · [**Sarvam Ecosystem Map**](docs/SARVAM_ECOSYSTEM.md)
 
 | 1. Multilingual Home | 2. Calm Document Tutor | 3. Stepper Quiz + Receipt | 4. Expandable Mermaid LR | 5. Tamil YouTube (`5.88s`) |
 | :---: | :---: | :---: | :---: | :---: |
@@ -212,7 +212,9 @@ cd frontend && npm install && npm run build
 
 ## Media
 
-[Watch the 90-second tour](https://sarvam-panelcoach.pages.dev/tour#film) · [Download the film](frontend/public/panelcoach-90.mp4) · [English captions](frontend/public/panelcoach-90.vtt)
+Meet three learners in the [guided film](https://sarvam-panelcoach.pages.dev/tour#film). Maya practises a skill her panel interview uncovered. Kavya asks about her PDF in Tamil. Arjun checks a YouTube explanation in Hindi against the transcript. See how Ask AI adapts to each workspace and how learners track progress. The walkthrough uses example sessions, synthetic voices and English captions.
+
+[Watch the 2½-minute tour](https://sarvam-panelcoach.pages.dev/tour#film) · [Download the film](frontend/public/panelcoach-150.mp4) · [English captions](frontend/public/panelcoach-150.vtt)
 
 ## License
 

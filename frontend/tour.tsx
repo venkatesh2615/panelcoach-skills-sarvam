@@ -210,7 +210,7 @@ export function JudgeTour() {
       <header>
         <Brand />
         <ThemePicker />
-        <span className="badge">90s demo · No sign-in</span>
+        <span className="badge">2:30 demo · No sign-in</span>
         <div className="row">
           <a href="/learn">Skill Studio</a>
           <a href="/admin">Admin ↗</a>
@@ -225,19 +225,19 @@ export function JudgeTour() {
         <section className="tourHeroSection" id="film">
           <div className="tourHeroHead">
             <div>
-              <small>LEARN A NEW SKILL · 90 SECONDS</small>
-              <h1>Could you prove the order survived?</h1>
-              <p>Follow a missed interview question into a voice lesson, check the source and try again.</p>
+              <small>MULTILINGUAL AI TUTOR · 2 MIN 30 SEC</small>
+              <h1>Three learners. Three ways to learn.</h1>
+              <p>Follow Maya from interview to practice, explore a PDF in Tamil with Kavya and study a YouTube lecture in Hindi with Arjun.</p>
             </div>
           </div>
           <div className="tourVideoFrame">
             <video ref={videoRef} onPlay={() => audioRef.current?.pause()} controls playsInline preload="metadata"
-              aria-label="PanelCoach in 90 seconds" poster="/coach-poster.jpg?v=90" src="/panelcoach-90.mp4">
-              <track kind="captions" src="/panelcoach-90.vtt" srcLang="en" label="English" />
+              aria-label="PanelCoach in 150 seconds" poster="/coach-poster.jpg?v=150" src="/panelcoach-150.mp4">
+              <track kind="captions" src="/panelcoach-150.vtt" srcLang="en" label="English" />
             </video>
           </div>
           <nav className="filmChapters" aria-label="Jump to a demo chapter">
-            {[[0,"Interview"],[27,"Ask AI"],[36,"Voice tutor"],[45,"Lecture"],[54,"Document"],[63,"Retry"],[72,"Admin"]].map(([time, title]) =>
+            {[[0,"Overview"],[15,"Panel"],[30,"Skill gap"],[60,"PDF · தமிழ்"],[90,"YouTube · हिन्दी"],[120,"Ask AI"],[135,"Progress"]].map(([time, title]) =>
               <button key={time} type="button" onClick={() => {
                 const film = videoRef.current;
                 if (!film) return;
