@@ -13,7 +13,7 @@ from guardrails import inspect_user_input, sanitize_spoken_output
 from telemetry import Trace
 from tutor_lang import LANGUAGE_NAMES, detect_spoken_language, voice_for
 
-from tutor_context import voice_instructions, passages, page_match, moment_match
+from tutor_context import opening_instructions, voice_instructions, passages, page_match, moment_match
 from resources import lookup, topic
 
 
@@ -278,12 +278,7 @@ async def run_tutor(ctx):
         try:
             await session.start(room=room, agent=tutor_agent)
             await send("ready")
-            if config.get("dialogue"):
-                session.generate_reply(instructions="The learner switched to voice. In one short sentence say you are listening, in their language. Do not restart the lesson or use tools.")
-            elif config.get("question"):
-                session.say(config["question"], allow_interruptions=True)
-            else:
-                session.generate_reply(instructions="Greet briefly and ask the initial diagnostic question.")
+            session.generate_reply(instructions=opening_instructions(config))
             try:
                 await asyncio.wait_for(ended.wait(), timeout=720)
             except asyncio.TimeoutError:

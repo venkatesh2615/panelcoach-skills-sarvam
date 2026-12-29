@@ -332,7 +332,7 @@ async function handle(req, e, ctx) {
           }
         : null;
     const recentDialogue = Array.isArray(b.dialogue) ? b.dialogue.slice(-8) : [];
-    const cfg={difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:recentDialogue,attempts:(b.attempts||[]).slice(-2),skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
+    const cfg={returning:b.returning===true,difficulty:["Guided","Standard","Advanced"].includes(b.difficulty)?b.difficulty:"Standard",dialogue:recentDialogue,attempts:(b.attempts||[]).slice(-2),skill:b.skill,lang:b.lang,voice:voices[b.lang][b.voice===1?1:0],goal:String(b.goal||"").slice(0,1000),hints:b.hints!==false,
       interview:b.interview||null,turn,evidence,source:safeSource,candidate_name:evidence?.candidate_name||user?.name||String(b.name||"").slice(0,100),question:String(b.question||"").slice(0,1500)};
     check(JSON.stringify(cfg).length<=48000,"Start a new drill before opening voice",400);
     await sql("DELETE FROM tutor_rooms WHERE expires < ?",now).run();

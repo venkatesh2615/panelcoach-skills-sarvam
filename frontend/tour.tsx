@@ -13,7 +13,7 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
-import { Brand, Face } from "./shared";
+import { Brand } from "./shared";
 import { languageLabel } from "./languageLabels";
 import { TeachingDiagrams } from "./TeachingDiagrams";
 import { ProgressCardButton } from "./ProgressCard";
@@ -149,7 +149,6 @@ async function gradeInteractive(answer: string): Promise<EvalOut> {
 type BackstageTab = "diagrams" | "voices" | "dictate" | "langs" | "evals";
 
 export function JudgeTour() {
-  const [videoLang, setVideoLang] = useState<"en" | "hi">("en");
   const [backstageOpen, setBackstageOpen] = useState(false);
   const [tab, setTab] = useState<BackstageTab>("diagrams");
   const [clipId, setClipId] = useState("ta");
@@ -178,6 +177,7 @@ export function JudgeTour() {
   }, []);
 
   function playClip(src: string) {
+    videoRef.current?.pause();
     audioRef.current?.pause();
     setAudioError(false);
     const el = new Audio(src);
@@ -205,14 +205,12 @@ export function JudgeTour() {
 
   const netGain = res1 && res2 ? res2.score - res1.score : null;
   const regression = res1 && res2 ? [0, 1, 2].some((i) => res1.criteria[i] && !res2.criteria[i]) : false;
-  const videoSrc = videoLang === "hi" ? "/coach-story-hi.mp4?v=6" : "/coach-story.mp4?v=6";
-
   return (
     <div className="dark tourPage">
       <header>
         <Brand />
         <ThemePicker />
-        <span className="badge">60s Story · Zero Login</span>
+        <span className="badge">90s demo · No sign-in</span>
         <div className="row">
           <a href="/learn">Skill Studio</a>
           <a href="/admin">Admin ↗</a>
@@ -224,57 +222,32 @@ export function JudgeTour() {
       </header>
 
       <main className="tourMain">
-        {/* ZONE 1: WATCH (One crystal-clear animated story video) */}
         <section className="tourHeroSection" id="film">
           <div className="tourHeroHead">
             <div>
-              <small>RESOLUTION 04 · LEARN A NEW SKILL</small>
-              <h1>See the full PanelCoach loop in 60 seconds</h1>
-              <p>
-                One real database failover interview: specialist steps in via <strong>Sarvam Prism</strong>,
-                the tutor draws the gap, and the learner proves she learned it on a new challenge.
-              </p>
-            </div>
-            <div className="tourLangToggle" role="group" aria-label="Story video language">
-              <button
-                type="button"
-                aria-pressed={videoLang === "en"}
-                onClick={() => setVideoLang("en")}
-              >
-                English + Tamil
-              </button>
-              <button
-                type="button"
-                aria-pressed={videoLang === "hi"}
-                onClick={() => setVideoLang("hi")}
-              >
-                हिन्दी (Hindi)
-              </button>
+              <small>LEARN A NEW SKILL · 90 SECONDS</small>
+              <h1>Could you prove the order survived?</h1>
+              <p>Follow a missed interview question into a voice lesson, check the source and try again.</p>
             </div>
           </div>
-
           <div className="tourVideoFrame">
-            <video
-              key={videoSrc}
-              ref={videoRef}
-              controls
-              playsInline
-              preload="metadata"
-              poster="/coach-poster.jpg?v=3"
-              src={videoSrc}
-            />
+            <video ref={videoRef} onPlay={() => audioRef.current?.pause()} controls playsInline preload="metadata"
+              aria-label="PanelCoach in 90 seconds" poster="/coach-poster.jpg?v=90" src="/panelcoach-90.mp4">
+              <track kind="captions" src="/panelcoach-90.vtt" srcLang="en" label="English" />
+            </video>
           </div>
-
-          <div className="tourVideoBar">
-            <div className="tourCastInline">
-              <div className="tourMiniFaces">
-                {["p0", "p1", "p3"].map((id) => (
-                  <Face key={id} p={{ id }} size={32} />
-                ))}
-              </div>
-              <span>Ananya (Lead) · Vikram (Specialist) · Arjun (Manager) — 4 real Bulbul v4 Flash voices</span>
-            </div>
-          </div>
+          <nav className="filmChapters" aria-label="Jump to a demo chapter">
+            {[[0,"Interview"],[27,"Ask AI"],[36,"Voice tutor"],[45,"Lecture"],[54,"Document"],[63,"Retry"],[72,"Admin"]].map(([time, title]) =>
+              <button key={time} type="button" onClick={() => {
+                const film = videoRef.current;
+                if (!film) return;
+                audioRef.current?.pause();
+                film.currentTime = Number(time);
+                void film.play().catch(() => {});
+              }}>
+                <span>{Math.floor(Number(time)/60)}:{String(Number(time)%60).padStart(2,"0")}</span> {title}
+              </button>)}
+          </nav>
         </section>
 
         {/* ZONE 2: TRY IT YOURSELF (Zero login, zero mic) */}

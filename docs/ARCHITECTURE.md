@@ -1,6 +1,6 @@
 # PanelCoach Architecture, Deployment & Governance
 
-Deep technical reference separated from the top-level [README](../README.md) so judges get the product story in 60 seconds and engineers get full operational clarity here.
+Deep technical reference separated from the top-level [README](../README.md) so judges get the product story in 90 seconds and engineers get full operational clarity here.
 
 ## System Architecture
 
@@ -117,15 +117,15 @@ python evals/run_sarvam_evals.py
 
 ## Dubbing & Voice Cloning Workflow
 
-Every narration segment is stored in `scripts/narration_90s.json` and `scripts/narration_5min.json`. Re-dub the video into any of Sarvam's voice languages or swap in your own Content Studio cloned voice ID:
+The 90-second film uses ten chapters in `scripts/narration_90s.json`. Keep optional dubs outside the repository.
 
 ```sh
 python scripts/dub_demo_video.py \
   --manifest scripts/narration_90s.json \
-  --video docs/demo-90s.mp4 \
+  --video frontend/public/panelcoach-90.mp4 \
   --lang ta-IN \
   --voice <your_cloned_or_bulbul_voice_id> \
-  --out docs/demo-90s-ta.mp4
+  --out .local/demo-90s-ta.mp4
 ```
 
 ## Cloud Deployment

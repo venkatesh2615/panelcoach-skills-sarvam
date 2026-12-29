@@ -17,7 +17,7 @@ Three connected learning modes — **Mock Panel Interviews**, **Document Coach (
 ![11 Voice Languages](https://img.shields.io/badge/Voice_Languages-11-2dd4bf)
 ![22 Study Languages](https://img.shields.io/badge/Study_Languages-22-0ea5e9)
 
-[**Open the live app**](https://sarvam-panelcoach.pages.dev) (no login needed) · [**60s demo video (EN)**](https://sarvam-panelcoach.pages.dev/tour#film) · [**Hindi dub (HI)**](frontend/public/coach-story-hi.mp4) · [**Measured Results**](docs/RESULTS.md) · [**Engineering & Firewalls**](docs/ENGINEERING.md) · [**Sarvam Ecosystem Map**](docs/SARVAM_ECOSYSTEM.md)
+[**Open the live app**](https://sarvam-panelcoach.pages.dev) (no login needed) · [**Watch the 90-second tour**](https://sarvam-panelcoach.pages.dev/tour#film) · [**Measured Results**](docs/RESULTS.md) · [**Engineering & Firewalls**](docs/ENGINEERING.md) · [**Sarvam Ecosystem Map**](docs/SARVAM_ECOSYSTEM.md)
 
 | 1. Multilingual Home | 2. Calm Document Tutor | 3. Stepper Quiz + Receipt | 4. Expandable Mermaid LR | 5. Tamil YouTube (`5.88s`) |
 | :---: | :---: | :---: | :---: | :---: |
@@ -36,6 +36,8 @@ Choose a panel, document or lecture from the learner dashboard. Start from an in
 [Explore the agent guide](docs/agents.md) · [Page permissions and example prompts](docs/agents.md#ask-ai-page-by-page) · [Tutor tools](docs/agents.md#nine-live-tutor-tools) · [Safety and evaluation](docs/agents.md#guardrails-and-evaluation)
 
 **One Ask AI assistant serves 15 page contexts.** The interview has **three panel personas** directed by a chair. **One tutor** works across interview practice, documents and lectures, with **nine live voice tools**. These counts describe different responsibilities. Each Ask AI context shares the same service and has its own allowed data and actions.
+
+Starter questions rotate across 11 languages on opening the drawer or starting a new chat. Each lesson opens in live voice. Choose **Switch to chat** to type or dictate instead.
 
 ```mermaid
 flowchart LR
@@ -210,7 +212,7 @@ cd frontend && npm install && npm run build
 
 ## Media
 
-[60s story (EN)](frontend/public/coach-story.mp4) · [60s story (HI)](frontend/public/coach-story-hi.mp4) · [Narrated 90s overview](docs/demo-90s.mp4) · [Hindi 90s overview](docs/demo-90s-hi.mp4) · [Extended 5m walkthrough](docs/demo-5min.mp4)
+[Watch the 90-second tour](https://sarvam-panelcoach.pages.dev/tour#film) · [Download the film](frontend/public/panelcoach-90.mp4) · [English captions](frontend/public/panelcoach-90.vtt)
 
 ## License
 

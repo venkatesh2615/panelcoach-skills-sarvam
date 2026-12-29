@@ -22,85 +22,11 @@ import { base } from "./shared";
 import { useI18n } from "./i18n/I18nProvider";
 import "./ask.css";
 
-const prompts = {
-  document: [
-    "How can I study my notes?",
-    "How do page references work?",
-    "What happens to a guest document?",
-  ],
-  video: [
-    "How can I learn from a lecture?",
-    "What if captions are missing?",
-    "How do I revisit a timestamp?",
-  ],
-  guide: [
-    "Which coach should I start with?",
-    "How can I study a document?",
-    "How can I practise with a video?",
-  ],
-  home: [
-    "How does PanelCoach work?",
-    "Can I practise in Tamil?",
-    "What can I try as a guest?",
-  ],
-  tour: [
-    "What should I try after the film?",
-    "Explain the specialist handoff",
-    "What does the exercise check?",
-  ],
-  practice: [
-    "Suggest a panel for a junior developer",
-    "Which roles cover data?",
-    "How is my answer assessed?",
-  ],
-  learner: [
-    "What should I practise next?",
-    "Find a Tamil course for my latest gap",
-    "Make a 7-day plan for my weakest skill",
-  ],
-  lobby: [
-    "Will this interview be recorded?",
-    "How do I check my mic?",
-    "When can I join?",
-  ],
-  report: [
-    "Explain my weakest answer",
-    "How could I improve turn 1?",
-    "Give me a new practice problem",
-  ],
-  review: [
-    "Which turn needs coaching?",
-    "Summarize the specialist intervention",
-    "What does the usage log show?",
-  ],
-  invite: [
-    "Draft a backend interview for Priya",
-    "Which details are missing?",
-    "How do I attach a job description?",
-  ],
-  panels: [
-    "Suggest rubric weights for this panel",
-    "Draft a new job description and weights",
-    "How do I change interviewers?",
-  ],
-  personas: [
-    "Draft a Tamil database specialist named Kavitha",
-    "How do I upload a portrait?",
-    "How can I preview a voice?",
-  ],
-  audit: [
-    "Compare costs over the last two weeks",
-    "How many sessions completed in 30 days?",
-    "How much usage is missing?",
-  ],
-  cohort: [
-    "Top five learners by mean gain",
-    "Who completed the most drills?",
-    "Explain paired attempts",
-  ],
-};
-export type Surface = keyof typeof prompts;
-const hints: Record<Surface, string> = {
+import { starters } from "../worker/ask-starters.js";
+
+const languages = Object.keys(starters);
+export type Surface = keyof typeof hints;
+const hints = {
   home: "Ask about the three coaching modes…",
   guide: "Ask how to get started…",
   document: "Ask about notes, PDFs or page references…",
@@ -242,6 +168,20 @@ function Usage({ turns, all = false }: { turns: Turn[]; all?: boolean }) {
 const canDock = () => document.documentElement.clientWidth - 360 >= 900;
 function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
   const { lang } = useI18n();
+  const [rotation, rotate] = useState(0);
+  const primary = languages.includes(lang) ? lang : "en-IN";
+  const prompts: Record<Surface,string[]> = starters[primary];
+  const others = languages.filter(code => code !== primary);
+  const examples = [primary, others[rotation % others.length], others[(rotation + 1) % others.length]];
+  function rotateExamples() {
+    let next = rotation;
+    try {
+      const key = "pc.ask.examples." + surface;
+      next = Number(sessionStorage.getItem(key)) || 0;
+      sessionStorage.setItem(key, String((next + 1) % others.length));
+    } catch { next = (rotation + 1) % others.length; }
+    rotate(next);
+  }
   const panel = useRef<HTMLElement>(null);
   const [docked, dock] = useState(
     canDock,
@@ -413,6 +353,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
     }
   }
   function reset() {
+    rotateExamples();
     start(crypto.randomUUID());
     set([]);
     list(null);
@@ -421,7 +362,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
     focusTurn("");
     note("");
   }
-  function send(value: string) {
+  function send(value: string, locale = lang) {
     if (!value.trim() || pending) return;
     void run(async () => {
       const id = crypto.randomUUID();
@@ -433,6 +374,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
           id,
           fresh: !turns.length,
           question: value.trim(),
+          lang: locale,
           deep,
           turn:
             Number(turn) ||
@@ -548,7 +490,7 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
         aria-label="Ask AI"
         title="Ask AI"
         aria-expanded={open}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => { if (open) close(); else { rotateExamples(); setOpen(true); } }}
       >
         <Sparkles size={15} />
         <span>Ask AI</span>
@@ -668,12 +610,13 @@ function AskChat({ surface, record = "", token = "", owner = "" }: Props) {
                   )}
                   {!last && !pending && (
                     <div className="aiExamples">
-                      <b>What would you like to do?</b>
-                      {prompts[surface].map((p) => (
-                        <button key={p} onClick={() => send(p)}>
-                          ↗ {p}
-                        </button>
-                      ))}
+                      <b>{starters[primary].heading}</b>
+                      {examples.map((locale, i) => {
+                        const prompt = starters[locale][surface][(i + rotation) % 3];
+                        return <button key={locale} lang={locale} onClick={() => send(prompt, locale)}>
+                          ↗ {prompt}
+                        </button>;
+                      })}
                       <small>
                         {surface === "lobby" || surface === "report"
                           ? "History expires after 24 hours of inactivity."

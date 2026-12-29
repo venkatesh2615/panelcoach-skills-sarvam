@@ -3,6 +3,23 @@ import worker from "./index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { discover, ranking, summarize } from "./ask-tools.js";
+import { starters, starterIntent } from "./ask-starters.js";
+
+test("localized starters preserve the original page-specific retrieval intent", () => {
+  assert.equal(Object.keys(starters).length, 11);
+  for (const [locale, pages] of Object.entries(starters)) {
+    const {heading, ...contexts} = pages;
+    assert.ok(heading);
+    assert.equal(Object.keys(contexts).length, 15);
+    for (const [surface, questions] of Object.entries(contexts)) {
+      assert.equal(new Set(questions).size, 3);
+      questions.forEach((q, i) => {
+        assert.ok(q.trim());
+        assert.equal(starterIntent(surface, locale, q), starters["en-IN"][surface][i]);
+      });
+    }
+  }
+});
 import { defaults } from "./panels.js";
 
 async function setup(t, draft = { weights: [10, 20, 30, 40] }) {

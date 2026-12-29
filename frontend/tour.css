@@ -60,29 +60,6 @@
   font-size: 14.5px;
   line-height: 1.5;
 }
-.tourLangToggle {
-  display: inline-flex;
-  background: var(--pc-surface);
-  border: 1px solid var(--pc-line);
-  border-radius: 999px;
-  padding: 3px;
-  gap: 3px;
-  flex-shrink: 0;
-}
-.tourLangToggle button {
-  padding: 6px 14px;
-  min-height: 0;
-  border-radius: 999px;
-  font-size: 12.5px;
-  border: 0;
-  background: transparent;
-  color: var(--pc-muted);
-}
-.tourLangToggle button[aria-pressed="true"] {
-  background: var(--pc-action);
-  color: var(--pc-on-action);
-  font-weight: 600;
-}
 .tourVideoFrame {
   border-radius: 16px;
   overflow: hidden;
@@ -102,30 +79,17 @@
   object-fit: cover;
   background: #070d14;
 }
-.tourVideoBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+.filmChapters { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+.tourPage .filmChapters button { font-size:13px; padding:7px 10px; color:var(--pc-text); border:1px solid var(--pc-line); border-radius:20px; background:var(--pc-surface); }
+.tourPage .filmChapters button:hover { border-color:var(--pc-action); }
+.filmChapters span { color:var(--pc-action); font-variant-numeric:tabular-nums; }
+.tourHeroSection { scroll-margin-top:10px; }
+@media(min-width:1024px) {
+  #root .tourPage .tourVideoFrame { width:min(100%, 960px, max(520px, (100dvh - 218px) * 16 / 9)); }
+  .tourHeroHead { text-align:center; justify-content:center; }
+  .tourHeroHead h1 { font-size:clamp(23px,3.4dvh,34px); margin:4px 0; }
 }
-.tourCastInline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--pc-muted);
-}
-.tourMiniFaces {
-  display: flex;
-}
-.tourMiniFaces .face {
-  margin-left: -8px;
-  border: 2px solid var(--pc-line);
-}
-.tourMiniFaces .face:first-child {
-  margin-left: 0;
-}
+
 
 /* Zone 2: Try It Yourself */
 .tourTrySection {

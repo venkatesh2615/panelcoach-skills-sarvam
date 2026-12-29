@@ -16,6 +16,8 @@ There is no separate autonomous process for each page, language, persona or tool
 
 ## Ask AI page by page
 
+[Starter questions](../worker/ask-starters.js) cover all 15 contexts in 11 languages. The first follows the interface language. Two more rotate when you open the drawer or start a new chat. Selecting a starter requests a response in its language. The server matches its original intent for guide retrieval and learner tools.
+
 Each row names the page, the server's context key, a request to try, and the boundary of the response. The [assistant UI](../frontend/AskAI.tsx) supplies starter prompts, new chat, history, reply references and feedback. The [server](../worker/ask.js) checks access again on each request.
 
 ### Getting started and setup
@@ -76,7 +78,7 @@ The [chair](../agent-python/chair.py) sequences the three interviewers. The [roo
 
 **Conversation example.** After an explanation at `04:37`, a learner says “Thanks”, then “Hi”, then “Can you give me a simpler example of that?” The tutor should acknowledge the social turns briefly, keep the earlier passage available and give a fresh example. A request combined with thanks still needs an answer. Recent citations help select excerpts. A citation confirms that the reference exists. Check the explanation against the passage.
 
-The [composer](../frontend/studio.tsx) lets learners type, dictate an editable draft or tap the waveform to start a live conversation. Voice activation requires a user action. Ending voice returns to chat. The [chat context](../worker/tutor-context.js) uses up to six recent pairs and eight excerpts. The [voice context](../agent-python/tutor_context.py) starts with up to four prior pairs and four initial excerpts, with additional room passages available through lookup. These limits can shrink to fit the context budget. The [assessment path](../worker/tutor.js) isolates the current answer from prior coaching and scores. Independent topic practice is also available without a linked interview.
+[Skill Studio](../frontend/studio.tsx) starts live voice once a lesson is ready. A tab-local list of recent lesson identifiers lets the tutor welcome returning learners. This marker stores neither audio nor a transcript and does not restore a full conversation after reload. Choose **Enable audio** if the browser blocks playback or **Switch to chat** to type or dictate. The [chat context](../worker/tutor-context.js) uses up to six recent pairs and eight excerpts. The [voice context](../agent-python/tutor_context.py) starts with up to four prior pairs and four initial excerpts, with additional room passages available through lookup. These limits can shrink to fit the context budget. The [assessment path](../worker/tutor.js) isolates the current answer from prior coaching and scores. Independent topic practice is also available without a linked interview.
 
 ### Nine live tutor tools
 

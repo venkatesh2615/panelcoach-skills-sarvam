@@ -543,7 +543,7 @@ export default function Studio() {
       throw e;
     }
   }
-  function coach() {
+  function coach(openVoice = false) {
     const token = ++turn.current;
     spoken.current = latest;
     call(
@@ -561,6 +561,7 @@ export default function Studio() {
         if (token !== turn.current) return;
         setOriginal(r.interview);
         ask(r.question);
+        if (openVoice) { setLive(true); return; }
         if (!voice || document.hidden) return;
         if (latest) await say(latest.lesson, token, false, r.question);
         else await say(r.question, token, true);
@@ -681,9 +682,10 @@ export default function Studio() {
   useEffect(() => {
     const sourceId = new URLSearchParams(location.search).get("source") || plan.sourceId;
     if (sourceId && activeSource?.id !== sourceId) return;
-    if (account === undefined || !skill || n || first.current === plan) return;
+    if (account === undefined || !skill || first.current === plan) return;
     first.current = plan;
-    coach();
+    if (n) { if (!done) setLive(true); return; }
+    coach(true);
   }, [account, plan, activeSource]);
   useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
@@ -1088,6 +1090,20 @@ export default function Studio() {
     }
   }
   const coachKind = activeSource?.kind || "interview";
+  // A tab-local marker remembers an opened lesson, never raw messages or audio.
+  const visitKey = JSON.stringify([account?.id || "guest", activeSource?.id, activeSource?.updatedAt,
+    plan.interview, plan.turn, skill, plan.day]);
+  function hasVisited() {
+    try { return sessionStorage.getItem("pc.tutor.visits") &&
+      JSON.parse(sessionStorage.getItem("pc.tutor.visits") || "[]").includes(visitKey); }
+    catch { return false; }
+  }
+  function rememberVisit() {
+    try {
+      const recent = JSON.parse(sessionStorage.getItem("pc.tutor.visits") || "[]");
+      sessionStorage.setItem("pc.tutor.visits", JSON.stringify([visitKey, ...recent.filter(k => k !== visitKey)].slice(0,12)));
+    } catch { /* Private browsing can disable storage. */ }
+  }
   const coachSteps =
     coachKind === "document"
       ? ["Explore", "Concepts", "Quick quiz"]
@@ -1274,7 +1290,8 @@ export default function Studio() {
               {live ? (
                 <LiveTutor
                   key={skill}
-                  initialHistory={buildSharedHistory()}
+                  initialHistory={hints.length || voiceLog.length || aguiCards.length ? buildSharedHistory() : []}
+                  onReady={rememberVisit}
                   onSyncHistory={syncFromVoice}
                   onCite={jumpToCite}
                   onDocHighlight={(info) => {
@@ -1298,6 +1315,7 @@ export default function Studio() {
                     turn: plan.turn,
                     question,
                     difficulty,
+                    returning: Boolean(n || hasVisited()),
                     dialogue: hints.slice(-4).map(({ask,lesson}) => ({ask,lesson})),
                     attempts: [],
                     voice: speaker,
@@ -1402,7 +1420,7 @@ export default function Studio() {
                     transfer={() => reset({ ...plan, goal: latest.lesson, transferFrom: latest.question })} />
                 )}
                 {!custom && !busy && !done && (
-                  <button onClick={coach}>Retry question</button>
+                  <button onClick={() => coach()}>Retry question</button>
                 )}
                 {!done && custom && (
                   <div className="suggestions">

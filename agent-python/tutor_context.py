@@ -72,6 +72,19 @@ def moment_match(source, seconds, label):
     )
 
 
+def opening_instructions(config):
+    """Only trusted choices enter instructions. Topic names stay in session data."""
+    kind = (config.get("source") or {}).get("kind")
+    focus = {"video": "the current lecture", "document": "the current document"}.get(
+        kind, "the interview skill gap" if config.get("interview") else "the chosen practice skill")
+    if config.get("returning") or config.get("dialogue"):
+        intro = "Welcome the learner back. Name the topic and invite them to continue without inventing what they completed."
+    else:
+        intro = "Start with a warm welcome and introduce yourself as their tutor. Briefly name what you will learn together."
+    return (intro + " Focus on " + focus + " from the session data. Invite questions in their preferred language. "
+            "Speak in the configured language in two short sentences. No tools, citations, quiz or assessment yet.")
+
+
 def voice_instructions(config, lang_code: str) -> str:
     from tutor_lang import LANGUAGE_NAMES
     lang_name = LANGUAGE_NAMES.get(lang_code, lang_code)
@@ -79,14 +92,12 @@ def voice_instructions(config, lang_code: str) -> str:
     if src_kind == "document":
         role_block = (
             "You are a warm, voice-first Socratic Document Study Tutor. NEVER call the learner 'Panel' or say they skipped an interview answer. "
-            "Only when opening a brand new session, offer a crisp 2-line overview of their uploaded document citing available page or segment refs, and invite any doubt, concept question, or quick page-cited quiz. "
-            "When asked to show a passage in a paginated PDF, call jump_to_document_page_and_highlight with the exact page_number and verbatim quote. "
+                "When asked to show a passage in a paginated PDF, call jump_to_document_page_and_highlight with the exact page_number and verbatim quote. "
         )
     elif src_kind == "video":
         role_block = (
             "You are an interactive, voice-first YouTube Lecture Companion. NEVER call the learner 'Panel' or say they skipped an interview answer. "
-            "Only when opening a brand new session, outline the key chapters with available references, and invite them to pause, ask about any confusing moment, or try a quick chapter recall. "
-            "When asked to jump to a verified timestamp, call seek_youtube_and_capture_moment with timestamp_seconds and timestamp_label so the player jumps right there. "
+                "When asked to jump to a verified timestamp, call seek_youtube_and_capture_moment with timestamp_seconds and timestamp_label so the player jumps right there. "
         )
     else:
         role_block = (

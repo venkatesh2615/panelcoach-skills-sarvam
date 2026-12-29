@@ -27,6 +27,7 @@ export function LiveTutor({
   config,
   initialHistory = [],
   onSyncHistory,
+  onReady,
   onCite,
   onDocHighlight,
   onVideoSeek,
@@ -35,6 +36,7 @@ export function LiveTutor({
 }: {
   config: any;
   initialHistory?: any[];
+  onReady?: () => void;
   onSyncHistory?: (items: any[]) => void;
   onCite?: (ref: string) => void;
   onDocHighlight?: (info: { page_number: number; exact_quote: string; section_heading: string }) => void;
@@ -52,6 +54,7 @@ export function LiveTutor({
 
   const roomRef = useRef<Room | null>(null);
   const silenced = useRef(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [failed, setFailed] = useState(false);
   function silenceTutor(value: boolean) {
     silenced.current = value;
@@ -105,6 +108,7 @@ export function LiveTutor({
         setStatus(text);
       }
     }
+    room.on(RoomEvent.AudioPlaybackStatusChanged, () => setAudioBlocked(!room.canPlaybackAudio));
     room.on(RoomEvent.TrackSubscribed, (track) => {
       if (track.kind === Track.Kind.Audio) {
         const el = track.attach();
@@ -201,6 +205,7 @@ export function LiveTutor({
         setStatus(`Replying in ${m.label || m.lang}`);
       }
       if (m.type === "ready") {
+        onReady?.();
         clearTimeout(timeout);
         setStatus("Listening");
         setSpeakerState("listening");
@@ -249,7 +254,9 @@ export function LiveTutor({
         await room.disconnect();
         return;
       }
-      await room.startAudio();
+      await room.startAudio().catch(() => setAudioBlocked(true));
+      if (closed) return;
+      setAudioBlocked(!room.canPlaybackAudio);
       await room.localParticipant.setMicrophoneEnabled(true);
       if (!closed) setStatus("Waiting for tutor…");
     })().catch((err: any) => {
@@ -341,7 +348,7 @@ export function LiveTutor({
         >
           {languageLabel((studyLanguages as Record<string, string>)[activeLang] || activeLang)}
         </span>
-        {failed && <button onClick={finishAndSync}>Continue in chat</button>}
+        {audioBlocked && !failed && <button onClick={() => void roomRef.current?.startAudio().catch(() => setAudioBlocked(true))}>Enable audio</button>}
         {speakerState === "speaking" && !failed && <button type="button" onClick={() => {
           silenceTutor(true);
           setStatus("Audio stopped · Speak to interrupt");
@@ -360,8 +367,8 @@ export function LiveTutor({
           {muted ? <MicOff size={16} /> : <Mic size={16} />}
           {muted ? "Unmute" : "Mute"}
         </button>
-        <button onClick={finishAndSync}>
-          <PhoneOff size={16} /> End voice
+        <button onClick={finishAndSync} title="End voice and switch to chat">
+          <PhoneOff size={16} /> Switch to chat
         </button>
       </div>
     </div>

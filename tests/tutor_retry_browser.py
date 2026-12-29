@@ -19,6 +19,8 @@ def run(browser, mode, width, theme):
     def respond(route):
         if "/api/studio" not in route.request.url:
             return route.fulfill(body="null",content_type="application/json")
+        if route.request.url.endswith("/studio/room"):
+            return route.fulfill(status=503,json={"error":"Tutor unavailable"})
         item = route.request.post_data_json
         requests.append(item)
         action = item["action"]
@@ -42,6 +44,7 @@ def run(browser, mode, width, theme):
     route = {"interview":"lesson","document":"source=sample-doc-locks","video":"source=sample-vid-failover"}[mode]
     try:
         page.goto(site + "/learn?" + route,wait_until="commit",timeout=60000)
+        page.get_by_role("button", name="Switch to chat").click(timeout=60000)
         page.locator(".thread button.citePill").first.click(timeout=60000)
         if mode != "interview":
             page.locator(".ideaRow.highlighted").wait_for()

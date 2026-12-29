@@ -4,12 +4,21 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-python"))
-from tutor_context import moment_match, page_match, passages, voice_context, voice_instructions
+from tutor_context import moment_match, page_match, passages, voice_context, voice_instructions, opening_instructions
 
 fixture = json.loads(Path(__file__).with_name("tutor-fixtures.json").read_text())
 
 
 class VoiceContextTests(unittest.TestCase):
+    def test_spoken_opening_scopes_and_resume(self):
+        for cfg, focus in [({"source":{"kind":"video"}}, "lecture"),
+                           ({"source":{"kind":"document"}}, "document"),
+                           ({"interview":"id"}, "skill gap"), ({}, "practice skill")]:
+            self.assertIn(focus, opening_instructions(cfg))
+            self.assertIn("preferred language", opening_instructions(cfg))
+            self.assertIn("back", opening_instructions({**cfg, "returning":True}))
+            self.assertIn("back", opening_instructions({**cfg, "dialogue":[{}]}))
+
     def test_conversation_policy_in_all_modes(self):
         for mode in ("document", "video", "interview"):
             cfg = {"skill": "Java", "source": fixture.get(mode),

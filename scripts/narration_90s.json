@@ -1,56 +1,77 @@
 {
   "name": "90s",
-  "speaker": "kalpit_en_edtech",
+  "speaker": "simran_en_customer",
   "language": "en-IN",
   "segments": [
     {
       "index": 1,
-      "chapter": "01 · THE HOOK",
-      "headline": "Don't lose your dream job to hesitation",
-      "image": "docs/home-tour-cta.jpg",
-      "duration": 10.5,
-      "narration": "Most interview apps only give you a vague score. Sarvam PanelCoach lets you practise with a live AI panel in eleven Indian languages and prove you fixed the gap."
+      "chapter": "home",
+      "headline": "A payment went through.",
+      "duration": 9,
+      "narration": "A customer pays. The database crashes. You switch to the backup. But how do you know their order survived?"
     },
     {
       "index": 2,
-      "chapter": "02 · LIVE HANDOFF · PRISM + BULBUL",
-      "headline": "Prism spots a gap · Specialist speaks at Q3",
-      "image": "docs/video_frames/tour_1.png",
-      "duration": 18.26,
-      "narration": "Open slash tour with zero login. While Lead Ananya asks Q2, Sarvam Prism checks Q1. At eighty-six percent gap risk, the specialist steps in at Q3 with Bulbul v4 Flash audio in English, Hindi, Tamil, or Telugu."
+      "chapter": "room",
+      "headline": "Meet the panel.",
+      "duration": 9,
+      "narration": "In PanelCoach, three interviewers listen to your reasoning. A specialist can step in to challenge the detail you missed."
     },
     {
       "index": 3,
-      "chapter": "03 · TEACH-BACK KPI · MCP LIVE CHECK",
-      "headline": "Before 33% → After 100% verbatim spans",
-      "image": "docs/video_frames/tour_2.png",
-      "duration": 14.58,
-      "narration": "Next, you teach the skill back. Deterministic code checks three non-overlapping verbatim spans — action, why, and how to verify — and judges can verify it live over our Cowork MCP endpoint."
+      "chapter": "first",
+      "headline": "What did you miss?",
+      "duration": 9,
+      "narration": "In this practice example, switching databases is an action. You still need to explain why it works and how to verify it."
     },
     {
       "index": 4,
-      "chapter": "04 · DICTATE V1 & TOKEN FACTORY",
-      "headline": "Clean dictation · Gemma 4 & EmbeddingGemma-2",
-      "image": "docs/video_frames/tour_3.png",
-      "duration": 19.3,
-      "narration": "Sarvam Dictate removes spoken fillers while keeping Postgres and 200ms intact, with Saaras v4 fallback. Gemma 4 audits weak scores and EmbeddingGemma-2 cites exact JD clauses."
+      "chapter": "ask",
+      "headline": "Ask in your language.",
+      "duration": 9,
+      "narration": "Ask AI adapts to the page. You can ask in Tamil, Hindi, or English without translating your question first."
     },
     {
       "index": 5,
-      "chapter": "05 · 11 VOICE + 22 TRANSLATE",
-      "headline": "22 scheduled Indian languages + 12 Noto scripts",
-      "image": "docs/video_frames/tour_4.png",
-      "duration": 12.66,
-      "narration": "Learners speak in eleven languages and export PDF roadmaps translated by Sarvam Translate across all twenty-two scheduled Indian languages using twelve Noto script fonts."
+      "chapter": "voice",
+      "headline": "Talk to your tutor.",
+      "duration": 9,
+      "narration": "Your tutor starts in voice mode. Ask for help in your preferred language, or switch to chat without losing the conversation."
     },
     {
       "index": 6,
-      "chapter": "06 · EVALS & 10+1 SARVAM SERVICES",
-      "headline": "83.5% → 38.0% llm_wer · 100% intent · 5/5 KPI",
-      "image": "docs/video_frames/tour_5.png",
-      "duration": 15.14,
-      "narration": "Our live evals report covers all eleven voice languages, twenty-two translations, Document AI, Dictate, Token Factory, guardrails, and optional Samvaad phone viva. Try slash tour now."
+      "chapter": "lecture",
+      "headline": "Revisit the lecture.",
+      "duration": 9,
+      "narration": "Here, the lecture explains replication lag. Tap the timestamp to check what the speaker said before you rely on it."
+    },
+    {
+      "index": 7,
+      "chapter": "pdf",
+      "headline": "Check the source.",
+      "duration": 9,
+      "narration": "Bring your own notes or a PDF. Open the cited page, ask for a simpler example, then quiz yourself on that passage."
+    },
+    {
+      "index": 8,
+      "chapter": "retry",
+      "headline": "Try the answer again.",
+      "duration": 9,
+      "narration": "This time, block writes to the old database, explain the risk of missing orders, and verify each payment against the order records."
+    },
+    {
+      "index": 9,
+      "chapter": "audit",
+      "headline": "Review the evidence.",
+      "duration": 9,
+      "narration": "For colleges and teams, admins can configure panels, review interview evidence and check costs. People stay in control of invitations."
+    },
+    {
+      "index": 10,
+      "chapter": "learner",
+      "headline": "What will you learn?",
+      "duration": 9,
+      "narration": "Start with an interview, a document, or a lecture. Open the demo below, try your own answer, and see what changes."
     }
-  ],
-  "total_seconds": 90.44
+  ]
 }

@@ -179,6 +179,14 @@ Use the timestamp reference to return to the relevant part of the lecture.
 
 ## Ask AI
 
+### Multilingual starters
+
+The first question follows the selected interface language. Two other languages rotate on reopening Ask AI or starting a new chat. Each question requests a reply in its own language.
+
+| Laptop | Phone |
+| --- | --- |
+| [![Home assistant on laptop](responsive/home-ask-1366.png)](responsive/home-ask-1366.png) | [![Home assistant on phone](responsive/home-ask-390.png)](responsive/home-ask-390.png) |
+
 ### Learning assistant
 
 Ask about skills and resources from the dashboard.
